@@ -56,6 +56,7 @@ public class GeneralLedgerController : Controller
         return View();
     }
     
+    
     public IActionResult Reports()
     {
         return View();
@@ -118,6 +119,28 @@ public class GeneralLedgerController : Controller
     {
         return View();
     }
+    
+    public IActionResult UnpaidWithholding()
+    {
+        return View();
+    }
+    
+    public IActionResult UnpaidVatWithholding()
+    {
+        return View();
+    }
+    
+    public IActionResult PaidWithholding()
+    {
+        return View();
+    }
+    
+    public IActionResult PaidVatWithholding()
+    {
+        return View();
+    }
+    
+    
     
     public IActionResult CreateJournal(Guid? id = null)
     {

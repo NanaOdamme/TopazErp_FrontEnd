@@ -1,0 +1,54 @@
+@{
+    ViewBag.Title = "Unpaid VAT Withholding";
+    Layout = "~/Views/Shared/_adminLedgerLayout.cshtml";
+}
+
+<div class="content" id="app">
+    <!-- Page Header & Breadcrumbs -->
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
+            <span>Vouchers - Unpaid VAT Withholding</span>
+            <i class="bi bi-chevron-right text-xs"></i>
+            <span class="text-blue-600 font-medium">Unpaid VAT Withholding</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="page-title">
+                <h2 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                    Unpaid VAT Withholding
+                </h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    View outstanding VAT withholding deductions and their status.
+                </p>
+            </div>
+
+             
+        </div>
+    </div>
+
+     
+    <div class="card" data-card-title="Customer Directory">
+        <data-grid
+            title="Customer Directory"
+            :columns="customerColumns"
+            :data="customerList"
+            :theme="theme"
+            row-id="id"
+            label-key="name"
+            item-label="customer"
+            item-label-plural="customers"
+            :allow-add="false"
+            :allow-edit="true"
+            :page-size="10"
+            :selectable="true"
+            :actions="true"
+            :aggregates="false"
+            :show-row-numbers="false"
+            :loading="isShimmerLoading"
+            @@open-form="onGridOpenForm"
+            @@delete="onGridDelete">
+        </data-grid>
+    </div>
+</div>
+
+<script src="~/js/gl/customers.js" asp-append-version="true"></script>

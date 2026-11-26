@@ -407,12 +407,50 @@
                     <span class="menu-title font-medium">Journal Transactions</span>
                 </a>
             </li>
-
-            <li class="nav-item">
-                <a class="menu-link" asp-controller="GeneralLedger" asp-action="Vouchers">
+            
+            <li class="nav-item has-sub">
+                <a href="#" class="menu-link">
                     <i class="bi bi-receipt-cutoff" aria-hidden="true"></i>
                     <span class="menu-title">Vouchers</span>
                 </a>
+                <ul class="menu-content">
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="Vouchers">
+                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                            <span class="menu-title">Voucher History</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="UnpaidWithholding">
+                            <i class="bi bi-cash-stack" aria-hidden="true"></i>
+                            <span class="menu-title">Unpaid Withholding</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="UnpaidVatWithholding">
+                            <i class="bi bi-cash-stack" aria-hidden="true"></i>
+                            <span class="menu-title">Unpaid VAT Withholding</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="PaidWithholding">
+                            <i class="bi bi-cash-stack" aria-hidden="true"></i>
+                            <span class="menu-title">Paid Withholding</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="PaidVatWithholding">
+                            <i class="bi bi-cash-stack" aria-hidden="true"></i>
+                            <span class="menu-title">Paid VAT Withholding</span>
+                        </a>
+                    </li>
+
+                </ul>
             </li>
             
             <li class="nav-item has-sub">
