@@ -367,9 +367,9 @@
                 this.emailPassword = p.emailPassword ?? '';
 
                 this.companyLogoBase64 = p.companyLogoBase64 ?? '';
-                this.schoolLogo = p.schoolLogo ?? '';
+                this.schoolLogo = p.companyLogo ?? '';
                 this.signatureBase64 = p.signatureBase64 ?? '';
-                this.signatureUrl = p.signatureUrl ?? '';
+                this.signatureUrl = p.signature ?? '';
                 this.showSignature = Boolean(p.showSignature);
                 this.showSignatureOnResults = Boolean(p.showSignatureOnResults);
                 this.showSignatureOnBills = Boolean(p.showSignatureOnBills);
@@ -517,7 +517,9 @@
                         emailPassword: this.emailPassword,
 
                         companyLogoBase64: stripDataUrl(this.companyLogoBase64),
+                        companyLogo: asText(this.schoolLogo).trim(),
                         signatureBase64: stripDataUrl(this.signatureBase64),
+                        signature: asText(this.signatureUrl).trim(),
                         schoolLogo: asText(this.schoolLogo).trim(),
                         signatureUrl: asText(this.signatureUrl).trim(),
                         showSignature: Boolean(this.showSignature),

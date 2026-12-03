@@ -161,7 +161,7 @@
                 customerId: '',
                 reportHeader:[],
                 reportData:[],
-                viewerColor: 'blue',
+                viewerColor: '#0645e7',
                 showReport: false,
                 reportTitle: 'Customer Statements',
                 reportPathConfig: {

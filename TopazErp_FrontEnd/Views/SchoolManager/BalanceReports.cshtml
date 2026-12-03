@@ -1,0 +1,27 @@
+@{
+    ViewBag.Title = "Opening Balance Reports";
+    Layout = "~/Views/Shared/_adminSchoolManagerLayout.cshtml";
+}
+<div class="content">
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2"><span>School Manager - Reports</span><i class="bi bi-chevron-right text-xs"></i><span class="text-blue-600 font-medium">Opening Balances</span></div>
+        <div class="page-title"><h2 class="text-lg font-semibold text-gray-800">Opening Balance Reports</h2></div>
+    </div>
+    <div id="app" class="card" data-card-title="Reports - Opening Balances">
+        <p v-if="filtersLoading" class="text-sm text-gray-500 mb-3">Loading report filters...</p>
+        <p v-if="filtersError" class="text-sm text-red-600 mb-3">{{ filtersError }} <button type="button" class="text-blue-600 underline" @@click="loadFilters()">Retry</button></p>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+            <label class="label block text-sm">Report Type:<select class="select" v-model="reportType"><option v-for="option in reportTypes" :key="option.id" :value="option.id">{{ option.name }}</option></select></label>
+            <label class="label block text-sm">Academic Year:<select class="select" v-model="academicYearId"><option value="">All years</option><option v-for="option in yearOptions" :key="option.id" :value="option.id">{{ option.name }}</option></select></label>
+            <label class="label block text-sm">Class:<select class="select" v-model="classId"><option value="">All classes</option><option v-for="option in classOptions" :key="option.id" :value="option.id">{{ option.name }}</option></select></label>
+            <label class="label block text-sm">Posting Status:<select class="select" v-model="postedFilter"><option value="all">All</option><option value="posted">Posted</option><option value="unposted">Unposted</option></select></label>
+            <div class="flex items-end"><button type="button" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50" @@click="getReportData()" :disabled="isLoading || filtersLoading">
+                <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i><i v-else class="bi bi-file-earmark-bar-graph"></i>
+                {{ isLoading ? 'Generating...' : 'Generate Report' }}
+            </button></div>
+        </div>
+        <hr>
+        <div class="w-full mt-6" style="height:1000px;"><div style="height:820px;" v-if="showReport"><pdf-viewer :src="reportPath" :data="reportData" :color="viewerColor" :title="reportTitle" orientation="landscape"></pdf-viewer></div></div>
+    </div>
+</div>
+<script src="~/js/school-manager/opening-balances-report.js" asp-append-version="true"></script>

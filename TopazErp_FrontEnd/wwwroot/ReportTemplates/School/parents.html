@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Parents &amp; Guardians</title>
+
+    <style>
+        .report-sheet {
+            font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+            color: #1f2937;
+            padding: 36px 40px 28px;
+            box-sizing: border-box;
+        }
+
+        /* ---------- repeating header (logo left, rest centered) ---------- */
+        .report-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            border-bottom: 3px solid #1f1f1f;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+        }
+
+        .report-header .logo {
+            width: 120px;
+            object-fit: contain;
+            flex: 0 0 auto;
+        }
+
+        .report-header .header-center {
+            flex: 1;
+        }
+
+        .report-header .school-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: #111827;
+            letter-spacing: .2px;
+            margin: 0 0 4px;
+        }
+
+        .report-header .school-meta {
+            font-size: 12px;
+            color: #4b5563;
+            line-height: 1.55;
+        }
+
+        /* REPORT INFORMATION */
+        .report-info {
+            border-bottom: 3px solid #1f1f1f;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 5px;
+            margin-bottom: 24px;
+        }
+
+        .report-info .info-left {
+            text-align: left;
+        }
+
+        .report-info .info-heading {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .report-info .info-filter {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .report-info .info-meta {
+            font-size: 11px;
+            line-height: 1.8;
+        }
+
+        .report-info .info-date {
+            text-align: right;
+            font-size: 11px;
+        }
+
+        .title {
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        /* CONTACT TABLE */
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+            margin-top: 10px;
+            padding-bottom: 5px;
+        }
+
+        .report-table thead {
+            display: table-header-group;
+        }
+
+        .report-table th {
+            text-align: left;
+            font-weight: bold;
+            padding: 7px 5px;
+            border-bottom: 1px solid #999;
+            white-space: nowrap;
+        }
+
+        .report-table td {
+            padding: 6px 5px;
+            vertical-align: middle;
+            border: none;
+            color: #111;
+        }
+
+        .report-table .num {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .report-table .date {
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .report-table .reference {
+            text-align: left;
+        }
+
+        /* SUMMARY */
+        .report-summary {
+            width: 100%;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 28px;
+            margin-top: 22px;
+            padding-right: 5px;
+            font-size: 11px;
+        }
+
+        .report-summary .summary-item {
+            white-space: nowrap;
+        }
+
+        .report-summary .summary-item .label {
+            color: #4b5563;
+            margin-right: 4px;
+        }
+
+        .report-summary .summary-item .value {
+            font-weight: bold;
+        }
+
+        /* SIGNATURE — shown beneath the report when ShowSignature is on
+           in the school profile; collapses to nothing otherwise. */
+        .report-signature {
+            display: flex;
+            justify-content: flex-end;
+            padding-right: 40px;
+        }
+
+        .report-signature .signature-box {
+            text-align: center;
+            min-width: 180px;
+        }
+
+        .report-signature .signature-image {
+            display: block;
+            margin: 0 auto;
+            max-width: 160px;
+            object-fit: contain;
+        }
+
+        .report-signature .signature-line {
+            margin-top: 4px;
+            padding-top: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        /* FOOTER */
+        .report-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #d1d5db;
+            margin-top: 16px;
+            padding-top: 10px;
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        .footer-date {
+            text-align: left;
+            flex: 1;
+        }
+
+        .footer-brand {
+            text-align: center;
+            flex: 1;
+        }
+
+        .footer-page {
+            text-align: right;
+            flex: 1;
+            font-weight: 600;
+            color: #374151;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="report-sheet">
+
+    <!-- HEADER (SmReportHeader) -->
+    <header class="report-header">
+        <img class="logo" src="{{companyLogo}}" alt="Company Logo"/>
+        <div class="header-center">
+            <p class="school-name">{{schoolName}}</p>
+            <div class="school-meta">
+                <div>{{phoneNo}} | {{address}} | {{email}}</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- REPORT INFORMATION -->
+    <div class="report-info">
+        <div class="info-left">
+            <div class="info-heading">{{reportTitle}}</div>
+            <div class="info-filter">Filter: {{filterLabel}}</div>
+            <div class="info-meta">Academic Year: {{academicYearName}}</div>
+        </div>
+
+        <div class="info-date">
+            <div class="title">Report Date: {{CurrentDate}}</div>
+        </div>
+    </div>
+
+    <!-- CONTACT TABLE -->
+    <table class="report-table">
+
+        <thead>
+        <tr>
+            <th>#</th>
+            <th class="reference">Student</th>
+            <th class="reference">Contact Name</th>
+            <th class="reference">Relationship</th>
+            <th class="reference">Legal Guardian</th>
+            <th class="reference">Phone</th>
+            <th class="reference">Email</th>
+            <th class="reference">Place of Work</th>
+            <th class="reference">Work Phone</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        <tr data-repeat="rows">
+            <td>{{@rowNumber}}.</td>
+            <td class="reference">{{@studentDisplay}}</td>
+            <td class="reference">{{@contactName}}</td>
+            <td class="reference">{{@relationshipName}}</td>
+            <td class="reference">{{@guardianLabel}}</td>
+            <td class="reference">{{@phoneNumber}}</td>
+            <td class="reference">{{@email}}</td>
+            <td class="reference">{{@placeOfWork}}</td>
+            <td class="reference">{{@workPhone}}</td>
+        </tr>
+
+        </tbody>
+
+    </table>
+
+    <!-- SUMMARY -->
+    <div class="report-summary">
+        <div class="summary-item">
+            <span class="label">Legal Guardians:</span>
+            <span class="value">{{guardianCount}}</span>
+        </div>
+        <div class="summary-item">
+            <span class="label">Non-Guardians:</span>
+            <span class="value">{{nonGuardianCount}}</span>
+        </div>
+        <div class="summary-item">
+            <span class="label">Students:</span>
+            <span class="value">{{studentCount}}</span>
+        </div>
+        <div class="summary-item">
+            <span class="label">Total Contacts:</span>
+            <span class="value">{{rowCount}}</span>
+        </div>
+    </div>
+
+    <!-- SIGNATURE (beneath the report; hidden when ShowSignature is off) -->
+    <div class="report-signature" style="margin-top: {{signatureMargin}}px;">
+        <div class="signature-box">
+            <img class="signature-image" src="{{signature}}" style="height: {{signatureHeight}}px;" alt="Signature"/>
+            <div class="signature-line" style="border-top: {{signatureLine}};">{{signatureCaption}}</div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="report-footer">
+
+        <div class="footer-date">
+            {{CurrentDate}}
+        </div>
+
+        <div class="footer-brand">
+            Topaz SchoolManager
+        </div>
+
+        <div class="footer-page">
+            Page {{PageNumber}} of {{PageBreakCount}}
+        </div>
+
+    </footer>
+
+</div>
+
+</body>
+</html>

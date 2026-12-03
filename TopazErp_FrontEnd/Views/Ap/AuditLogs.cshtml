@@ -2,468 +2,85 @@
     ViewBag.Title = "Audit Logs";
     Layout = "~/Views/Shared/_adminApLayout.cshtml";
 }
+<style>
+    .audit-panel { border:1px solid #e4eaf2; border-radius:14px; overflow:hidden; background:#fff; box-shadow:0 4px 20px rgba(15,23,42,.04); }
+    .audit-panel-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:18px 20px; border-bottom:1px solid #eaf0f6; }
+    .audit-panel-title { font-size:15px; font-weight:700; color:#14243d; }
+    .audit-panel-subtitle { font-size:12px; color:#64748b; margin-top:3px; }
+    .audit-count { padding:5px 10px; border:1px solid #dce6f8; border-radius:999px; color:#315a9b; background:#f1f6ff; font-size:12px; font-weight:600; }
+    .audit-table-scroll { overflow-x:auto; }
+    .audit-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .audit-table th { background:#f8fafc; color:#64748b; font-size:11px; text-transform:uppercase; letter-spacing:.055em; font-weight:700; text-align:left; padding:12px 16px; white-space:nowrap; border-bottom:1px solid #e9eef5; }
+    .audit-table td { padding:14px 16px; vertical-align:middle; border-bottom:1px solid #eef2f7; color:#334155; }
+    .audit-table tbody tr.audit-row:hover { background:#f8fbff; }
+    .audit-table tbody tr:last-child td { border-bottom:0; }
+    .audit-wrap { overflow-wrap:anywhere; word-break:break-word; }
+    .audit-user { font-weight:650; color:#172b49; }
+    .audit-muted { font-size:11px; color:#94a3b8; margin-top:3px; }
+    .audit-module { display:inline-flex; padding:4px 9px; border-radius:7px; background:#edf4ff; color:#2457a5; font-size:12px; font-weight:650; }
+    .audit-status { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:5px 9px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .audit-status.ok { background:#ecfdf5; color:#047857; } .audit-status.error { background:#fff1f2; color:#be123c; }
+    .audit-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .audit-details-button { border:1px solid #dce5f0; border-radius:8px; background:#fff; color:#315d9f; padding:6px 10px; font-size:12px; font-weight:600; white-space:nowrap; }
+    .audit-details-button:hover { background:#eff6ff; }
+    .audit-detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
+    .audit-detail-label { display:block; font-size:11px; font-weight:700; color:#64748b; margin-bottom:4px; }
+    .audit-detail-value { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; font:12px ui-monospace,monospace; color:#334155; }
+    .audit-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:15px 20px; border-top:1px solid #eaf0f6; font-size:12px; color:#64748b; }
+    .audit-modal-backdrop { position:fixed; inset:0; z-index:10000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(15,23,42,.65); }
+    .audit-modal { display:flex; flex-direction:column; width:min(1200px,100%); max-height:calc(100vh - 36px); border-radius:14px; overflow:hidden; background:#fff; box-shadow:0 25px 60px rgba(15,23,42,.3); }
+    .audit-modal-header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; border-bottom:1px solid #e2e8f0; }
+    .audit-modal-body { min-height:0; height:min(820px,calc(100vh - 115px)); overflow:auto; }
+    .audit-modal-close { border:1px solid #dce5f0; border-radius:8px; background:#fff; color:#334155; padding:7px 12px; font-size:13px; font-weight:600; }
+    .audit-modal-close:hover { background:#f1f5f9; }
+    .audit-detail-modal { width:min(920px,100%); }
+    .audit-detail-modal-body { min-height:0; overflow:auto; padding:22px; }
+</style>
 <div class="content">
     <div class="mb-6 content-header">
-        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
-            <span>AP - Reports</span>
-            <i class="bi bi-chevron-right text-xs"></i>
-            <span class="text-blue-600 font-medium">Audit Logs</span>
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2"><span>AP - Reports</span><i class="bi bi-chevron-right text-xs"></i><span class="text-blue-600 font-medium">Audit Logs</span></div>
+        <div class="page-title"><h2 class="text-lg font-semibold text-gray-800">Audit Logs</h2></div>
+    </div>
+    <div id="app" class="card" data-card-title="Manage AP Audit Logs">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+            <label class="label block text-sm">Start Date:<input type="date" class="input-control" v-model="startDate" /></label>
+            <label class="label block text-sm">End Date:<input type="date" class="input-control" v-model="endDate" /></label>
+            <div class="flex items-end"><button type="button" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50" @@click="getAuditLogs()" :disabled="isLoading"><i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i><i v-else class="bi bi-search"></i> {{ isLoading ? 'Loading...' : 'Load Logs' }}</button></div>
         </div>
-
-        <div class="flex items-center gap-3">
-
-            <div class="page-title">
-                <h2 class="text-lg font-semibold text-gray-800">
-                    Reports
-                </h2>
-                
+        <div class="flex flex-wrap items-end gap-3 mb-5">
+            <label class="block text-sm flex-1" style="min-width:220px;">Search logs<input type="search" class="input-control" v-model="search" placeholder="Search user, module, action or method" /></label>
+            <label class="block text-sm">Status<select class="select" v-model="statusFilter"><option value="all">All</option><option value="Exception">Exception</option><option value="No exception">No exception</option></select></label>
+            <label class="block text-sm">Rows per page<select class="select" v-model.number="pageSize"><option :value="25">25</option><option :value="50">50</option><option :value="100">100</option></select></label>
+            <button ref="auditPreviewButton" type="button" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50" @@click="printLogs()" :disabled="isLoading || !hasLoaded || !filteredLogs.length"><i class="bi bi-printer"></i> Print Preview</button>
+        </div>
+        <p v-if="loadError" role="alert" class="text-sm text-red-600 mb-3">{{ loadError }}</p>
+        <div class="audit-panel">
+            <div class="audit-panel-head"><div><div class="audit-panel-title">Activity history</div><div class="audit-panel-subtitle">Execution times shown in your browser's local time</div></div><span class="audit-count">{{ filteredLogs.length }} records</span></div>
+            <p v-if="isLoading" class="text-sm text-gray-500 p-5">Loading audit logs...</p>
+            <p v-else-if="hasLoaded && !filteredLogs.length" class="text-sm text-gray-500 p-5">No audit logs found for the selected dates and filters.</p>
+            <div v-else-if="filteredLogs.length" class="audit-table-scroll">
+                <table class="audit-table"><thead><tr><th>Time</th><th>User</th><th>Module</th><th>Action</th><th>Method</th><th>Status</th><th><span class="sr-only">Details</span></th></tr></thead><tbody>
+                    <tr v-for="row in pagedLogs" :key="row.rowKey" class="audit-row"><td>{{ row.executionTime }}</td><td><div class="audit-user">{{ row.user }}</div><div class="audit-muted">Log #{{ row.id }}</div></td><td><span class="audit-module">{{ row.module }}</span></td><td class="audit-wrap">{{ row.action }}</td><td class="audit-wrap">{{ row.methodName }}</td><td><span class="audit-status" :class="row.status === 'Exception' ? 'error' : 'ok'"><span class="audit-dot"></span>{{ row.status }}</span></td><td><button type="button" class="audit-details-button" @@click="openDetails(row, $event)" aria-haspopup="dialog">Details</button></td></tr>
+                </tbody></table>
+            </div>
+            <div v-if="filteredLogs.length" class="audit-pagination"><span>Showing {{ firstRow }}–{{ lastRow }} of {{ filteredLogs.length }} logs</span><div class="flex items-center gap-3"><button type="button" class="text-blue-600 disabled:opacity-40" @@click="previousPage()" :disabled="page <= 1">Previous</button><span>Page {{ page }} of {{ totalPages }}</span><button type="button" class="text-blue-600 disabled:opacity-40" @@click="nextPage()" :disabled="page >= totalPages">Next</button></div></div>
+        </div>
+        <div v-if="detailRow" class="audit-modal-backdrop" @@click.self="closeDetails()" @@keydown.esc.stop.prevent="closeDetails()">
+            <div class="audit-modal audit-detail-modal" role="dialog" aria-modal="true" aria-labelledby="audit-details-title">
+                <div class="audit-modal-header"><div><h3 id="audit-details-title" class="text-base font-semibold text-gray-800">Audit Log Details</h3><p class="text-xs text-gray-500 mt-1">Log #{{ detailRow.id }} · {{ detailRow.user }}</p></div><button ref="auditDetailsClose" type="button" class="audit-modal-close" @@click="closeDetails()" aria-label="Close audit log details">Close</button></div>
+                <div class="audit-detail-modal-body"><div class="audit-detail-grid">
+                    <div><span class="audit-detail-label">Log ID</span><pre class="audit-detail-value">{{ detailRow.id }}</pre></div><div><span class="audit-detail-label">User ID</span><pre class="audit-detail-value">{{ detailRow.userId }}</pre></div><div><span class="audit-detail-label">Original timestamp</span><pre class="audit-detail-value">{{ detailRow.executionTimeRaw }}</pre></div>
+                    <div><span class="audit-detail-label">URL path</span><pre class="audit-detail-value">{{ detailRow.urlPath }}</pre></div><div><span class="audit-detail-label">Client name</span><pre class="audit-detail-value">{{ detailRow.clientName }}</pre></div><div><span class="audit-detail-label">Browser</span><pre class="audit-detail-value">{{ detailRow.browserInfo }}</pre></div>
+                    <div><span class="audit-detail-label">Parameters</span><pre class="audit-detail-value">{{ detailRow.parameters }}</pre></div><div><span class="audit-detail-label">Return value</span><pre class="audit-detail-value">{{ detailRow.returnValue }}</pre></div><div><span class="audit-detail-label">Exception message</span><pre class="audit-detail-value">{{ detailRow.exceptionMessage }}</pre></div><div><span class="audit-detail-label">Exception</span><pre class="audit-detail-value">{{ detailRow.exception }}</pre></div><div><span class="audit-detail-label">Custom data</span><pre class="audit-detail-value">{{ detailRow.customData }}</pre></div><div><span class="audit-detail-label">Impersonator user ID</span><pre class="audit-detail-value">{{ detailRow.impersonatorUserId }}</pre></div><div><span class="audit-detail-label">Impersonator tenant ID</span><pre class="audit-detail-value">{{ detailRow.impersonatorTenantId }}</pre></div>
+                </div></div>
+            </div>
+        </div>
+        <div v-if="showReport" class="audit-modal-backdrop" @@click.self="clearReport()" @@keydown.esc.stop.prevent="clearReport()">
+            <div class="audit-modal" role="dialog" aria-modal="true" aria-labelledby="audit-preview-title">
+                <div class="audit-modal-header"><div><h3 id="audit-preview-title" class="text-base font-semibold text-gray-800">Audit Logs — Print Preview</h3><p class="text-xs text-gray-500 mt-1">Use the viewer controls to print or download the report.</p></div><button ref="auditModalClose" type="button" class="audit-modal-close" @@click="clearReport()" aria-label="Close print preview">Close</button></div>
+                <div class="audit-modal-body"><pdf-viewer :src="reportPath" :data="reportData" :color="viewerColor" :title="reportTitle" orientation="landscape"></pdf-viewer></div>
             </div>
         </div>
     </div>
-   <div id="app" class="card" data-card-title="Manage AP Audit Logs">
-    <div>
-
-        <!-- Filters -->
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-
-            <div>
-                <label class="label block text-sm mb-1">Start Date</label>
-                <input
-                    type="date"
-                    v-model="startDate"
-                    class="input-control w-full"
-                />
-            </div>
-
-            <div>
-                <label class="label block text-sm mb-1">End Date</label>
-                <input
-                    type="date"
-                    v-model="endDate"
-                    class="input-control w-full"
-                />
-            </div>
-
-            <div class="flex items-end">
-                <button
-                    type="button"
-                    @@click="getAuditLogs()"
-                    :disabled="isLoading"
-                    class="w-full md:w-auto px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                    <i class="bi bi-search"></i>
-                    <span>{{ isLoading ? 'Loading...' : 'Get Audit Logs' }}</span>
-                </button>
-            </div>
-
-        </div>
-
-        <hr class="my-5">
-
-        <!-- Table Header -->
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
-            <div>
-                <h5 class="font-semibold text-gray-800">Audit Logs</h5>
-                <p class="text-sm text-gray-500">
-                    View and monitor system activities.
-                </p>
-            </div>
-
-            <button
-                type="button"
-                @@click="generateAuditLogReport()"
-                :disabled="isLoading || auditLogsList.length === 0"
-                class="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-                <i class="bi bi-file-earmark-pdf"></i>
-                Generate Audit Report
-            </button>
-        </div>
-
-        <!-- Loading -->
-        <div v-if="isLoading" class="py-12 text-center">
-            <div class="inline-flex items-center gap-2 text-blue-600">
-                <span class="spinner-border spinner-border-sm"></span>
-                <span class="text-sm">Loading audit logs...</span>
-            </div>
-        </div>
-
-        <!-- Audit Logs Table -->
-        <div v-else class="overflow-x-auto border border-gray-200 rounded-lg">
-
-            <table class="min-w-full divide-y divide-gray-200 text-sm">
-
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-4 py-3 text-left font-semibold text-gray-600 whitespace-nowrap">
-                            Date & Time
-                        </th>
-
-                        <th class="px-4 py-3 text-left font-semibold text-gray-600 whitespace-nowrap">
-                            User
-                        </th>
-
-                        <th class="px-4 py-3 text-left font-semibold text-gray-600 whitespace-nowrap">
-                            Application
-                        </th>
-
-                        <th class="px-4 py-3 text-left font-semibold text-gray-600 whitespace-nowrap">
-                            Service / Action
-                        </th>
-
-                        <th class="px-4 py-3 text-left font-semibold text-gray-600 whitespace-nowrap">
-                            Status
-                        </th>
-
-                        <th class="px-4 py-3 text-center font-semibold text-gray-600 whitespace-nowrap">
-                            Action
-                        </th>
-                    </tr>
-                </thead>
-
-                <tbody class="bg-white divide-y divide-gray-100">
-
-                    <tr
-                        v-for="(log, index) in paginatedAuditLogs"
-                        :key="log.id || index"
-                        class="hover:bg-gray-50 transition-colors"
-                    >
-                        <td class="px-4 py-3 whitespace-nowrap text-gray-600">
-                            {{ formatDateTime(log.executionTime || log.creationTime) }}
-                        </td>
-
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span class="font-medium text-gray-700">
-                                {{ log.userFullName || 'Unknown User' }}
-                            </span>
-                        </td>
-
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span
-                                class="px-2.5 py-1 rounded-full text-xs font-medium"
-                                :class="applicationClass(log.application)"
-                            >
-                                {{ log.application || 'Other' }}
-                            </span>
-                        </td>
-
-                        <td class="px-4 py-3 text-gray-600">
-                            <div class="font-medium text-gray-700">
-                                {{ log.urlPath || log.serviceName || 'N/A' }}
-                            </div>
-                            <div class="text-xs text-gray-400 mt-1">
-                                {{ log.methodName || '' }}
-                            </div>
-                        </td>
-
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span
-                                v-if="log.exception || log.exceptionMessage"
-                                class="px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700"
-                            >
-                                Failed
-                            </span>
-
-                            <span
-                                v-else
-                                class="px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700"
-                            >
-                                Success
-                            </span>
-                        </td>
-
-                        <td class="px-4 py-3 text-center whitespace-nowrap">
-                            <button
-                                type="button"
-                                @@click="viewDetail(log)"
-                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50 text-xs font-medium"
-                            >
-                                <i class="bi bi-eye"></i>
-                                View Details
-                            </button>
-                        </td>
-                    </tr>
-
-                    <tr v-if="paginatedAuditLogs.length === 0">
-                        <td colspan="6" class="px-4 py-12 text-center">
-                            <div class="flex flex-col items-center gap-2 text-gray-400">
-                                <i class="bi bi-journal-text text-3xl"></i>
-                                <span class="font-medium">No audit logs found</span>
-                                <span class="text-xs">
-                                    Try changing the selected date range.
-                                </span>
-                            </div>
-                        </td>
-                    </tr>
-
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Pagination -->
-        <div
-            v-if="!isLoading && auditLogsList.length > 0"
-            class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mt-4"
-        >
-
-            <div class="text-sm text-gray-500">
-                Showing
-                <span class="font-semibold text-gray-700">{{ paginationStart }}</span>
-                to
-                <span class="font-semibold text-gray-700">{{ paginationEnd }}</span>
-                of
-                <span class="font-semibold text-gray-700">{{ auditLogsList.length }}</span>
-                records
-            </div>
-
-            <div class="flex items-center flex-wrap gap-1">
-
-                <button
-                    type="button"
-                    @@click="changePage(currentPage - 1)"
-                    :disabled="currentPage === 1"
-                    class="px-3 py-2 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                    <i class="bi bi-chevron-left"></i>
-                </button>
-
-                <template v-for="(page, index) in paginationPages" :key="index">
-
-                    <span
-                        v-if="page === '...'"
-                        class="px-2 py-2 text-gray-400"
-                    >
-                        ...
-                    </span>
-
-                    <button
-                        v-else
-                        type="button"
-                        @@click="changePage(page)"
-                        class="min-w-9 px-3 py-2 rounded-md border text-sm"
-                        :class="currentPage === page
-                            ? 'bg-blue-600 border-blue-600 text-white'
-                            : 'border-gray-200 text-gray-600 hover:bg-gray-50'"
-                    >
-                        {{ page }}
-                    </button>
-
-                </template>
-
-                <button
-                    type="button"
-                    @@click="changePage(currentPage + 1)"
-                    :disabled="currentPage === totalPages || totalPages === 0"
-                    class="px-3 py-2 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                    <i class="bi bi-chevron-right"></i>
-                </button>
-
-            </div>
-        </div>
-
-    </div>
-    <!-- Audit Log Details Modal -->
-    <div
-    v-if="showAuditLogModal"
-    class="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5"
->
-    <!-- Backdrop -->
-    <div
-        class="absolute inset-0 bg-gray-950/60 backdrop-blur-sm"
-        @@click="showAuditLogModal = false"
-    ></div>
-
-    <!-- Modal Content -->
-    <div class="relative bg-white w-full max-w-5xl max-h-[90vh] rounded-xl shadow-2xl flex flex-col overflow-hidden">
-
-        <!-- Header -->
-        <div class="flex items-center justify-between px-5 py-4 bg-blue-600 text-white">
-            <div>
-                <h5 class="text-lg font-semibold flex items-center gap-2">
-                    <i class="bi bi-journal-text"></i>
-                    Audit Log Details
-                </h5>
-                <p class="text-xs text-blue-100 mt-1">
-                    Detailed information about this system activity.
-                </p>
-            </div>
-
-            <button
-                type="button"
-                @@click="showAuditLogModal = false"
-                class="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-white/20 transition"
-            >
-                <i class="bi bi-x-lg"></i>
-            </button>
-        </div>
-
-        <!-- Body -->
-        <div class="p-5 overflow-y-auto space-y-6">
-
-            <!-- General Information -->
-            <section>
-                <h6 class="font-semibold text-gray-800 mb-3">
-                    General Information
-                </h6>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-
-                    <div class="bg-gray-50 border border-gray-100 rounded-lg p-3">
-                        <label class="block text-xs text-gray-500 mb-1">User</label>
-                        <p class="text-sm font-medium text-gray-800 break-words">
-                            {{ auditLogInfo.userFullName || 'N/A' }}
-                        </p>
-                    </div>
-
-                    <div class="bg-gray-50 border border-gray-100 rounded-lg p-3">
-                        <label class="block text-xs text-gray-500 mb-1">Application</label>
-                        <p class="text-sm font-medium text-gray-800">
-                            {{ auditLogInfo.application || 'N/A' }}
-                        </p>
-                    </div>
-
-                    <div class="bg-gray-50 border border-gray-100 rounded-lg p-3">
-                        <label class="block text-xs text-gray-500 mb-1">Date & Time</label>
-                        <p class="text-sm font-medium text-gray-800">
-                            {{ formatDateTime(auditLogInfo.executionTime || auditLogInfo.creationTime) }}
-                        </p>
-                    </div>
-
-                    <div class="bg-gray-50 border border-gray-100 rounded-lg p-3">
-                        <label class="block text-xs text-gray-500 mb-1">Service</label>
-                        <p class="text-sm font-medium text-gray-800 break-words">
-                            {{ auditLogInfo.serviceName || 'N/A' }}
-                        </p>
-                    </div>
-
-                    <div class="bg-gray-50 border border-gray-100 rounded-lg p-3">
-                        <label class="block text-xs text-gray-500 mb-1">Method</label>
-                        <p class="text-sm font-medium text-gray-800 break-words">
-                            {{ auditLogInfo.methodName || 'N/A' }}
-                        </p>
-                    </div>
-
-                    <div class="bg-gray-50 border border-gray-100 rounded-lg p-3">
-                        <label class="block text-xs text-gray-500 mb-1">Execution Duration</label>
-                        <p class="text-sm font-medium text-gray-800">
-                            {{ auditLogInfo.executionDuration || 0 }} ms
-                        </p>
-                    </div>
-
-                </div>
-            </section>
-
-            <!-- Exception Information -->
-            <section
-                v-if="auditLogInfo.exception || auditLogInfo.exceptionMessage"
-            >
-                <h6 class="font-semibold text-red-700 mb-3 flex items-center gap-2">
-                    <i class="bi bi-exclamation-triangle"></i>
-                    Exception Information
-                </h6>
-
-                <div class="bg-red-50 border border-red-200 rounded-lg p-4">
-                    <pre class="text-sm text-red-700 whitespace-pre-wrap break-words">{{ auditLogInfo.exception || auditLogInfo.exceptionMessage }}</pre>
-                </div>
-            </section>
-
-            <!-- Parameters -->
-            <section>
-                <h6 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                    <i class="bi bi-braces"></i>
-                    Parameters
-                </h6>
-
-                <div class="bg-gray-900 rounded-lg p-4 overflow-x-auto">
-                    <pre class="text-sm text-green-300 whitespace-pre-wrap break-words">{{ JSON.stringify(parameters, null, 4) }}</pre>
-                </div>
-            </section>
-
-            <!-- Custom Data -->
-            <section>
-                <h6 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                    <i class="bi bi-code-square"></i>
-                    Custom Data
-                </h6>
-
-                <div class="bg-gray-900 rounded-lg p-4 overflow-x-auto">
-                    <pre class="text-sm text-green-300 whitespace-pre-wrap break-words">{{ JSON.stringify(customData, null, 4) }}</pre>
-                </div>
-            </section>
-
-        </div>
-
-        <!-- Footer -->
-        <div class="flex justify-end px-5 py-4 border-t border-gray-100 bg-gray-50">
-            <button
-                type="button"
-                @@click="showAuditLogModal = false"
-                class="px-5 py-2.5 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-medium transition"
-            >
-                Close
-            </button>
-        </div>
-
-    </div>
-</div>
-    <!-- Audit Report Modal -->
-    <div
-        v-if="showAuditReportModal"
-        class="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5">
-        <!-- Backdrop -->
-        <div
-            class="absolute inset-0 bg-gray-950/60 backdrop-blur-sm"
-            @@click="showAuditReportModal = false"
-        ></div>
-
-        <!-- Modal Content -->
-        <div class="relative bg-white w-full max-w-7xl h-[90vh] rounded-xl shadow-2xl flex flex-col overflow-hidden">
-
-            <!-- Header -->
-            <div class="flex items-center justify-between px-5 py-4 bg-blue-600 text-white shrink-0">
-                <div>
-                    <h5 class="text-lg font-semibold flex items-center gap-2">
-                        <i class="bi bi-file-earmark-text"></i>
-                        Audit Logs Report
-                    </h5>
-                    <p class="text-xs text-blue-100 mt-1">
-                        Generated audit logs report.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    @@click="showAuditReportModal = false"
-                    class="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-white/20 transition"
-                >
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-
-            <!-- Report Viewer -->
-            <div class="flex-1 overflow-auto bg-gray-50">
-                <div
-                    id="reportView"
-                    class="w-full"
-                    style="min-height: 650px;"
-                ></div>
-            </div>
-
-            <!-- Footer -->
-            <div class="flex justify-end px-5 py-4 border-t border-gray-100 bg-white shrink-0">
-                <button
-                    type="button"
-                    @@click="showAuditReportModal = false"
-                    class="px-5 py-2.5 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-medium transition"
-                >
-                    Close
-                </button>
-            </div>
-
-        </div>
-    </div>
-</div>
-    
 </div>
 <script src="~/js/ap/Reports/audit-logs.js" asp-append-version="true"></script>

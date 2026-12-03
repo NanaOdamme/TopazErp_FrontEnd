@@ -1,0 +1,70 @@
+@{
+    ViewBag.Title = "Student List";
+    Layout = "~/Views/Shared/_adminSchoolManagerLayout.cshtml";
+}
+<div class="content">
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
+            <span>School Manager - Reports</span>
+            <i class="bi bi-chevron-right text-xs"></i>
+            <span class="text-blue-600 font-medium">Student List</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+
+            <div class="page-title">
+                <h2 class="text-lg font-semibold text-gray-800">
+                    Student List
+                </h2>
+
+            </div>
+        </div>
+    </div>
+    <div id="app" class="card" data-card-title="Reports - Students">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+            <label  class="label block text-sm">
+            Select Report Type: <select class="select" v-model="reportType">
+                <option value="all"> All Students </option>
+                <option value="gender"> By Gender </option>
+                <option value="pre-class"> Pre-Class Students </option>
+                <option value="border"> Boarding Students </option>
+                <option value="alumni"> Alumni </option>
+            </select></label>
+
+            <w-select
+                v-if="reportType === 'gender'"
+                v-model="gender"
+                :options="genderOptions"
+                display-key="name"
+                value-key="id"
+                placeholder="Select Gender"
+                label="Gender:"
+                required>
+            </w-select>
+
+            <div class="flex items-end">
+                <button type="button"
+                        class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50"
+                        @@click="getReportData"
+                        :disabled="isLoading">
+                    <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i>
+                    <i v-else class="bi bi-file-earmark-bar-graph"></i>
+
+                    {{ isLoading ? 'Generating...' : 'Generate Report' }}
+                </button>
+            </div>
+
+        </div>
+        <hr>
+        <div class="w-full mt-6" style="height: 1000px;">
+            <div style="height: 820px;" v-if="showReport">
+                <pdf-viewer :src="reportPath"
+                            :data="reportData"
+                            :color="viewerColor"
+                            :title="reportTitle"></pdf-viewer>
+            </div>
+
+        </div>
+    </div>
+</div>
+<script src="~/js/school-manager/students-report.js" asp-append-version="true"></script>

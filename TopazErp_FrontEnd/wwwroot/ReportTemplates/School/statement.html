@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Student Statement</title><style>
+    * { box-sizing:border-box; }
+    .report-sheet { font-family:"Segoe UI",Arial,Helvetica,sans-serif; color:#1f2937; padding:36px 40px 28px; }
+    .report-header { display:flex; align-items:flex-start; gap:16px; border-bottom:3px solid #1f1f1f; padding-bottom:8px; margin-bottom:8px; }
+    .logo { width:120px; max-height:82px; object-fit:contain; flex:0 0 auto; }
+    .header-center { flex:1; }
+    .school-name { font-size:22px; font-weight:700; color:#111827; letter-spacing:.2px; margin:0 0 4px; }
+    .school-meta { font-size:12px; color:#4b5563; line-height:1.55; }
+    .student-section { border-bottom:3px solid #1f1f1f; display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-top:5px; margin-bottom:32px; padding-bottom:10px; }
+    .student-details { text-align:left; font-weight:700; }
+    .student-heading { font-size:16px; font-weight:bold; margin-bottom:8px; }
+    .student-name { font-size:12px; font-weight:bold; margin-bottom:8px; }
+    .student-meta { font-size:11px; line-height:1.8; overflow-wrap:anywhere; }
+    .statement-title { font-size:2.5rem; font-weight:700; color:#1e1d1d; margin:6px 0; white-space:nowrap; text-align:right; }
+    .statement-date { text-align:right; font-size:11px; line-height:1.7; }
+    .report-table { width:100%; border-collapse:collapse; font-size:10px; margin-top:10px; border-bottom:3px solid #1f1f1f; }
+    .report-table thead { display:table-header-group; }
+    .report-table tr { break-inside:avoid; page-break-inside:avoid; }
+    .report-table th { text-align:left; font-weight:bold; padding:7px 5px; border-bottom:1px solid #999; white-space:nowrap; }
+    .report-table td { padding:6px 5px; vertical-align:middle; border:none; color:#111; overflow-wrap:anywhere; }
+    .report-table .num { text-align:right; white-space:nowrap; }
+    .report-table .date { text-align:left; white-space:nowrap; }
+    .report-signature { display:flex; justify-content:flex-end; padding-right:35px; }
+    .signature-box { text-align:center; min-width:180px; }
+    .signature-image { display:block; margin:0 auto; max-width:160px; object-fit:contain; }
+    .signature-line { margin-top:4px; padding-top:4px; font-size:11px; }
+    .report-footer { display:flex; justify-content:space-between; align-items:center; border-top:1px solid #d1d5db; margin-top:16px; padding-top:10px; font-size:11px; color:#6b7280; }
+    .report-note {
+        margin-top: 45px;
+        font-size: 10px;
+        line-height: 1.5;
+    }
+
+    .report-note strong {
+        font-weight: bold;
+    }
+</style></head><body><section class="report-sheet pdf-page" data-repeat="students">
+    <div class="report-header"><img class="logo" src="{{@companyLogo}}" alt="School logo"><div class="header-center"><p class="school-name">{{@schoolName}}</p><div class="school-meta">{{@phoneNo}} | {{@address}} | {{@email}}</div></div></div>
+    <div class="student-section">
+        <div class="student-details"><div class="student-heading">Student</div><div class="student-name">{{@studentName}}</div><div class="student-meta"><div>Registration No: {{@regNo}}</div><div>Class: {{@className}}</div><div>{{@studentAddress}}</div><div>{{@cityName}}</div></div></div>
+        <div><div class="statement-title">Statement</div><div class="statement-date">Date: {{@CurrentDate}}<br>Period: {{@startDate}} to {{@endDate}}</div></div>
+    </div>
+    <div class="statement-table-slot">{{@statementTable}}</div>
+    <div class="report-note">
+        <strong>Note:</strong>
+        A balance in brackets eg(25,00.00) indicates an advanced
+        payment from the student.
+    </div>
+    <div class="report-signature" style="margin-top:{{@signatureMargin}}px"><div class="signature-box"><img class="signature-image" src="{{@signature}}" style="height:{{@signatureHeight}}px" alt="Signature"><div class="signature-line" style="border-top:{{@signatureLine}}">{{@signatureCaption}}</div></div></div>
+    <footer class="report-footer"><span>{{@CurrentDate}}</span><span>Topaz SchoolManager</span><span>Page {{PageNumber}} of {{PageBreakCount}}</span></footer>
+</section><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a641a43b1879b6e9',t:'MTc5NjI5MTE1OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a641a43b1879b6e9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>

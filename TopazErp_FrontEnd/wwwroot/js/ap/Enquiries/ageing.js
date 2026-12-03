@@ -14,7 +14,7 @@ const app = Vue.createApp({
             payload: {},
             startDate: today,
             agingInterval: 30,
-            theme: '#ff2056',
+            theme: '#0645e7',
             agingData: [],
             isShimmerLoading: false
         }

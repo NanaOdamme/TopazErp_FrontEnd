@@ -1,3 +1,5 @@
+using Newtonsoft.Json;
+
 namespace TopazErp_FrontEnd.Models;
 
 public class ApModelCollection
@@ -306,6 +308,7 @@ public class ApGlTransactions
     public string ReferenceNumber { get; set; }
     public string ChequeNo { get; set; }
     public bool IsMultiCurrency { get; set; }
+    public string SchooName { get; set; }
 }
 
 public class ApPaymentReceipt
@@ -453,3 +456,213 @@ public class SmtpCredentials
     public bool IsSSLEnabled { get; set; }
 
 }
+
+//emailing
+public class SafeSmtpProfileDto
+    {
+        [JsonProperty("primaryEmailAddress")]
+        public string PrimaryEmailAddress { get; set; } = string.Empty;
+
+        [JsonProperty("mailHostName")]
+        public string MailHostName { get; set; } = string.Empty;
+
+        [JsonProperty("portNumber")]
+        public int PortNumber { get; set; } = 587;
+
+        [JsonProperty("isSSLEnabled")]
+        public bool IsSSLEnabled { get; set; } = true;
+
+        [JsonProperty("senderName")]
+        public string SenderName { get; set; } = string.Empty;
+    }
+
+    public class InvoiceForEmailDto
+    {
+        [JsonProperty("id")]
+        public Guid Id { get; set; }
+
+        [JsonProperty("invoiceNumber")]
+        public string InvoiceNumber { get; set; } = string.Empty;
+
+        [JsonProperty("invoiceDate")]
+        public DateTime InvoiceDate { get; set; }
+
+        [JsonProperty("totalInvoiceAmount")]
+        public decimal TotalInvoiceAmount { get; set; }
+
+        [JsonProperty("currencyName")]
+        public string? CurrencyName { get; set; }
+
+        [JsonProperty("supplierId")]
+        public Guid SupplierId { get; set; }
+
+        [JsonProperty("supplierName")]
+        public string SupplierName { get; set; } = string.Empty;
+
+        [JsonProperty("supplierEmail")]
+        public string? SupplierEmail { get; set; }
+    }
+
+    public class InvoicesForEmailResult
+    {
+        [JsonProperty("hasCompanyProfileSmtp")]
+        public bool HasCompanyProfileSmtp { get; set; }
+
+        [JsonProperty("smtpProfile")]
+        public SafeSmtpProfileDto? SmtpProfile { get; set; }
+
+        [JsonProperty("invoices")]
+        public List<InvoiceForEmailDto> Invoices { get; set; } = new();
+    }
+
+   
+
+    public class GeneratedAttachmentDto
+    {
+        [JsonProperty("invoiceId")]
+        public Guid InvoiceId { get; set; }
+
+        [JsonProperty("fileName")]
+        public string? FileName { get; set; }
+
+        [JsonProperty("pdfBase64")]
+        public string PdfBase64 { get; set; } = string.Empty;
+    }
+
+    public class DispatchGeneratedInvoicesRequestDto
+    {
+        [JsonProperty("guid")]
+        public Guid Guid { get; set; }
+
+        [JsonProperty("emails")]
+        public List<string>? Emails { get; set; }
+
+        [JsonProperty("subject")]
+        public string? Subject { get; set; }
+
+        [JsonProperty("body")]
+        public string? Body { get; set; }
+
+        [JsonProperty("isBodyHtml")]
+        public bool IsBodyHtml { get; set; } = true;
+
+        [JsonProperty("fileName")]
+        public string? FileName { get; set; }
+
+        [JsonProperty("pdfBase64")]
+        public string? PdfBase64 { get; set; }
+
+        [JsonProperty("attachments")]
+        public List<GeneratedAttachmentDto>? Attachments { get; set; }
+
+        // Optional fallback SMTP credentials (used only if CompanyProfile SMTP is unavailable)
+        [JsonProperty("primaryEmailAddress")]
+        public string? PrimaryEmailAddress { get; set; }
+
+        [JsonProperty("emailPassword")]
+        public string? EmailPassword { get; set; }
+
+        [JsonProperty("mailHostName")]
+        public string? MailHostName { get; set; }
+
+        [JsonProperty("portNumber")]
+        public int? PortNumber { get; set; }
+
+        [JsonProperty("isSSLEnabled")]
+        public bool? IsSSLEnabled { get; set; }
+
+        [JsonProperty("senderName")]
+        public string? SenderName { get; set; }
+    }
+
+    public class DispatchGeneratedInvoicesResult
+    {
+        [JsonProperty("code")]
+        public int Code { get; set; }
+
+        [JsonProperty("success")]
+        public bool Success { get; set; }
+
+        [JsonProperty("message")]
+        public string Message { get; set; } = string.Empty;
+
+        [JsonProperty("guid")]
+        public string Guid { get; set; } = string.Empty;
+
+        [JsonProperty("supplierName")]
+        public string? SupplierName { get; set; }
+
+        [JsonProperty("sentTo")]
+        public List<string> SentTo { get; set; } = new();
+
+        [JsonProperty("smtpSource")]
+        public string? SmtpSource { get; set; }
+    }
+
+   
+
+    public class TestInvoiceSmtpRequestDto
+    {
+        [JsonProperty("primaryEmailAddress")]
+        public string? PrimaryEmailAddress { get; set; }
+
+        [JsonProperty("emailPassword")]
+        public string? EmailPassword { get; set; }
+
+        [JsonProperty("mailHostName")]
+        public string? MailHostName { get; set; }
+
+        [JsonProperty("portNumber")]
+        public int? PortNumber { get; set; }
+
+        [JsonProperty("isSSLEnabled")]
+        public bool? IsSSLEnabled { get; set; }
+
+        [JsonProperty("senderName")]
+        public string? SenderName { get; set; }
+    }
+
+    public class TestInvoiceSmtpResult
+    {
+        [JsonProperty("success")]
+        public bool Success { get; set; }
+
+        [JsonProperty("smtpSource")]
+        public string? SmtpSource { get; set; }
+
+        [JsonProperty("message")]
+        public string Message { get; set; } = string.Empty;
+    }
+
+   
+
+    public class GeneratedAttachmentFormItem
+    {
+        public Guid InvoiceId { get; set; }
+        public string? FileName { get; set; }
+        public IFormFile? PdfFile { get; set; }
+    }
+
+    /// <summary>
+    /// Form-data payload posted by PdfEmailSender.js to Frontend MVC ApController.
+    /// Supports both single PDF (PdfFile) and multi-attachment supplier emails (Attachments).
+    /// </summary>
+    public class SendApInvoiceFormRequest
+    {
+        public string? Guid { get; set; }
+        public string? Id { get; set; }
+        public List<string>? Emails { get; set; }
+        public string? Subject { get; set; }
+        public string? Body { get; set; }
+        public bool? IsBodyHtml { get; set; }
+        public string? FileName { get; set; }
+        public IFormFile? PdfFile { get; set; }
+        public List<GeneratedAttachmentFormItem>? Attachments { get; set; }
+
+        public string? PrimaryEmailAddress { get; set; }
+        public string? EmailPassword { get; set; }
+        public string? MailHostName { get; set; }
+        public int? PortNumber { get; set; }
+        public bool? IsSSLEnabled { get; set; }
+        public string? SenderName { get; set; }
+    }

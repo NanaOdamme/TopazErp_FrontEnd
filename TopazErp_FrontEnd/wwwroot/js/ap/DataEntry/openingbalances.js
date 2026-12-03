@@ -51,7 +51,7 @@
     const app = Vue.createApp({
         data() {
             return {
-                theme: '#ff2056',
+                theme: '#0645e7',
                 emptyGuid: EMPTY_GUID,
                 tenantId: null,
                 suppliers: [],

@@ -1,0 +1,77 @@
+@{
+    ViewBag.Title = "Subjects";
+    Layout = "~/Views/Shared/_adminSchoolManagerLayout.cshtml";
+}
+<div class="content">
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
+            <span>School Manager - Reports</span>
+            <i class="bi bi-chevron-right text-xs"></i>
+            <span class="text-blue-600 font-medium">Subjects</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+
+            <div class="page-title">
+                <h2 class="text-lg font-semibold text-gray-800">
+                    Subjects
+                </h2>
+
+            </div>
+        </div>
+    </div>
+    <div id="app" class="card" data-card-title="Reports - Subjects">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+            <label  class="label block text-sm">
+            Subject Type: <select class="select" v-model="subjectType">
+                <option value="all"> All Subjects </option>
+                <option value="nbes"> NBES (Best Subject) </option>
+                <option value="core"> Core Subjects </option>
+            </select></label>
+
+            <w-select
+                v-model="classId"
+                :options="classOptions"
+                display-key="name"
+                value-key="id"
+                placeholder="Select Class"
+                label="Class:"
+                required>
+            </w-select>
+
+            <w-select
+                v-model="teacherId"
+                :options="teacherOptions"
+                display-key="name"
+                value-key="id"
+                placeholder="Select Teacher"
+                label="Teacher:"
+                required>
+            </w-select>
+
+            <div class="flex items-end">
+                <button type="button"
+                        class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50"
+                        @@click="getReportData"
+                        :disabled="isLoading">
+                    <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i>
+                    <i v-else class="bi bi-file-earmark-bar-graph"></i>
+
+                    {{ isLoading ? 'Generating...' : 'Generate Report' }}
+                </button>
+            </div>
+
+        </div>
+        <hr>
+        <div class="w-full mt-6" style="height: 1000px;">
+            <div style="height: 820px;" v-if="showReport">
+                <pdf-viewer :src="reportPath"
+                            :data="reportData"
+                            :color="viewerColor"
+                            :title="reportTitle"></pdf-viewer>
+            </div>
+
+        </div>
+    </div>
+</div>
+<script src="~/js/school-manager/subject-report.js" asp-append-version="true"></script>

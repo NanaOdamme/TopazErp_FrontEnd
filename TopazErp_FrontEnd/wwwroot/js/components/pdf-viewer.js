@@ -19,7 +19,7 @@
           return {
             receiptTemplate: '/reports/receipt.html',
             customerTemplate: '/reports/paymentByCustomer.html',
-            viewerColor: 'blue',   // blue|indigo|violet|red|orange|amber|green|teal|slate (or hex)
+            viewerColor: '#0645e7',   // blue|indigo|violet|red|orange|amber|green|teal|slate (or hex)
             receiptData: { ... },  // {{placeholder}} values
           };
         }

@@ -1,3 +1,5 @@
+using Newtonsoft.Json;
+
 namespace TopazErp_FrontEnd.Models;
 
 public class ArModelCollection
@@ -417,3 +419,496 @@ public class QuotationDetailDto
     public decimal SubTotal { get; set; }
 
 }
+
+//emailing
+    public class ArInvoiceForEmailDto
+    {
+        [JsonProperty("id")]
+        public Guid Id { get; set; }
+
+        [JsonProperty("invoiceNumber")]
+        public string InvoiceNumber { get; set; } = string.Empty;
+
+        [JsonProperty("invoiceDate")]
+        public DateTime InvoiceDate { get; set; }
+
+        [JsonProperty("totalInvoiceAmount")]
+        public decimal TotalInvoiceAmount { get; set; }
+
+        [JsonProperty("currencyName")]
+        public string? CurrencyName { get; set; }
+
+        [JsonProperty("customerId")]
+        public Guid CustomerId { get; set; }
+
+        [JsonProperty("customerName")]
+        public string CustomerName { get; set; } = string.Empty;
+
+        [JsonProperty("customerEmail")]
+        public string? CustomerEmail { get; set; }
+    }
+
+    public class ArInvoicesForEmailResult
+    {
+        [JsonProperty("hasCompanyProfileSmtp")]
+        public bool HasCompanyProfileSmtp { get; set; }
+
+        [JsonProperty("smtpProfile")]
+        public SafeSmtpProfileDto? SmtpProfile { get; set; }
+
+        [JsonProperty("invoices")]
+        public List<ArInvoiceForEmailDto> Invoices { get; set; } = new();
+    }
+
+   
+
+    public class GeneratedArAttachmentDto
+    {
+        [JsonProperty("invoiceId")]
+        public Guid InvoiceId { get; set; }
+
+        [JsonProperty("fileName")]
+        public string? FileName { get; set; }
+
+        [JsonProperty("pdfBase64")]
+        public string PdfBase64 { get; set; } = string.Empty;
+    }
+
+    public class DispatchGeneratedArInvoicesRequestDto
+    {
+        [JsonProperty("guid")]
+        public Guid Guid { get; set; }
+
+        [JsonProperty("emails")]
+        public List<string>? Emails { get; set; }
+
+        [JsonProperty("subject")]
+        public string? Subject { get; set; }
+
+        [JsonProperty("body")]
+        public string? Body { get; set; }
+
+        [JsonProperty("isBodyHtml")]
+        public bool IsBodyHtml { get; set; } = true;
+
+        [JsonProperty("fileName")]
+        public string? FileName { get; set; }
+
+        [JsonProperty("pdfBase64")]
+        public string? PdfBase64 { get; set; }
+
+        [JsonProperty("attachments")]
+        public List<GeneratedArAttachmentDto>? Attachments { get; set; }
+
+        // Optional fallback SMTP credentials (used only if CompanyProfile SMTP is unavailable)
+        [JsonProperty("primaryEmailAddress")]
+        public string? PrimaryEmailAddress { get; set; }
+
+        [JsonProperty("emailPassword")]
+        public string? EmailPassword { get; set; }
+
+        [JsonProperty("mailHostName")]
+        public string? MailHostName { get; set; }
+
+        [JsonProperty("portNumber")]
+        public int? PortNumber { get; set; }
+
+        [JsonProperty("isSSLEnabled")]
+        public bool? IsSSLEnabled { get; set; }
+
+        [JsonProperty("senderName")]
+        public string? SenderName { get; set; }
+    }
+
+    public class DispatchGeneratedArInvoicesResult
+    {
+        [JsonProperty("code")]
+        public int Code { get; set; }
+
+        [JsonProperty("success")]
+        public bool Success { get; set; }
+
+        [JsonProperty("message")]
+        public string Message { get; set; } = string.Empty;
+
+        [JsonProperty("guid")]
+        public string Guid { get; set; } = string.Empty;
+
+        [JsonProperty("customerName")]
+        public string? CustomerName { get; set; }
+
+        [JsonProperty("sentTo")]
+        public List<string> SentTo { get; set; } = new();
+
+        [JsonProperty("smtpSource")]
+        public string? SmtpSource { get; set; }
+    }
+
+   
+
+    public class TestSmtpRequestDto
+    {
+        [JsonProperty("primaryEmailAddress")]
+        public string? PrimaryEmailAddress { get; set; }
+
+        [JsonProperty("emailPassword")]
+        public string? EmailPassword { get; set; }
+
+        [JsonProperty("mailHostName")]
+        public string? MailHostName { get; set; }
+
+        [JsonProperty("portNumber")]
+        public int? PortNumber { get; set; }
+
+        [JsonProperty("isSSLEnabled")]
+        public bool? IsSSLEnabled { get; set; }
+
+        [JsonProperty("senderName")]
+        public string? SenderName { get; set; }
+    }
+
+    public class TestSmtpResult
+    {
+        [JsonProperty("success")]
+        public bool Success { get; set; }
+
+        [JsonProperty("smtpSource")]
+        public string? SmtpSource { get; set; }
+
+        [JsonProperty("message")]
+        public string Message { get; set; } = string.Empty;
+    }
+
+   
+
+    public class GeneratedArAttachmentFormItem
+    {
+        public Guid InvoiceId { get; set; }
+        public string? FileName { get; set; }
+        public IFormFile? PdfFile { get; set; }
+    }
+
+    /// <summary>
+    /// Form-data payload posted by PdfEmailSender.js to Frontend MVC ApController.
+    /// Supports both single PDF (PdfFile) and multi-attachment supplier emails (Attachments).
+    /// </summary>
+    public class SendArInvoiceFormRequest
+    {
+        public string? Guid { get; set; }
+        public string? Id { get; set; }
+        public List<string>? Emails { get; set; }
+        public string? Subject { get; set; }
+        public string? Body { get; set; }
+        public bool? IsBodyHtml { get; set; }
+        public string? FileName { get; set; }
+        public IFormFile? PdfFile { get; set; }
+        public List<GeneratedArAttachmentFormItem>? Attachments { get; set; }
+
+        public string? PrimaryEmailAddress { get; set; }
+        public string? EmailPassword { get; set; }
+        public string? MailHostName { get; set; }
+        public int? PortNumber { get; set; }
+        public bool? IsSSLEnabled { get; set; }
+        public string? SenderName { get; set; }
+    }
+    
+    
+     public class ArQuotationForEmailDto
+    {
+        [JsonProperty("id")]
+        public Guid Id { get; set; }
+
+        [JsonProperty("quotationNumber")]
+        public string QuotationNumber { get; set; } = string.Empty;
+
+        [JsonProperty("quotationDate")]
+        public DateTime QuotationDate { get; set; }
+
+        [JsonProperty("currencyName")]
+        public string? CurrencyName { get; set; }
+
+        [JsonProperty("customerId")]
+        public Guid CustomerId { get; set; }
+
+        [JsonProperty("customerName")]
+        public string CustomerName { get; set; } = string.Empty;
+
+        [JsonProperty("customerEmail")]
+        public string? CustomerEmail { get; set; }
+    }
+
+    public class ArQuotationsForEmailResult
+    {
+        [JsonProperty("hasCompanyProfileSmtp")]
+        public bool HasCompanyProfileSmtp { get; set; }
+
+        [JsonProperty("smtpProfile")]
+        public SafeSmtpProfileDto? SmtpProfile { get; set; }
+
+        [JsonProperty("quotations")]
+        public List<ArQuotationForEmailDto> Quotations { get; set; } = new();
+    }
+
+    public class GeneratedArQuotationAttachmentDto
+    {
+        [JsonProperty("quotationId")]
+        public Guid QuotationId { get; set; }
+
+        [JsonProperty("fileName")]
+        public string? FileName { get; set; }
+
+        [JsonProperty("pdfBase64")]
+        public string PdfBase64 { get; set; } = string.Empty;
+    }
+
+    public class DispatchGeneratedQuotationsDto
+    {
+        [JsonProperty("guid")]
+        public Guid Guid { get; set; }
+
+        [JsonProperty("emails")]
+        public List<string>? Emails { get; set; }
+
+        [JsonProperty("subject")]
+        public string? Subject { get; set; }
+
+        [JsonProperty("body")]
+        public string? Body { get; set; }
+
+        [JsonProperty("isBodyHtml")]
+        public bool IsBodyHtml { get; set; } = true;
+
+        [JsonProperty("fileName")]
+        public string? FileName { get; set; }
+
+        [JsonProperty("pdfBase64")]
+        public string? PdfBase64 { get; set; }
+
+        [JsonProperty("attachments")]
+        public List<GeneratedArQuotationAttachmentDto>? Attachments { get; set; }
+
+        // Optional fallback SMTP credentials (used only if CompanyProfile SMTP is unavailable)
+        [JsonProperty("primaryEmailAddress")]
+        public string? PrimaryEmailAddress { get; set; }
+
+        [JsonProperty("emailPassword")]
+        public string? EmailPassword { get; set; }
+
+        [JsonProperty("mailHostName")]
+        public string? MailHostName { get; set; }
+
+        [JsonProperty("portNumber")]
+        public int? PortNumber { get; set; }
+
+        [JsonProperty("isSSLEnabled")]
+        public bool? IsSSLEnabled { get; set; }
+
+        [JsonProperty("senderName")]
+        public string? SenderName { get; set; }
+    }
+
+    public class DispatchGeneratedQuotationsResult
+    {
+        [JsonProperty("code")]
+        public int Code { get; set; }
+
+        [JsonProperty("success")]
+        public bool Success { get; set; }
+
+        [JsonProperty("message")]
+        public string Message { get; set; } = string.Empty;
+
+        [JsonProperty("guid")]
+        public string Guid { get; set; } = string.Empty;
+
+        [JsonProperty("customerName")]
+        public string? CustomerName { get; set; }
+
+        [JsonProperty("sentTo")]
+        public List<string> SentTo { get; set; } = new();
+
+        [JsonProperty("smtpSource")]
+        public string? SmtpSource { get; set; }
+    }
+
+    // ------------------------------------------------------------------
+    //  PAYMENTS (receipts)
+    // ------------------------------------------------------------------
+    public class ArPaymentForEmailDto
+    {
+        [JsonProperty("id")]
+        public Guid Id { get; set; }
+        
+        [JsonProperty("batchNumber")]
+        public string BatchNumber { get; set; } = string.Empty;
+
+        [JsonProperty("paymentDate")]
+        public DateTime PaymentDate { get; set; }
+
+        [JsonProperty("amount")]
+        public decimal Amount { get; set; }
+
+        [JsonProperty("currencyName")]
+        public string? CurrencyName { get; set; }
+
+        [JsonProperty("customerId")]
+        public Guid CustomerId { get; set; }
+
+        [JsonProperty("customerName")]
+        public string CustomerName { get; set; } = string.Empty;
+
+        [JsonProperty("customerEmail")]
+        public string? CustomerEmail { get; set; }
+    }
+
+    public class ArPaymentsForEmailResult
+    {
+        [JsonProperty("hasCompanyProfileSmtp")]
+        public bool HasCompanyProfileSmtp { get; set; }
+
+        [JsonProperty("smtpProfile")]
+        public SafeSmtpProfileDto? SmtpProfile { get; set; }
+
+        // IMPORTANT: your manager returns this list under the name "payments"
+        // (not "invoices"). The front-end reads payload.payments.
+        [JsonProperty("payments")]
+        public List<ArPaymentForEmailDto> Payments { get; set; } = new();
+    }
+
+    public class GeneratedArPaymentAttachmentDto
+    {
+        [JsonProperty("paymentId")]
+        public Guid PaymentId { get; set; }
+
+        [JsonProperty("fileName")]
+        public string? FileName { get; set; }
+
+        [JsonProperty("pdfBase64")]
+        public string PdfBase64 { get; set; } = string.Empty;
+    }
+
+    public class DispatchGeneratedPaymentsDto
+    {
+        [JsonProperty("guid")]
+        public Guid Guid { get; set; }
+
+        [JsonProperty("emails")]
+        public List<string>? Emails { get; set; }
+
+        [JsonProperty("subject")]
+        public string? Subject { get; set; }
+
+        [JsonProperty("body")]
+        public string? Body { get; set; }
+
+        [JsonProperty("isBodyHtml")]
+        public bool IsBodyHtml { get; set; } = true;
+
+        [JsonProperty("fileName")]
+        public string? FileName { get; set; }
+
+        [JsonProperty("pdfBase64")]
+        public string? PdfBase64 { get; set; }
+
+        [JsonProperty("attachments")]
+        public List<GeneratedArPaymentAttachmentDto>? Attachments { get; set; }
+
+        [JsonProperty("primaryEmailAddress")]
+        public string? PrimaryEmailAddress { get; set; }
+
+        [JsonProperty("emailPassword")]
+        public string? EmailPassword { get; set; }
+
+        [JsonProperty("mailHostName")]
+        public string? MailHostName { get; set; }
+
+        [JsonProperty("portNumber")]
+        public int? PortNumber { get; set; }
+
+        [JsonProperty("isSSLEnabled")]
+        public bool? IsSSLEnabled { get; set; }
+
+        [JsonProperty("senderName")]
+        public string? SenderName { get; set; }
+    }
+
+    public class DispatchGeneratedPaymentsResult
+    {
+        [JsonProperty("code")]
+        public int Code { get; set; }
+
+        [JsonProperty("success")]
+        public bool Success { get; set; }
+
+        [JsonProperty("message")]
+        public string Message { get; set; } = string.Empty;
+
+        [JsonProperty("guid")]
+        public string Guid { get; set; } = string.Empty;
+
+        [JsonProperty("customerName")]
+        public string? CustomerName { get; set; }
+
+        [JsonProperty("sentTo")]
+        public List<string> SentTo { get; set; } = new();
+
+        [JsonProperty("smtpSource")]
+        public string? SmtpSource { get; set; }
+    }
+
+  
+    public class GeneratedArQuotationAttachmentFormItem
+    {
+        public Guid QuotationId { get; set; }
+        public string? FileName { get; set; }
+        public IFormFile? PdfFile { get; set; }
+    }
+
+    public class SendArQuotationFormRequest
+    {
+        public string? Guid { get; set; }
+        public string? Id { get; set; }
+        public List<string>? Emails { get; set; }
+        public string? Subject { get; set; }
+        public string? Body { get; set; }
+        public bool? IsBodyHtml { get; set; }
+        public string? FileName { get; set; }
+        public IFormFile? PdfFile { get; set; }
+        public List<GeneratedArQuotationAttachmentFormItem>? Attachments { get; set; }
+
+        public string? PrimaryEmailAddress { get; set; }
+        public string? EmailPassword { get; set; }
+        public string? MailHostName { get; set; }
+        public int? PortNumber { get; set; }
+        public bool? IsSSLEnabled { get; set; }
+        public string? SenderName { get; set; }
+    }
+
+    public class GeneratedArPaymentAttachmentFormItem
+    {
+        public Guid PaymentId { get; set; }
+        public string? FileName { get; set; }
+        public IFormFile? PdfFile { get; set; }
+    }
+
+    public class SendArPaymentFormRequest
+    {
+        public string? Guid { get; set; }
+        public string? Id { get; set; }
+        public List<string>? Emails { get; set; }
+        public string? Subject { get; set; }
+        public string? Body { get; set; }
+        public bool? IsBodyHtml { get; set; }
+        public string? FileName { get; set; }
+        public IFormFile? PdfFile { get; set; }
+        public List<GeneratedArPaymentAttachmentFormItem>? Attachments { get; set; }
+
+        public string? PrimaryEmailAddress { get; set; }
+        public string? EmailPassword { get; set; }
+        public string? MailHostName { get; set; }
+        public int? PortNumber { get; set; }
+        public bool? IsSSLEnabled { get; set; }
+        public string? SenderName { get; set; }
+    }
+
+  

@@ -13,36 +13,39 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@title - TopazErp_FrontEnd</title>
-
+    <link rel="icon" type="image/png" href="/app-assets/images/topazLogo.png" />
     <script>
-      /* options for wwwroot/js/shell.js — no menu data here, the menu is markup */
-      window.__SHELL__ = {
-        breakpoint: 1024,          // below this width the sidebar becomes a drawer
-        railWidth: 72, minWidth: 210, maxWidth: 420,
-        storagePrefix: 'shell'     // localStorage keys: shell:collapsed, shell:w, shell:theme
-      };
+        /* options for wwwroot/js/shell.js — no menu data here, the menu is markup */
+        window.__SHELL__ = {
+            breakpoint: 1024,          // below this width the sidebar becomes a drawer
+            railWidth: 72, minWidth: 210, maxWidth: 420,
+            storagePrefix: 'shell'     // localStorage keys: shell:collapsed, shell:w, shell:theme
+        };
     </script>
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              primary: {
-                50:'#eff6ff', 100:'#dbeafe', 200:'#bfdbfe', 300:'#93c5fd', 400:'#60a5fa',
-                500:'#3b82f6', 600:'#2563eb', 700:'#1d4ed8', 800:'#1e40af', 900:'#1e3a8a', 950:'#172554'
-              }
-            },
-            fontFamily: { sans: ['Inter','ui-sans-serif','system-ui','-apple-system','Segoe UI','Roboto','sans-serif'] },
-            boxShadow: { card: '0 1px 2px 0 rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.18)' }
-          }
-        }
-      }
-    </script>
-    <script src="~/libs/jquery/jquery.js" asp-append-version="true"></script>
     
- 
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <script src="~/js/tailwindcss.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50:'#eff6ff', 100:'#dbeafe', 200:'#bfdbfe', 300:'#93c5fd', 400:'#60a5fa',
+                            500:'#3b82f6', 600:'#2563eb', 700:'#1d4ed8', 800:'#1e40af', 900:'#1e3a8a', 950:'#172554'
+                        }
+                    },
+                    fontFamily: { sans: ['Inter','ui-sans-serif','system-ui','-apple-system','Segoe UI','Roboto','sans-serif'] },
+                    boxShadow: { card: '0 1px 2px 0 rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.18)' }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="~/css/input.css" asp-append-version="true" />
+    <script src="~/libs/jquery/jquery.js" asp-append-version="true"></script>
+
+
     <environment names="Development">
         <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     </environment>
@@ -50,7 +53,11 @@
     <environment names="Production">
         <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     </environment>
-
+    <link rel="stylesheet" href="~/css/data-table.css" asp-append-version="true" />
+    <script src="~/js/components/dataTable.js" asp-append-version="true"></script>
+    <script src="~/js/components/select-input.js" asp-append-version="true"></script>
+    <script src="~/js/components/pdf-viewer.js" asp-append-version="true"></script>
+  
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
@@ -62,24 +69,44 @@
 
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/line-awesome@1.3.0/dist/line-awesome/css/line-awesome.min.css" />
-    <script src="https://cdn.jsdelivr.net/npm/moment@2.30.1/moment.min.js"></script>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="~/css/shell.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/card.css" asp-append-version="true" />
-    @await RenderSectionAsync("Styles", required: false)
+    @*PDF*@
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
     
+    @await RenderSectionAsync("Styles", required: false)
+
     <!-- Report Viewer component script-->
     <script src="~/libs/jquery/jquery.js" asp-append-version="true"></script>
 
     <!-- Syncfusion EJ1 / Essential JavaScript -->
     <script src="~/ejassets/scripts/jsrender.min.js"></script>
     <script src="~/ejassets/scripts/ej.web.all.min.js"></script>
-
-    <!-- Moment -->
-    <script src="https://cdn.jsdelivr.net/npm/moment@2.30.1/moment.min.js"></script>
-
+    <link href="~/ejassets/ejthemes/office-365/ej.web.all.min.css" rel="stylesheet" />
+  
     <!-- Bold Reports Viewer -->
     <script src="~/js/bold.report-viewer.min.js"></script>
+
+    <!-- Client-side Report Viewer (BusinessDesk) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc =
+                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/vfs_fonts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+    <script src="~/js/gl/voucher-report.js" asp-append-version="true"></script>
+    <script src="~/js/components/report-viewer.js" asp-append-version="true"></script>
+    
+    @*excel*@
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    @*pdf*@
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <script>
         // Application root path.
@@ -90,7 +117,8 @@
         var reportApiBaseUrl = 'http://108.181.191.134:78/api/ReportApi';
     </script>
     <link href="~/ejassets/ejthemes/office-365/ej.web.all.min.css" rel="stylesheet" />
- 
+
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 
 </head>
 
@@ -161,51 +189,55 @@
     <div class="sidebar-backdrop" data-action="backdrop" hidden></div>
 
     @* ══════════════════════════════ HEADER ══════════════════════════════ *@
-    <header class="app-topbar bg-info " id="appTopbar">
-        <button type="button" class="topbar-btn" data-action="toggle-sidebar" aria-label="Toggle navigation" aria-haspopup="true">
-            <i class="bi bi-list" aria-hidden="true"></i>
-        </button>
-        
+    <header class="app-topbar dark:bg-sky-950" id="appTopbar" style="background-color: #0f172a">
+    <button type="button" class="topbar-btn" data-action="toggle-sidebar" aria-label="Toggle navigation" aria-haspopup="true">
+        <i class="bi bi-list" aria-hidden="true"></i>
+    </button>
 
+    
+
+
+    <div class="topbar-search" data-search-wrap >
+    
+        <input type="search" id="topbarSearch" data-search-input autocomplete="off" placeholder="Search anything…" aria-label="Search" style="width: 300px"/>
        
-        <div class="topbar-search" data-search-wrap>
-           
-            <input type="search" id="topbarSearch" data-search-input autocomplete="off"
-                   placeholder="Search anything…" aria-label="Search" />
-           
-            <div class="dropdown-panel search-results" id="searchResults" hidden></div>
-        </div>
+        <div class="dropdown-panel search-results" id="searchResults" hidden></div>
+    </div>
+ 
+    <div class="topbar-actions">
+        <button type="button" class="topbar-btn md:hidden" data-action="mobile-search" aria-label="Search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+        </button>
 
-        <div class="topbar-actions">
-            <button type="button" class="topbar-btn md:hidden" data-action="mobile-search" aria-label="Search">
-                <i class="bi bi-search" aria-hidden="true"></i>
-            </button>
+ 
 
-            <button type="button" class="topbar-btn" data-action="theme" title="Dark mode" aria-label="Toggle dark mode">
-                <i class="bi bi-moon-stars" data-theme-icon aria-hidden="true"></i>
-            </button>
+        <button type="button" class="topbar-btn" data-action="theme" title="Dark mode" aria-label="Toggle dark mode">
+            <i class="bi bi-moon-stars" data-theme-icon aria-hidden="true"></i>
+        </button>
 
-     
+      
 
-            <span class="topbar-divider"></span>
+        <span class="topbar-divider"></span>
 
-            @* Hello Admin *@
+        
+        @* Hello Admin *@
             <div class="dropdown" data-dropdown="user">
                 <button type="button" class="topbar-user" data-toggle aria-haspopup="menu">
-                    <span class="topbar-avatar">@initials</span>
+                    <span class="topbar-avatar " id="userInitials"></span>
                     <span class="topbar-user-text">
                         <span class="hello">Hello,</span>
-                        <span class="name">@userName</span>
+                        <span  class="name " id="userFullName"> Loading user...</span>
+                       
                     </span>
                     <i class="bi bi-chevron-down topbar-caret" aria-hidden="true"></i>
                 </button>
                 <div class="dropdown-panel dropdown-panel-user" role="menu">
                     <div class="dropdown-head user-head">
-                        <span class="topbar-avatar lg">@initials</span>
+                        <span class="topbar-avatar lg" id="userInitialsLg"></span>
                         <span class="user-head-text">
-                            <span class="name">@userName</span>
-                            <span class="email">@(User?.FindFirst("email")?.Value ?? "admin@topaz.erp")</span>
-                            <span class="role">@(User?.IsInRole("Admin") == true ? "Administrator" : "User")</span>
+                            <span class="name" id="userFullNameLg"></span>
+                            <span class="email" id="userEmail"></span>
+                            <span class="role" id="userRole"></span>
                         </span>
                     </div>
                     <ul class="dropdown-menu-list">
@@ -222,13 +254,13 @@
                     </div>
                 </div>
             </div>
-        </div>
+    </div>
 
-        <div class="topbar-mobile-search" id="topbarMobileSearch" hidden>
-            <input type="search" id="topbarSearchMobile" data-search-input autocomplete="off" placeholder="Search anything…" aria-label="Search" />
-            <div class="dropdown-panel search-results" id="searchResultsMobile" hidden></div>
-        </div>
-    </header>
+    <div class="topbar-mobile-search" id="topbarMobileSearch" hidden>
+        <input type="search" id="topbarSearchMobile" data-search-input autocomplete="off" placeholder="Search anything…" aria-label="Search" />
+        <div class="dropdown-panel search-results" id="searchResultsMobile" hidden></div>
+    </div>
+</header>
 
     @* ══════════════════════════════ PAGE ══════════════════════════════ *@
     <main role="main" class="page-main">
@@ -244,9 +276,13 @@
         </div>
     </footer>
 
+    <script src="~/js/account/user.js" asp-append-version="true"></script>
     <script src="~/js/app-shell.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-    <script src="~/js/card.js" asp-append-version="true"></script>
+    <script src="~/js/components/card.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
+
+
+
 </html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Official Payment Receipt</title><style>
+    * { box-sizing: border-box; }
+    .receipt-page { font-family: Arial, Helvetica, sans-serif; color: #172033; padding: 18px 28px; }
+    .receipt-copy { border: 1px solid #243752; padding: 13px 16px 11px; background: #fff; break-inside: avoid; page-break-inside: avoid; }
+    .receipt-header { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid #243752; }
+    .logo { width: 54px; height: 50px; flex: 0 0 54px; object-fit: contain; }
+    .school-details { flex: 1; min-width: 0; text-align: center; }
+    .school-name { margin: 0 0 3px; font-size: 15px; line-height: 1.15; font-weight: 700; text-transform: uppercase; overflow-wrap: anywhere; }
+    .school-meta { font-size: 8.5px; line-height: 1.35; color: #374151; overflow-wrap: anywhere; }
+    .receipt-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0 6px; }
+    .receipt-title { font-size: 13px; line-height: 1.15; font-weight: 700; letter-spacing: 1px; color: #243752; }
+    .copy-label { display: inline-block; margin-top: 3px; font-size: 8px; font-weight: 700; letter-spacing: .9px; color: #526078; text-transform: uppercase; }
+    .receipt-ref { text-align: right; font-size: 9px; line-height: 1.5; white-space: nowrap; }
+    .receipt-ref strong { color: #a52d2d; font-size: 12px; }
+    .details { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9px; }
+    .details td { width: 50%; padding: 4px 6px; border: 1px solid #cbd2db; vertical-align: top; overflow-wrap: anywhere; }
+    .label { display: block; font-size: 7px; line-height: 1.2; text-transform: uppercase; letter-spacing: .45px; color: #536173; margin-bottom: 2px; font-weight: 700; }
+    .value { font-size: 9.5px; line-height: 1.3; font-weight: 600; color: #111827; }
+    .text-row { padding: 5px 1px; font-size: 9.5px; line-height: 1.35; border-bottom: 1px solid #d9dee5; overflow-wrap: anywhere; }
+    .text-row .label { display: inline; margin-right: 5px; }
+    .receipt-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding-top: 7px; }
+    .amount-box { display: flex; flex: 1; max-width: 60%; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1.5px solid #243752; background: #f4f7fa; }
+    .amount-box .label { margin: 0; }
+    .amount-value { font-size: 14px; font-weight: 700; white-space: nowrap; color: #172b49; }
+    .signature { min-width: 120px; text-align: center; }
+    .signature-image { display: block; margin: 0 auto; max-width: 105px; max-height: 28px; object-fit: contain; }
+    .signature-line { padding-top: 3px; font-size: 8px; line-height: 1.1; }
+    .printed { margin-top: 5px; text-align: right; font-size: 7px; color: #6b7280; }
+    .cut-line { display: flex; align-items: center; gap: 8px; padding: 13px 0; color: #6b7280; font-size: 8px; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+    .cut-line::before, .cut-line::after { content: ''; flex: 1; border-top: 1px dashed #8994a3; }
+    @media print { .receipt-page { break-after: page; page-break-after: always; } .receipt-page:last-child { break-after: auto; page-break-after: auto; } }
+</style></head>
+<body><section class="receipt-page pdf-page" data-repeat="receipts">
+    <div class="receipt-copy">
+        <div class="receipt-header">
+            <img class="logo" src="{{@companyLogo}}" alt="School logo">
+            <div class="school-details"><p class="school-name">{{@schoolName}}</p><div class="school-meta">{{@address}}<br>{{@phoneNo}} | {{@email}}</div></div>
+        </div>
+        <div class="receipt-heading"><div><div class="receipt-title">OFFICIAL RECEIPT</div><span class="copy-label">Official receipt</span></div><div class="receipt-ref">Receipt No. <strong>{{@receiptNo}}</strong><br>Date: <b>{{@paymentDate}}</b></div></div>
+        <table class="details"><tbody>
+        <tr><td><span class="label">Received from</span><span class="value">{{@studentName}}</span></td><td><span class="label">Registration No.</span><span class="value">{{@regNo}}</span></td></tr>
+        <tr><td><span class="label">Class</span><span class="value">{{@className}}</span></td><td><span class="label">Period</span><span class="value">{{@period}}</span></td></tr>
+        <tr><td><span class="label">Payment method</span><span class="value">{{@modeOfPayment}}</span></td><td><span class="label">Cheque No.</span><span class="value">{{@chequeNo}}</span></td></tr>
+        <tr><td><span class="label">Bank details</span><span class="value">{{@bankDetail}}</span></td><td><span class="label">Received by</span><span class="value">{{@userName}}</span></td></tr>
+        <tr><td><span class="label">Currency</span><span class="value">{{@currencyName}} {{@currencyCode}}</span></td><td><span class="label">Balance (as returned)</span><span class="value">{{@currencyCode}} {{@balance}}</span></td></tr>
+        </tbody></table>
+        <div class="text-row"><span class="label">Amount in words</span>{{@amountInWords}}</div>
+        <div class="text-row"><span class="label">Payment for</span>{{@description}}</div>
+        <div class="receipt-bottom"><div class="amount-box"><span class="label">Amount received</span><span class="amount-value">{{@currencyCode}} {{@paidAmount}}</span></div>
+            <div class="signature"><img class="signature-image" src="{{@signature}}" style="height:{{@signatureHeight}}px" alt="Signature"><div class="signature-line" style="border-top:{{@signatureLine}}">{{@signatureCaption}}</div></div>
+        </div>
+        <div class="printed">Printed {{@CurrentDate}}</div>
+    </div>
+    <div class="cut-line">Cut here</div>
+    <div class="receipt-copy">
+        <div class="receipt-header">
+            <img class="logo" src="{{@companyLogo}}" alt="School logo">
+            <div class="school-details"><p class="school-name">{{@schoolName}}</p><div class="school-meta">{{@address}}<br>{{@phoneNo}} | {{@email}}</div></div>
+        </div>
+        <div class="receipt-heading"><div><div class="receipt-title">OFFICIAL RECEIPT</div><span class="copy-label">Official copy</span></div><div class="receipt-ref">Receipt No. <strong>{{@receiptNo}}</strong><br>Date: <b>{{@paymentDate}}</b></div></div>
+        <table class="details"><tbody>
+        <tr><td><span class="label">Received from</span><span class="value">{{@studentName}}</span></td><td><span class="label">Registration No.</span><span class="value">{{@regNo}}</span></td></tr>
+        <tr><td><span class="label">Class</span><span class="value">{{@className}}</span></td><td><span class="label">Period</span><span class="value">{{@period}}</span></td></tr>
+        <tr><td><span class="label">Payment method</span><span class="value">{{@modeOfPayment}}</span></td><td><span class="label">Cheque No.</span><span class="value">{{@chequeNo}}</span></td></tr>
+        <tr><td><span class="label">Bank details</span><span class="value">{{@bankDetail}}</span></td><td><span class="label">Received by</span><span class="value">{{@userName}}</span></td></tr>
+        <tr><td><span class="label">Currency</span><span class="value">{{@currencyName}} {{@currencyCode}}</span></td><td><span class="label">Balance (as returned)</span><span class="value">{{@currencyCode}} {{@balance}}</span></td></tr>
+        </tbody></table>
+        <div class="text-row"><span class="label">Amount in words</span>{{@amountInWords}}</div>
+        <div class="text-row"><span class="label">Payment for</span>{{@description}}</div>
+        <div class="receipt-bottom"><div class="amount-box"><span class="label">Amount received</span><span class="amount-value">{{@currencyCode}} {{@paidAmount}}</span></div>
+            <div class="signature"><img class="signature-image" src="{{@signature}}" style="height:{{@signatureHeight}}px" alt="Signature"><div class="signature-line" style="border-top:{{@signatureLine}}">{{@signatureCaption}}</div></div>
+        </div>
+        <div class="printed">Printed {{@CurrentDate}}</div>
+    </div>
+</section><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a63b84714adf3175',t:'MTc5NjIyNjk0MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a63b84714adf3175',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>

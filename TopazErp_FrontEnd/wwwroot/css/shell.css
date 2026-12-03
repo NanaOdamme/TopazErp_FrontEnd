@@ -22,13 +22,12 @@
     --shell-text: #475569;
     --shell-text-strong: #0f172a;
     --shell-muted: #94a3b8;
-    --shell-accent: #2588eb;
-    --shell-accent-soft: #eff6ff;
-    --shell-accent-strong: #1d74d8;
-    
+    --shell-accent: #0EA5E9;
+    --shell-accent-soft: rgb(135 214 253 / 0.25);
+    --shell-accent-strong: #0788c3;
     --bg-info: #2588eb;
     --bg-violet: #5e17d9;
-    --bg-deep-blue: #1942d5;
+    --bg-deep-blue: #056895;
 }
 .dark {
     --shell-border: #1e293b;

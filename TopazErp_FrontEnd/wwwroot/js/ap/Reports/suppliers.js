@@ -121,7 +121,7 @@
                 supplierGroupName: '',
                 reportData: [],
                 reportTitle: '',
-                viewerColor: '#ff2056',
+                viewerColor: '#0645e7',
                 showReport: false,
                 reportPath: '',
                 reportHeader: [],

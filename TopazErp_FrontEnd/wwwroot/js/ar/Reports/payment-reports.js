@@ -96,7 +96,7 @@
                     invoicePaymentByDateReportPath: '/ReportTemplates/Ar/ar-payment-summary.html',
                 },
                 
-                viewerColor: 'blue',
+                viewerColor: '#0645e7',
                 receiptList: [], 
                 summaryData: null,
                 summaryTitle: '',

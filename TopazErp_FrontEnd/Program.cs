@@ -23,6 +23,9 @@ builder.Services.AddControllersWithViews().AddRazorRuntimeCompilation();
 builder.Services.AddHttpClient();
 
 builder.Services.AddScoped<ITopazErpApi, TopazErpApi>();
+builder.Services.AddScoped<IApTopazErpApi, ApTopazErpApi>();
+builder.Services.AddScoped<IArTopazErpApi, ArTopazErpApi>();
+builder.Services.AddScoped<ISmTopazErpApi, SmTopazErpApi>();
 builder.Services.AddScoped<ClaimsHelper>();
 
 // Configure Kestrel to listen on port 5305
