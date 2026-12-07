@@ -1,0 +1,277 @@
+@{
+    ViewBag.Title = "General Ledger reports";
+    Layout = "~/Views/Shared/_adminLedgerLayout.cshtml";
+}
+
+<div class="content" id="app" v-cloak>
+
+    <!-- ── Page Header (Matches Screenshot Reference) ───────────── -->
+    <div class="mb-5 content-header">
+        <h2 class="text-2xl font-bold text-gray-900 tracking-tight">General Ledger reports</h2>
+        <p class="text-sm text-gray-500 mt-1">
+            Select a report below. Financial statements use posted ledger entries; Chart of Accounts lists account setup records.
+        </p>
+        <p class="text-xs text-gray-500 mt-1.5">
+            Classification uses AccountType only. Unknown accounts are flagged; current/noncurrent, gross-profit and EBITDA classifications are not inferred.
+        </p>
+    </div>
+
+    <!-- ── Report Parameters Card (No Accounting Unit) ───────────── -->
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs mb-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+
+            <!-- Report Type Dropdown (Grouped from Menu Items) -->
+            <div class="gl-field">
+                <label for="reportTypeSelect">Report</label>
+                <select id="reportTypeSelect" v-model="selectedReportId" class="gl-select">
+                    <optgroup label="Account listings">
+                        <option value="chart-of-accounts">Chart of Accounts</option>
+                    </optgroup>
+
+                    <optgroup label="Financial statements">
+                        <option value="trial-balance">Trial Balance</option>
+                        <option value="balance-sheet">Balance Sheet</option>
+                        <option value="operating-statement">Operating Statement</option>
+                        <option value="income-expenditure">Income Expenditure</option>
+                        <option value="gl-transactions">GL Transaction Reports</option>
+                    </optgroup>
+
+                    <optgroup label="Operating Statement">
+                        <option value="op-basic">Basic</option>
+                        <option value="op-budget">Budget</option>
+                        <option value="op-budget-new">Budget New</option>
+                        <option value="op-prior-period">Prior Period</option>
+                        <option value="op-expenditure-returns">Expenditure Returns</option>
+                        <option value="op-comparative">Comparative Operating Statement</option>
+                        <option value="op-revenue">Revenue</option>
+                        <option value="op-cross-tab">Cross-Tab</option>
+                        <option value="op-cross-tab-quarters">Cross-Tab Quarters</option>
+                    </optgroup>
+
+                    <optgroup label="Voucher">
+                        <option value="voucher-general">Voucher</option>
+                        <option value="voucher-official">Official Voucher</option>
+                        <option value="voucher-vat-returns">VAT Returns</option>
+                        <option value="voucher-receipt">Receipt Voucher</option>
+                    </optgroup>
+
+                    <optgroup label="Accountable Imprest">
+                        <option value="imprest-statement">Statement</option>
+                        <option value="imprest-by-employee">By Employee</option>
+                        <option value="imprest-by-category">By Category</option>
+                        <option value="imprest-overdue">Overdue Imprest</option>
+                    </optgroup>
+
+                    <optgroup label="Reconciliation">
+                        <option value="recon-general">Reconciliation</option>
+                        <option value="recon-statement">Statement</option>
+                        <option value="recon-statement-history">Statement History</option>
+                        <option value="recon-history">Reconciliation History</option>
+                    </optgroup>
+
+                    <optgroup label="Petty Cash">
+                        <option value="petty-by-account">By Account</option>
+                        <option value="petty-by-ou">By OU</option>
+                        <option value="petty-by-batch">By Batch</option>
+                        <option value="petty-by-recipient">By Recipient/Beneficiary</option>
+                    </optgroup>
+
+                    <optgroup label="H/W">
+                        <option value="hw-general">General</option>
+                        <option value="hw-by-date">By Date</option>
+                        <option value="hw-posted-cheques">Posted Cheques</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <!-- Dynamic Param: Start Date (GlReportDto.StartDate) -->
+            <div class="gl-field" v-if="activeParams.dateRange">
+                <label for="paramStartDate">Start Date</label>
+                <input id="paramStartDate" type="date" v-model="params.startDate" class="gl-input" />
+            </div>
+
+            <!-- Dynamic Param: End Date (GlReportDto.EndDate) -->
+            <div class="gl-field" v-if="activeParams.dateRange">
+                <label for="paramEndDate">End Date</label>
+                <input id="paramEndDate" type="date" v-model="params.endDate" class="gl-input" />
+            </div>
+
+            <!-- Dynamic Param: Cost Center / OU (GlReportDto.OuId) -->
+            <div class="gl-field" v-if="activeParams.ouId">
+                <label for="paramOuId">Cost center (OU)</label>
+                <select id="paramOuId" v-model="params.ouId" class="gl-select">
+                    <option value="">All cost centers</option>
+                    <option v-for="cc in costCenterList" :key="cc.id" :value="cc.id">{{ cc.name }}</option>
+                </select>
+            </div>
+
+            <!-- Dynamic Param: Account (GlReportDto.AccountId / AccountName) -->
+            <div class="gl-field" v-if="activeParams.accountId">
+                <label for="paramAccountId">GL Account</label>
+                <select id="paramAccountId" v-model="params.accountId" class="gl-select">
+                    <option value="">All accounts</option>
+                    <option v-for="a in accountsList" :key="a.id" :value="a.id">{{ a.accountIdentifier }}</option>
+                </select>
+            </div>
+
+            <!-- Dynamic Param: Batch No (GlReportDto.BatchNo) -->
+            <div class="gl-field" v-if="activeParams.batchNo">
+                <label for="paramBatchNo">Batch No.</label>
+                <input id="paramBatchNo"
+                       type="text"
+                       v-model="params.batchNo"
+                       @@keydown.enter.prevent="generateReport()"
+                       placeholder="Filter by batch number..."
+                       class="gl-input" />
+            </div>
+
+            <!-- Dynamic Param: Account Type (Chart of Accounts) -->
+            <div class="gl-field" v-if="activeParams.accountType">
+                <label for="paramAccountType">Account type</label>
+                <select id="paramAccountType" v-model="params.accountType" class="gl-select">
+                    <option value="">All types</option>
+                    <option value="Asset">Asset</option>
+                    <option value="Liability">Liability</option>
+                    <option value="Equity">Equity</option>
+                    <option value="Revenue">Revenue</option>
+                    <option value="Expense">Expense</option>
+                    <option value="OtherIncome">Other Income</option>
+                    <option value="OtherExpense">Other Expense</option>
+                    <option value="Sales">Sales</option>
+                    <option value="CostOfSales">Cost of Sales</option>
+                    <option value="SellingExpenses">Selling Expenses</option>
+                </select>
+            </div>
+
+            <!-- Dynamic Param: Status (Chart of Accounts) -->
+            <div class="gl-field" v-if="activeParams.coaStatus">
+                <label for="paramStatus">Status</label>
+                <select id="paramStatus" v-model="params.status" class="gl-select">
+                    <option value="all">All statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </div>
+
+            <!-- Dynamic Param: Search (Chart of Accounts) -->
+            <div class="gl-field" v-if="activeParams.search">
+                <label for="paramSearch">Search</label>
+                <input id="paramSearch"
+                       type="text"
+                       v-model="params.search"
+                       @@keydown.enter.prevent="generateReport()"
+                       :placeholder="activeParams.searchPlaceholder || 'Account number, name or control...'"
+                       class="gl-input" />
+            </div>
+
+            <!-- Dynamic Param: Voucher Type -->
+            <div class="gl-field" v-if="activeParams.voucherType">
+                <label for="paramVoucherType">Voucher type</label>
+                <select id="paramVoucherType" v-model="params.voucherType" class="gl-select">
+                    <option value="all">All voucher types</option>
+                    <option value="supplier">Supplier Payment</option>
+                    <option value="employee">Employee Payment</option>
+                    <option value="customer">Customer Receipt</option>
+                </select>
+            </div>
+
+            <!-- Dynamic Param: GlReportDto Boolean Options (shown per report combination) -->
+            <div class="md:col-span-2 flex flex-wrap items-center gap-4 py-1.5"
+                 v-if="activeParams.includeUnposted || activeParams.transactionSources || activeParams.isPrior">
+                <label v-if="activeParams.includeUnposted" class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none">
+                    <input type="checkbox" v-model="params.includeUnpostedTransaction"
+                           class="w-4 h-4 rounded border-gray-300 text-emerald-700 focus:ring-emerald-600" />
+                    <span>Include Unposted Transactions</span>
+                </label>
+
+                <template v-if="activeParams.transactionSources">
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none">
+                        <input type="checkbox" v-model="params.includeGlTransactions"
+                               class="w-4 h-4 rounded border-gray-300 text-emerald-700 focus:ring-emerald-600" />
+                        <span>Include GL</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none">
+                        <input type="checkbox" v-model="params.includeArTransactions"
+                               class="w-4 h-4 rounded border-gray-300 text-emerald-700 focus:ring-emerald-600" />
+                        <span>Include AR</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none">
+                        <input type="checkbox" v-model="params.includeApTransactions"
+                               class="w-4 h-4 rounded border-gray-300 text-emerald-700 focus:ring-emerald-600" />
+                        <span>Include AP</span>
+                    </label>
+                </template>
+
+                <label v-if="activeParams.isPrior" class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none">
+                    <input type="checkbox" v-model="params.isPrior"
+                           class="w-4 h-4 rounded border-gray-300 text-emerald-700 focus:ring-emerald-600" />
+                    <span>Prior Period</span>
+                </label>
+            </div>
+
+            <!-- Generate Report Button -->
+            <div class="flex items-end">
+                <button type="button"
+                        @@click="generateReport()"
+                        :disabled="isGenerating"
+                        class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 px-5 py-2 text-sm font-semibold text-white shadow-xs transition disabled:opacity-60 h-[38px]">
+                    <i class="bi bi-arrow-repeat animate-spin" v-if="isGenerating"></i>
+                    <span>{{ isGenerating ? 'Generating…' : 'Generate report' }}</span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── Loading State ─────────────────────────────────────────── -->
+    <div v-if="isGenerating" class="rounded-xl border border-gray-200 bg-white py-20 px-6 text-center shadow-xs">
+        <div class="w-10 h-10 mx-auto rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3">
+            <i class="bi bi-arrow-repeat animate-spin text-xl"></i>
+        </div>
+        <p class="text-sm font-semibold text-gray-800">Generating report…</p>
+        <p class="text-xs text-gray-500 mt-1">Fetching General Ledger records and compiling PDF layout</p>
+    </div>
+
+    <!-- ── Error State ───────────────────────────────────────────── -->
+    <div v-else-if="reportError" class="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 mb-4">
+        <div class="flex items-start gap-3">
+            <i class="bi bi-exclamation-triangle-fill text-red-500 text-lg mt-0.5"></i>
+            <div>
+                <p class="font-semibold text-red-800">Unable to generate report</p>
+                <p class="text-xs text-red-700 mt-0.5">{{ reportError }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Embedded Report Viewer (Matches Screenshot Reference) ──── -->
+    <report-viewer v-else-if="currentReport" :report="currentReport"></report-viewer>
+
+    <!-- ── Empty Prompt State ────────────────────────────────────── -->
+    <div v-else class="rounded-xl border border-gray-200 bg-white py-20 px-6 text-center shadow-xs">
+        <div class="w-12 h-12 mx-auto rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mb-3">
+            <i class="bi bi-file-earmark-bar-graph text-2xl"></i>
+        </div>
+        <h3 class="text-base font-semibold text-gray-800">No Report Generated Yet</h3>
+        <p class="text-xs text-gray-500 mt-1">Choose a report type and parameters above, then click <strong>Generate report</strong>.</p>
+    </div>
+
+</div>
+
+<style>
+    .gl-field { display:flex; flex-direction:column; }
+    .gl-field label { font-size:.75rem; font-weight:500; color:#4b5563; margin-bottom:.35rem; }
+    .gl-input, .gl-select {
+        width:100%; border-radius:.5rem; border:1px solid #d1d5db;
+        padding:.48rem .75rem; font-size:.8125rem; color:#111827;
+        background:#fff; outline:none; height:38px;
+        transition:border-color .15s, box-shadow .15s;
+    }
+    .gl-input:focus, .gl-select:focus {
+        border-color:#047857;
+        box-shadow:0 0 0 3px rgba(4, 120, 87, .12);
+    }
+    @@keyframes spin { to { transform:rotate(360deg); } }
+    .animate-spin { display:inline-block; animation:spin .7s linear infinite; }
+</style>
+
+<script src="~/js/gl/gl-reports.js" asp-append-version="true"></script>

@@ -253,6 +253,41 @@ public class Voucher: AuditedEntity<Guid>
     
 }
 
+public class TrialBalanceReport
+{
+    public string CompanyName { get; set; }
+    public string ReportTitle { get; set; }
+    public string PeriodStart { get; set; }
+    public string PeriodEnd { get; set; }
+    public bool IsClosedPeriod { get; set; }
+    public string PeriodStatus { get; set; }
+    public string ReportPrintedOn { get; set; }
+    public decimal GrandTotalDebit { get; set; }
+    public decimal GrandTotalCredit { get; set; }
+    public bool IsBalanced { get; set; }
+    public List<TrialBalanceGroupDto> Groups { get; set; }
+}
+
+public class TrialBalanceGroupDto
+{
+    public int StandardAccountType { get; set; }
+    public string AccountType { get; set; }
+    public decimal TotalDebit { get; set; }
+    public decimal TotalCredit { get; set; }
+    public List<TrialBalanceAccountDto> Accounts { get; set; }
+}
+
+public class TrialBalanceAccountDto
+{
+    public Guid AccountId { get; set; }
+    public int AccountNo { get; set; }
+    public string AccountName { get; set; }
+    public int StandardAccountType { get; set; }
+    public string AccountType { get; set; }
+    public decimal Debit { get; set; }
+    public decimal Credit { get; set; }
+}
+
 
 public class GlVoucherDetail
 {
