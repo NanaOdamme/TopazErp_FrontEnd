@@ -4808,27 +4808,25 @@ public async Task<BaseApiResponse> DeleteSchoolGroup(Guid id)
 }
 
 // SchoolProfile
-public async Task<SchoolProfileResponse> GetSchoolProfile()
-{
-    var authToken = _claimsHelper.GetAuthToken();
-    string url = $"{_apiBaseUrl}SchoolProfile/GetProfile";
-
-    using var request = new HttpRequestMessage(HttpMethod.Get, url);
-    request.Headers.Add("Authorization", $"Bearer {authToken}");
-
-    using var response = await _httpClient.SendAsync(request);
-    var responseData = await response.Content.ReadAsStringAsync();
-
-    if (!response.IsSuccessStatusCode)
+    public async Task<SchoolProfileResponse> GetSchoolProfile()
     {
-        throw new HttpRequestException(
-            $"SchoolProfile retrieval failed ({(int)response.StatusCode}): {responseData}");
-    }
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}SchoolProfile/GetProfile";
 
-    return JsonConvert.DeserializeObject<SchoolProfileResponse>(responseData)
-           ?? throw new InvalidOperationException(
-               "The SchoolProfile ListAll API returned an empty or invalid response.");
-}
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<SchoolProfileResponse>(json);
+        }
+
+        return new SchoolProfileResponse { };
+    }
 
 public async Task<BaseApiResponse> CreateSchoolProfile(object dto)
 {

@@ -511,14 +511,14 @@
             async getTaxLevies() {
                 try {
                     const response = await axios.get(ENDPOINTS.taxLevies);
-                    const all = unwrapList(response.data).map((item) => this.decorateTaxLevy(item));
+                    const all = response.data.result;
 
                     this.vatTaxLevyList = all
-                        .filter((item) => item.type === 'vat')
+                        .filter(item => item.type === 'vat')
                         .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
                     this.otherTaxLevyList = all
-                        .filter((item) => item.type !== 'vat')
+                        .filter(item => item.type !== 'vat')
                         .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
                     return all;
@@ -573,30 +573,22 @@
 
                 if (!this.validateTaxLevyRow(type, row)) return;
                 
-                const levyName = asText(row.name).trim();
-                // The profile allows only a limited number of VAT levies.
-                if (levyName.toLowerCase() === 'vat' &&
-                    this.vatTaxLevyList.length >= this.maximumVatTaxLevyRows) {
-                    this.toastHandler(
-                        'error',
-                        `Maximum of ${this.maximumVatTaxLevyRows} VAT levy row(s) reached.`
-                    );
+                const levyName = row.name.trim();
+                const existingVat = this.vatTaxLevyList.some(item =>
+                    asText(item.name).trim().toLowerCase() === 'vat' ||
+                    asText(item.type).trim().toLowerCase() === 'vat'
+                );
+
+                if (levyName === 'vat' && existingVat) {
+                    this.toastHandler('error', 'You already have a VAT entry.');
                     await this.getTaxLevies();
                     return;
                 }
-              
-
                 const payload = {
                     name: levyName,
                     rate: asNumber(row.rate),
                     type: levyName.toLowerCase() === 'vat' ? 'vat' : 'other'
                 };
-                /*const payload = {
-                    name: asText(row.name).trim(),
-                    rate: asNumber(row.rate),
-                    type
-                };*/
-
                 this.isShimmerLoading = true;
 
                 try {
