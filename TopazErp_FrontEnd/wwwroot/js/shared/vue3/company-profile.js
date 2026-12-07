@@ -138,7 +138,7 @@
                     { key: 'id', label: 'ID', type: 'text', hidden: true, width: 74, help: 'Unique tax levy identifier.' },
                     { key: 'name', label: 'Tax Levy Type', type: 'text', required: true, searchable: true, width: 240 },
                     { key: 'rate', label: 'Rate (%)', type: 'number', required: true, decimals: 4, width: 120 },
-                    { key: 'typeName', label: 'Category', type: 'text', width: 120 },
+                 /*   { key: 'typeName', label: 'Category', type: 'text', width: 120 },*/
                     { key: 'tenantId', label: 'Tenant', type: 'number', hidden: true, width: 90 }
                 ];
             },
@@ -562,18 +562,7 @@
                     this.toastHandler('warning', 'Rate cannot be greater than 100%.');
                     return false;
                 }
-
-                const duplicate = this.getTaxList(type).some(
-                    (item) =>
-                        String(item.name ?? '').trim().toLowerCase() === name.toLowerCase() &&
-                        !sameId(item.id, editingId)
-                );
-
-                if (duplicate) {
-                    this.toastHandler('warning', 'A tax levy with this name already exists.');
-                    return false;
-                }
-
+                
                 return true;
             },
 
@@ -583,9 +572,11 @@
                 if (!row) return;
 
                 if (!this.validateTaxLevyRow(type, row)) return;
-
+                
+                const levyName = asText(row.name).trim();
                 // The profile allows only a limited number of VAT levies.
-                if (type === 'vat' && this.vatTaxLevyList.length >= this.maximumVatTaxLevyRows) {
+                if (levyName.toLowerCase() === 'vat' &&
+                    this.vatTaxLevyList.length >= this.maximumVatTaxLevyRows) {
                     this.toastHandler(
                         'error',
                         `Maximum of ${this.maximumVatTaxLevyRows} VAT levy row(s) reached.`
@@ -593,12 +584,18 @@
                     await this.getTaxLevies();
                     return;
                 }
+              
 
                 const payload = {
+                    name: levyName,
+                    rate: asNumber(row.rate),
+                    type: levyName.toLowerCase() === 'vat' ? 'vat' : 'other'
+                };
+                /*const payload = {
                     name: asText(row.name).trim(),
                     rate: asNumber(row.rate),
                     type
-                };
+                };*/
 
                 this.isShimmerLoading = true;
 
