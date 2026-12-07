@@ -281,11 +281,20 @@ public interface ITopazErpApi
 
     //vouchers
     Task<VoucherResponse> GetVouchers(DateTime startDate, DateTime endDate, string voucherType);
+    Task<VoucherResponse> GetUnpaidWithholdings(DateTime startDate, DateTime endDate);
+    Task<VoucherResponse> GetUnpaidVatWithholdings(DateTime startDate, DateTime endDate);
+    Task<VoucherResponse> GetUnpaidRetentions(DateTime startDate, DateTime endDate);
+    Task<VoucherResponse> GetPaidWithholdings(DateTime startDate, DateTime endDate);
+    Task<VoucherResponse> GetPaidVatWithholdings(DateTime startDate, DateTime endDate);
     Task<VoucherDetailResponse> GetVoucherDetails(Guid id);
     Task<VoucherDetailResponse> CreateVoucher(object dto);
     Task<BaseApiResponse> UpdateVoucher(object dto, Guid? id = null);
     Task<BaseApiResponse> DeleteVoucher(object dto);
     Task<BaseApiResponse> PostVoucher(object dto);
+    
+    //GL REPORTS
+    Task<TrialBalanceReportResponse> GetTrialBalance(object dto);
+     
     
 
     //AP

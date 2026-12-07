@@ -188,6 +188,34 @@ public class GeneralLedgerController : Controller
         return View("SupplierPaymentVoucher");
     }
 
+    public IActionResult WithholdingPaymentVoucher(Guid? sourceVoucherId = null, Guid? id = null)
+    {
+        if (sourceVoucherId.HasValue && sourceVoucherId.Value != Guid.Empty)
+        {
+            ViewBag.SourceVoucherId = sourceVoucherId.Value;
+        }
+        if (id.HasValue && id.Value != Guid.Empty)
+        {
+            ViewBag.VoucherId = id.Value;
+        }
+        ViewBag.CurrentUser = User?.Identity?.Name ?? "Administrator";
+        return View();
+    }
+
+    public IActionResult VatWithholdingPaymentVoucher(Guid? sourceVoucherId = null, Guid? id = null)
+    {
+        if (sourceVoucherId.HasValue && sourceVoucherId.Value != Guid.Empty)
+        {
+            ViewBag.SourceVoucherId = sourceVoucherId.Value;
+        }
+        if (id.HasValue && id.Value != Guid.Empty)
+        {
+            ViewBag.VoucherId = id.Value;
+        }
+        ViewBag.CurrentUser = User?.Identity?.Name ?? "Administrator";
+        return View();
+    }
+
     public IActionResult EmployeePaymentVoucher(Guid? id = null)
     {
         if (id.HasValue && id.Value != Guid.Empty)
@@ -860,6 +888,36 @@ public class GeneralLedgerController : Controller
         var results = await _topazErpApi.GetVouchers(startDate, endDate, voucherType);
         return Json(results);
     }
+    
+    public async Task<IActionResult> GetUnpaidWithholdings([FromQuery] DateTime startDate, DateTime endDate)
+    {
+        var results = await _topazErpApi.GetUnpaidWithholdings(startDate, endDate);
+        return Json(results);
+    }
+    
+    public async Task<IActionResult> GetUnpaidVatWithholdings([FromQuery] DateTime startDate, DateTime endDate)
+    {
+        var results = await _topazErpApi.GetUnpaidVatWithholdings(startDate, endDate);
+        return Json(results);
+    }
+    
+    public async Task<IActionResult> GetUnpaidRetentions([FromQuery] DateTime startDate, DateTime endDate)
+    {
+        var results = await _topazErpApi.GetUnpaidRetentions(startDate, endDate);
+        return Json(results);
+    }
+    
+    public async Task<IActionResult> GetPaidWithholdings([FromQuery] DateTime startDate, DateTime endDate)
+    {
+        var results = await _topazErpApi.GetPaidWithholdings(startDate, endDate);
+        return Json(results);
+    }
+    
+    public async Task<IActionResult> GetPaidVatWithholdings([FromQuery] DateTime startDate, DateTime endDate)
+    {
+        var results = await _topazErpApi.GetPaidVatWithholdings(startDate, endDate);
+        return Json(results);
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetVoucherDetails([FromQuery] Guid id)
@@ -958,4 +1016,11 @@ public class GeneralLedgerController : Controller
         return Json(results);
     }
     
+    
+    //reports
+    public async Task<IActionResult> GetTrialBalance([FromBody]object dto)
+    {
+        var results = await _topazErpApi.GetTrialBalance(dto);
+        return Json(results);
+    }
 }

@@ -86,7 +86,7 @@
             exporters: { type: Object, default: null },
         },
         setup(props) {
-            const colorMode = ref('color');
+            const colorMode = ref('monochrome');
             let cleanupPrint = null;
 
             const canvasRef = ref(null);
@@ -241,8 +241,13 @@
                         blob = await props.exporters[format]();
                     } else if (format === 'xlsx' && window.TopazReportViewer) {
                         blob = await window.TopazReportViewer.createReportExcel(report, mode);
-                    } else if (format === 'docx' && window.TopazReportViewer && typeof window.TopazReportViewer.createVoucherWord === 'function') {
-                        blob = await window.TopazReportViewer.createVoucherWord(report);
+                    } else if (format === 'docx' && window.TopazReportViewer) {
+                        blob = report.voucherRows && typeof window.TopazReportViewer.createVoucherWord === 'function'
+                            ? await window.TopazReportViewer.createVoucherWord(report)
+                            : typeof window.TopazReportViewer.createReportWord === 'function'
+                                ? await window.TopazReportViewer.createReportWord(report, mode)
+                                : null;
+                        if (!blob) throw new Error('Word exporter is not available.');
                     } else {
                         throw new Error(`Export format ${format} is not supported.`);
                     }
@@ -305,13 +310,6 @@
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <label v-if="!exporters" class="text-xs font-semibold text-gray-700">
-        Report appearance
-        <select v-model="colorMode" :disabled="!!exporting" class="ml-2 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-800 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm">
-          <option value="color">Color</option>
-          <option value="monochrome">Black &amp; white</option>
-        </select>
-      </label>
       <button type="button"
               class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-40 transition shadow-sm"
               :disabled="generating || !total || !!exporting"

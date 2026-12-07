@@ -212,15 +212,19 @@
 
     function reportPdfDefinition(report, mode) {
         const trial = report.id === 'trial-balance';
-        const palette = reportPalette(trial ? 'monochrome' : (mode || 'color'));
+        const palette = reportPalette(trial ? 'monochrome' : (mode || 'monochrome'));
         const contentWidth = report.landscape ? 770 : 523;
         const hierarchy = reportHierarchyRows(report);
         const body = [(report.columns || []).map(col => ({
-            text: col.title, alignment: col.alignment, bold: true, decoration: 'underline', margin: [3, 3, 3, 7]
+            text: col.title,
+            alignment: col.alignment,
+            bold: true,
+            decoration: trial ? undefined : 'underline',
+            margin: [3, 3, 3, trial ? 5 : 7]
         }))];
 
         if (trial && body[0] && body[0][0]) {
-            body[0][0] = { text: 'General Ledger #', colSpan: 2, bold: true, margin: [3, 3, 3, 7] };
+            body[0][0] = { text: 'General Ledger #', colSpan: 2, bold: true, margin: [0, 3, 3, 5] };
             body[0][1] = {};
         }
 
@@ -229,10 +233,11 @@
                 body.push([
                     {
                         id: `report-heading-${rowIndex}`, text: row.label, colSpan: (report.columns || []).length, bold: true,
-                        fontSize: row.depth === 0 ? 10.5 : 9.5,
+                        fontSize: trial ? 9.5 : (row.depth === 0 ? 10.5 : 9.5),
                         decoration: trial ? 'underline' : undefined,
                         fillColor: !trial && row.shaded ? `#${palette.fill}` : undefined,
-                        color: `#${palette.accent}`, margin: [Math.min(row.depth, 6) * 12 + 3, 6, 3, 3]
+                        color: `#${palette.accent}`,
+                        margin: [trial ? 0 : (Math.min(row.depth, 6) * 12 + 3), 6, 3, trial ? 2 : 3]
                     },
                     ...(report.columns || []).slice(1).map(() => ({}))
                 ]);
@@ -241,12 +246,39 @@
                     { id: `report-account-${rowIndex}`, text: row.cells[0] || '', colSpan: (report.columns || []).length, margin: [3, 3, 3, 3] },
                     ...(report.columns || []).slice(1).map(() => ({}))
                 ]);
+            } else if (trial && row.grandTotal) {
+                const colLineWidth = 86;
+                body.push(row.cells.map((text, index) => {
+                    if (index === 0) {
+                        return { text: '', margin: [0, 6, 0, 2] };
+                    }
+                    if (index === 1) {
+                        return {
+                            id: `report-account-${rowIndex}`,
+                            text: String(text || 'Grand Total:'),
+                            bold: true,
+                            alignment: 'right',
+                            margin: [3, 8, 12, 2]
+                        };
+                    }
+                    return {
+                        margin: [3, 5, 3, 2],
+                        stack: [
+                            { canvas: [{ type: 'line', x1: 0, y1: 0, x2: colLineWidth, y2: 0, lineWidth: 0.8, lineColor: '#000000' }], alignment: 'right' },
+                            { text: String(text || '0.00'), bold: true, alignment: 'right', margin: [0, 2.5, 0, 2.5] },
+                            { canvas: [
+                                { type: 'line', x1: 0, y1: 0, x2: colLineWidth, y2: 0, lineWidth: 0.8, lineColor: '#000000' },
+                                { type: 'line', x1: 0, y1: 2.2, x2: colLineWidth, y2: 2.2, lineWidth: 0.8, lineColor: '#000000' }
+                            ], alignment: 'right' }
+                        ]
+                    };
+                }));
             } else {
                 body.push(row.cells.map((text, index) => ({
                     id: index === Math.max(0, row.cells.findIndex(cell => cell !== '')) ? `report-account-${rowIndex}` : undefined,
                     text: String(text || ''), bold: row.emphasized, decoration: row.grandTotal ? 'underline' : undefined,
                     alignment: report.columns && report.columns[index] ? report.columns[index].alignment : 'left',
-                    margin: [index === 0 ? (trial ? 9 : Math.min(row.depth, 4) * 12 + 3) : 3, trial ? 4 : 2, 3, trial ? 4 : 2]
+                    margin: [index === 0 ? (trial ? 12 : Math.min(row.depth, 4) * 12 + 3) : 3, trial ? 2.5 : 2, 3, trial ? 2.5 : 2]
                 })));
             }
         }
@@ -259,30 +291,43 @@
             layout: trial ? { hLineWidth: (i) => i === 1 ? 1.2 : 0, vLineWidth: () => 0, hLineColor: () => '#000000' } : 'noBorders'
         }] : [{ text: 'No accounts match the selected filters.', margin: [0, 20, 0, 0] }];
 
+        const headerStack = trial ? [
+            { text: report.companyName, alignment: 'center', bold: true, color: '#000000', fontSize: (report.companyName || '').length > 100 ? 9 : 12 },
+            { margin: [0, 4, 0, 0], canvas: [{ type: 'line', x1: 0, y1: 0, x2: contentWidth, y2: 0, lineWidth: 1.5, lineColor: '#000000' }] },
+            { margin: [0, 14, 0, 0], canvas: [{ type: 'line', x1: 0, y1: 0, x2: contentWidth, y2: 0, lineWidth: 1.0, lineColor: '#000000' }] },
+            { text: report.title, alignment: 'center', bold: true, fontSize: 10.5, color: '#000000', margin: [0, 8, 0, (report.subtitle ? 2 : 8)] },
+            ...(report.subtitle ? [{ text: report.subtitle, alignment: 'center', fontSize: 8, color: `#${palette.muted}`, margin: [0, 0, 0, 6] }] : []),
+            { canvas: [{ type: 'line', x1: 0, y1: 0, x2: contentWidth, y2: 0, lineWidth: 1.0, lineColor: '#000000' }] },
+        ] : [
+            { text: report.companyName, alignment: 'center', bold: true, color: `#${palette.accent}`, fontSize: (report.companyName || '').length > 100 ? 9 : 13 },
+            { canvas: [{ type: 'line', x1: 0, y1: 7, x2: contentWidth, y2: 7, lineWidth: 1 }] },
+            { text: report.title, alignment: 'center', bold: true, fontSize: 11, color: `#${palette.accent}`, margin: [0, 12, 0, 3] },
+            { text: report.subtitle, alignment: 'center', fontSize: 8, color: `#${palette.muted}` },
+            { margin: [0, 8, 0, 0], canvas: [{ type: 'line', x1: 0, y1: 0, x2: contentWidth, y2: 0, lineWidth: 0.7, lineColor: `#${palette.accent}` }] },
+        ];
+
+        const topMargin = trial
+            ? (report.subtitle ? 112 : 100)
+            : Math.max(110, 70 + Math.ceil((report.companyName || '').length / 65) * 16 + Math.ceil((report.subtitle || '').length / 95) * 10);
+
         return {
             info: { title: report.title, author: report.companyName, creator: 'Topaz ERP' },
             pageSize: 'A4',
             pageOrientation: report.landscape ? 'landscape' : 'portrait',
-            pageMargins: [36, Math.max(110, 70 + Math.ceil((report.companyName || '').length / 65) * 16 + Math.ceil((report.subtitle || '').length / 95) * 10), 36, 48],
+            pageMargins: [36, topMargin, 36, 48],
             pageBreakBefore: (node, following) => !!node.id && node.id.startsWith('report-heading-') && !following.some(item => item.id && item.id.startsWith('report-account-')),
-            defaultStyle: { font: 'Roboto', fontSize: report.landscape ? 7.5 : 9, color: `#${palette.ink}` },
+            defaultStyle: { font: 'Roboto', fontSize: report.landscape ? 7.5 : (trial ? 8.5 : 9), color: `#${palette.ink}` },
             header: {
-                margin: [36, 25, 36, 0],
-                stack: [
-                    { text: report.companyName, alignment: 'center', bold: true, color: `#${palette.accent}`, fontSize: (report.companyName || '').length > 100 ? 9 : 13 },
-                    { canvas: [{ type: 'line', x1: 0, y1: 7, x2: contentWidth, y2: 7, lineWidth: 1 }] },
-                    { text: report.title, alignment: 'center', bold: true, fontSize: 11, color: `#${palette.accent}`, margin: [0, 12, 0, 3] },
-                    { text: report.subtitle, alignment: 'center', fontSize: 8, color: `#${palette.muted}` },
-                    { margin: [0, 8, 0, 0], canvas: [{ type: 'line', x1: 0, y1: 0, x2: contentWidth, y2: 0, lineWidth: 0.7, lineColor: `#${palette.accent}` }] },
-                ]
+                margin: [36, 22, 36, 0],
+                stack: headerStack
             },
             footer: (page, pages) => ({
                 margin: [36, 5, 36, 0],
                 stack: [
                     { canvas: [{ type: 'line', x1: 0, y1: 0, x2: contentWidth, y2: 0, lineWidth: 0.7 }] },
-                    { margin: [0, 7, 0, 0], fontSize: 7, columns: [
-                        { text: `Report printed on ${report.generatedAt}`, width: '*' },
-                        { text: 'Topaz ERP · G/L', alignment: 'center', width: 120 },
+                    { margin: [0, 7, 0, 0], fontSize: trial ? 7.5 : 7, columns: [
+                        { text: trial ? `Report Printed On ${report.generatedAt}` : `Report printed on ${report.generatedAt}`, width: '*' },
+                        { text: trial ? 'Topaz Accounting Pro - G/L' : 'Topaz ERP · G/L', alignment: 'center', width: 150 },
                         { text: `Page ${page} of ${pages}`, alignment: 'right', width: 85 }
                     ]}
                 ]
@@ -304,7 +349,7 @@
         if (report.voucherRows) return createVoucherExcel(report);
 
         const trial = report.id === 'trial-balance';
-        const palette = reportPalette(trial ? 'monochrome' : (mode || 'color'));
+        const palette = reportPalette(trial ? 'monochrome' : (mode || 'monochrome'));
         const book = new window.ExcelJS.Workbook();
         book.creator = 'Topaz ERP';
         const sheet = book.addWorksheet('Report', {
@@ -358,6 +403,59 @@
         return new Blob([new Uint8Array(await book.xlsx.writeBuffer())], {
             type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         });
+    }
+
+    function createReportWord(report, mode) {
+        const trial = report.id === 'trial-balance';
+        const palette = reportPalette(trial ? 'monochrome' : (mode || 'monochrome'));
+        const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const cols = report.columns || [];
+        const hierarchy = reportHierarchyRows(report);
+
+        let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>`;
+        html += `body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; color: #${palette.ink}; }`;
+        html += `.header { text-align: center; margin-bottom: 14px; border-bottom: 1.5px solid #${palette.accent}; padding-bottom: 8px; }`;
+        html += `.company { font-size: 14pt; font-weight: bold; color: #${palette.accent}; }`;
+        html += `.title { font-size: 12pt; font-weight: bold; color: #${palette.accent}; margin-top: 6px; }`;
+        html += `.subtitle { font-size: 9pt; color: #${palette.muted}; margin-top: 2px; }`;
+        html += `table { width: 100%; border-collapse: collapse; margin-top: 10px; }`;
+        html += `th { border-bottom: 1.5px solid #000; padding: 5px 6px; text-align: left; font-weight: bold; font-size: 9.5pt; }`;
+        html += `td { padding: 4px 6px; font-size: 9pt; vertical-align: top; }`;
+        html += `.heading td { font-weight: bold; color: #${palette.accent}; padding-top: 8px; }`;
+        html += `.shaded td { background-color: #${palette.fill}; }`;
+        html += `.emph td { font-weight: bold; }`;
+        html += `.grand td { font-weight: bold; text-decoration: underline; border-top: 1px solid #000; }`;
+        html += `.footer { margin-top: 16px; border-top: 1px solid #ccc; padding-top: 6px; font-size: 8pt; color: #666; }`;
+        html += `</style></head><body>`;
+        html += `<div class="header"><div class="company">${esc(report.companyName)}</div><div class="title">${esc(report.title)}</div><div class="subtitle">${esc(report.subtitle)}</div></div>`;
+        html += `<table><thead><tr>`;
+        if (trial && cols.length >= 2) {
+            html += `<th colspan="2">General Ledger #</th>`;
+            cols.slice(2).forEach(c => { html += `<th style="text-align:${c.alignment || 'left'}">${esc(c.title)}</th>`; });
+        } else {
+            cols.forEach(c => { html += `<th style="text-align:${c.alignment || 'left'}">${esc(c.title)}</th>`; });
+        }
+        html += `</tr></thead><tbody>`;
+        for (const item of hierarchy) {
+            if (item.kind === 'heading') {
+                const cls = item.shaded && !trial ? 'heading shaded' : 'heading';
+                const pad = Math.min(item.depth, 6) * 14 + 6;
+                html += `<tr class="${cls}"><td colspan="${cols.length}" style="padding-left:${pad}px">${esc(item.label)}</td></tr>`;
+            } else if (item.fullWidth) {
+                html += `<tr><td colspan="${cols.length}">${esc(item.cells[0] || '')}</td></tr>`;
+            } else {
+                const cls = item.grandTotal ? 'grand' : (item.emphasized ? 'emph' : '');
+                html += `<tr class="${cls}">`;
+                item.cells.forEach((val, idx) => {
+                    const align = (cols[idx] && cols[idx].alignment) || 'left';
+                    const pad = idx === 0 ? Math.min(item.depth, 4) * 14 + 6 : 6;
+                    html += `<td style="text-align:${align};padding-left:${pad}px">${esc(val)}</td>`;
+                });
+                html += `</tr>`;
+            }
+        }
+        html += `</tbody></table><div class="footer">Report printed on ${esc(report.generatedAt)} · Topaz ERP · G/L</div></body></html>`;
+        return Promise.resolve(new Blob(['\ufeff' + html], { type: 'application/msword' }));
     }
 
     // ── Voucher Report Builder (BusinessDesk voucher-report.ts) ────────────
@@ -912,6 +1010,59 @@
         });
     }
 
+    function createReportWord(report, mode) {
+        const trial = report.id === 'trial-balance';
+        const palette = reportPalette(trial ? 'monochrome' : (mode || 'monochrome'));
+        const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const cols = report.columns || [];
+        const hierarchy = reportHierarchyRows(report);
+
+        let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>`;
+        html += `body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; color: #${palette.ink}; }`;
+        html += `.header { text-align: center; margin-bottom: 14px; border-bottom: 1.5px solid #${palette.accent}; padding-bottom: 8px; }`;
+        html += `.company { font-size: 14pt; font-weight: bold; color: #${palette.accent}; }`;
+        html += `.title { font-size: 12pt; font-weight: bold; color: #${palette.accent}; margin-top: 6px; }`;
+        html += `.subtitle { font-size: 9pt; color: #${palette.muted}; margin-top: 2px; }`;
+        html += `table { width: 100%; border-collapse: collapse; margin-top: 10px; }`;
+        html += `th { border-bottom: 1.5px solid #000; padding: 5px 6px; text-align: left; font-weight: bold; font-size: 9.5pt; }`;
+        html += `td { padding: 4px 6px; font-size: 9pt; vertical-align: top; }`;
+        html += `.heading td { font-weight: bold; color: #${palette.accent}; padding-top: 8px; }`;
+        html += `.shaded td { background-color: #${palette.fill}; }`;
+        html += `.emph td { font-weight: bold; }`;
+        html += `.grand td { font-weight: bold; text-decoration: underline; border-top: 1px solid #000; }`;
+        html += `.footer { margin-top: 16px; border-top: 1px solid #ccc; padding-top: 6px; font-size: 8pt; color: #666; }`;
+        html += `</style></head><body>`;
+        html += `<div class="header"><div class="company">${esc(report.companyName)}</div><div class="title">${esc(report.title)}</div><div class="subtitle">${esc(report.subtitle)}</div></div>`;
+        html += `<table><thead><tr>`;
+        if (trial && cols.length >= 2) {
+            html += `<th colspan="2">General Ledger #</th>`;
+            cols.slice(2).forEach(c => { html += `<th style="text-align:${c.alignment || 'left'}">${esc(c.title)}</th>`; });
+        } else {
+            cols.forEach(c => { html += `<th style="text-align:${c.alignment || 'left'}">${esc(c.title)}</th>`; });
+        }
+        html += `</tr></thead><tbody>`;
+        for (const item of hierarchy) {
+            if (item.kind === 'heading') {
+                const cls = item.shaded && !trial ? 'heading shaded' : 'heading';
+                const pad = Math.min(item.depth, 6) * 14 + 6;
+                html += `<tr class="${cls}"><td colspan="${cols.length}" style="padding-left:${pad}px">${esc(item.label)}</td></tr>`;
+            } else if (item.fullWidth) {
+                html += `<tr><td colspan="${cols.length}">${esc(item.cells[0] || '')}</td></tr>`;
+            } else {
+                const cls = item.grandTotal ? 'grand' : (item.emphasized ? 'emph' : '');
+                html += `<tr class="${cls}">`;
+                item.cells.forEach((val, idx) => {
+                    const align = (cols[idx] && cols[idx].alignment) || 'left';
+                    const pad = idx === 0 ? Math.min(item.depth, 4) * 14 + 6 : 6;
+                    html += `<td style="text-align:${align};padding-left:${pad}px">${esc(val)}</td>`;
+                });
+                html += `</tr>`;
+            }
+        }
+        html += `</tbody></table><div class="footer">Report printed on ${esc(report.generatedAt)} · Topaz ERP · G/L</div></body></html>`;
+        return Promise.resolve(new Blob(['\ufeff' + html], { type: 'application/msword' }));
+    }
+
     async function createVoucherExcel(report) {
         if (!window.ExcelJS) throw new Error('ExcelJS is not loaded on the page.');
         if (report.isReceipt || report.reportType === 'official-receipt') {
@@ -955,6 +1106,59 @@
         return new Blob([new Uint8Array(await book.xlsx.writeBuffer())], {
             type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         });
+    }
+
+    function createReportWord(report, mode) {
+        const trial = report.id === 'trial-balance';
+        const palette = reportPalette(trial ? 'monochrome' : (mode || 'monochrome'));
+        const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const cols = report.columns || [];
+        const hierarchy = reportHierarchyRows(report);
+
+        let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>`;
+        html += `body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; color: #${palette.ink}; }`;
+        html += `.header { text-align: center; margin-bottom: 14px; border-bottom: 1.5px solid #${palette.accent}; padding-bottom: 8px; }`;
+        html += `.company { font-size: 14pt; font-weight: bold; color: #${palette.accent}; }`;
+        html += `.title { font-size: 12pt; font-weight: bold; color: #${palette.accent}; margin-top: 6px; }`;
+        html += `.subtitle { font-size: 9pt; color: #${palette.muted}; margin-top: 2px; }`;
+        html += `table { width: 100%; border-collapse: collapse; margin-top: 10px; }`;
+        html += `th { border-bottom: 1.5px solid #000; padding: 5px 6px; text-align: left; font-weight: bold; font-size: 9.5pt; }`;
+        html += `td { padding: 4px 6px; font-size: 9pt; vertical-align: top; }`;
+        html += `.heading td { font-weight: bold; color: #${palette.accent}; padding-top: 8px; }`;
+        html += `.shaded td { background-color: #${palette.fill}; }`;
+        html += `.emph td { font-weight: bold; }`;
+        html += `.grand td { font-weight: bold; text-decoration: underline; border-top: 1px solid #000; }`;
+        html += `.footer { margin-top: 16px; border-top: 1px solid #ccc; padding-top: 6px; font-size: 8pt; color: #666; }`;
+        html += `</style></head><body>`;
+        html += `<div class="header"><div class="company">${esc(report.companyName)}</div><div class="title">${esc(report.title)}</div><div class="subtitle">${esc(report.subtitle)}</div></div>`;
+        html += `<table><thead><tr>`;
+        if (trial && cols.length >= 2) {
+            html += `<th colspan="2">General Ledger #</th>`;
+            cols.slice(2).forEach(c => { html += `<th style="text-align:${c.alignment || 'left'}">${esc(c.title)}</th>`; });
+        } else {
+            cols.forEach(c => { html += `<th style="text-align:${c.alignment || 'left'}">${esc(c.title)}</th>`; });
+        }
+        html += `</tr></thead><tbody>`;
+        for (const item of hierarchy) {
+            if (item.kind === 'heading') {
+                const cls = item.shaded && !trial ? 'heading shaded' : 'heading';
+                const pad = Math.min(item.depth, 6) * 14 + 6;
+                html += `<tr class="${cls}"><td colspan="${cols.length}" style="padding-left:${pad}px">${esc(item.label)}</td></tr>`;
+            } else if (item.fullWidth) {
+                html += `<tr><td colspan="${cols.length}">${esc(item.cells[0] || '')}</td></tr>`;
+            } else {
+                const cls = item.grandTotal ? 'grand' : (item.emphasized ? 'emph' : '');
+                html += `<tr class="${cls}">`;
+                item.cells.forEach((val, idx) => {
+                    const align = (cols[idx] && cols[idx].alignment) || 'left';
+                    const pad = idx === 0 ? Math.min(item.depth, 4) * 14 + 6 : 6;
+                    html += `<td style="text-align:${align};padding-left:${pad}px">${esc(val)}</td>`;
+                });
+                html += `</tr>`;
+            }
+        }
+        html += `</tbody></table><div class="footer">Report printed on ${esc(report.generatedAt)} · Topaz ERP · G/L</div></body></html>`;
+        return Promise.resolve(new Blob(['\ufeff' + html], { type: 'application/msword' }));
     }
 
     function createReceiptWord(report) {
@@ -1097,6 +1301,7 @@ ${receiptHtml()}
         reportPdfDefinition,
         createReportPdf,
         createReportExcel,
+        createReportWord,
     };
 
 })(globalThis);

@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
     'use strict';
 
     const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
@@ -246,7 +246,7 @@
                     this.address = p.address ?? '';
                     this.firstMonthOfFiscalYear = asNumber(p.firstMonthOfFiscalYear, 1);
                     this.defaultCurrenyId = p.defaultCurrenyId ?? '';
-                    this.isTaxLeviesInclusive = p.isTaxLeviesInclusive;
+                    this.isTaxLeviesInclusive = p.isTaxLeviesInclusive === true || p.isTaxLeviesInclusive === 'true' || p.isTaxLeviesInclusive === 1 || p.isTaxLeviesInclusive === '1';
                     this.approveInvoiceBeforePayment = p.approveInvoiceBeforePayment;
                     this.enforceOu = p.enforceOu;
 
@@ -423,7 +423,7 @@
                         portNumber: asNumber(this.portNumber, 0),
                         isSSLEnabled: this.isSSLEnabled,
                         defaultCurrenyId: this.defaultCurrenyId || this.emptyGuid,
-                        isTaxLeviesInclusive: this.isTaxLeviesInclusive,
+                        isTaxLeviesInclusive: String(Boolean(this.isTaxLeviesInclusive)),
                         approveInvoiceBeforePayment: this.approveInvoiceBeforePayment,
                         companyLogoBase64: this.companyLogoBase64
                             ? String(this.companyLogoBase64).split(',')[1]
