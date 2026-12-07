@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en">
+<head><meta charset="utf-8">
+    <title>Payments</title>
+    <style>
+        *{box-sizing:border-box}
+        .report-sheet{font-family:Arial,Helvetica,sans-serif;color:#111827;padding:30px 34px;font-size:10px}.report-header{display:flex;align-items:center;gap:18px;border-bottom:3px solid #1f1f1f;padding-bottom:10px}.logo{width:85px;max-height:75px;object-fit:contain}.school-name{font-size:20px;font-weight:700;margin:0 0 4px}.school-meta{font-size:10px;line-height:1.5}.report-title{text-align:center;font-size:16px;font-weight:700;text-transform:uppercase;margin:15px 0}.info{display:flex;justify-content:space-between;gap:12px;background:#f3f4f6;padding:9px;margin-bottom:12px}.report-table{width:100%;border-collapse:collapse;font-size:9px;table-layout:auto}.report-table th,.report-table td{border:1px solid #aeb7c2;padding:6px 4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.report-table th{background:#f3f4f6;color:#000}.report-table tr{break-inside:avoid;page-break-inside:avoid}.report-table thead{display:table-header-group}.report-table .num{text-align:right;white-space:nowrap}.totals{font-weight:700;margin:12px 0}.note{margin:10px 0;color:#4b5563;font-size:9px}.report-signature{display:flex;justify-content:flex-end}.signature-box{text-align:center;min-width:180px}.signature-image{display:block;margin:0 auto;max-width:160px;object-fit:contain}.signature-line{margin-top:4px;padding-top:4px;font-size:10px}.report-footer{display:flex;justify-content:space-between;border-top:1px solid #d1d5db;margin-top:16px;padding-top:10px;color:#6b7280}</style></head>
+<body>
+<div class="report-sheet">
+    <header class="report-header">
+        <img class="logo" src="{{companyLogo}}" alt="School logo">
+        <div><p class="school-name">{{schoolName}}</p>
+            <div class="school-meta">{{phoneNo}} | {{address}} | {{email}}</div>
+        </div>
+    </header>
+    <div class="report-title">{{reportTitle}}</div>
+    <div class="info">
+        <span>From: {{startDate}} &nbsp; | &nbsp; To: {{endDate}}</span>
+        <span>Records: {{rowCount}}</span>
+    </div>
+    <table class="report-table">
+        <thead>
+        <tr>
+            <th class="num">#</th>
+            <th>Receipt No.</th>
+            <th>Payment Date</th>
+            <th>Student ID</th>
+            <th>Student</th>
+            <th>Class</th>
+            <th>Currency</th>
+            <th class="num">Amount</th>
+            <th>Method</th>
+            <th>Cheque No.</th>
+            <th>Bank Details</th>
+            <th>User</th>
+            <th class="num">Balance</th>
+        </tr>
+        </thead>
+        <tbody>
+    <tr data-repeat="rows">
+        <td class="num">{{@rowNumber}}</td>
+        <td>{{@receiptNo}}</td>
+        <td>{{@paymentDate}}</td>
+        <td>{{@regNo}}</td>
+        <td>{{@studentName}}</td>
+        <td>{{@className}}</td>
+        <td>{{@currency}}</td>
+        <td class="num">{{@amount}}</td>
+        <td>{{@paymentMethod}}</td>
+        <td>{{@chequeNo}}</td>
+        <td>{{@bankDetail}}</td>
+        <td>{{@userName}}</td>
+        <td class="num">{{@balance}}</td>
+    </tr>
+        </tbody>
+    </table>
+    <div class="totals">Totals by currency: {{totals}}</div>
+   
+    <div class="report-signature" style="margin-top:{{signatureMargin}}px">
+        <div class="signature-box">
+            <img class="signature-image" src="{{signature}}" style="height:{{signatureHeight}}px" alt="Signature">
+            <div class="signature-line" style="border-top:{{signatureLine}}">{{signatureCaption}}</div>
+        </div>
+    </div>
+    <footer class="report-footer">
+        <span>{{CurrentDate}}</span>
+        <span>Topaz SchoolManager</span>
+        <span>Page {{PageNumber}} of {{PageBreakCount}}</span>
+    </footer>
+</div>
+
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a63b5dafbc0e932e',t:'MTc5NjIyNTM1NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a63b5dafbc0e932e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>

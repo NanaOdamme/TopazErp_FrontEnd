@@ -1,0 +1,70 @@
+@{
+    ViewBag.Title = "Midterm Results";
+    Layout = "~/Views/Shared/_adminSchoolManagerLayout.cshtml";
+}
+<div class="content">
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
+            <span>School Manager - Reports</span><i class="bi bi-chevron-right text-xs"></i>
+            <span class="text-blue-600 font-medium">Midterm Results</span>
+        </div>
+        <div class="page-title"><h2 class="text-lg font-semibold text-gray-800">Midterm Results</h2></div>
+    </div>
+    <div id="app" class="card" data-card-title="Reports - Midterm Results">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+            <label class="label block text-sm">Report Type:
+                <select class="select" v-model="reportType">
+                    <option value="1">Midterm Report - Type 1</option>
+                    <option value="2">Midterm Report - Type 2</option>
+                </select>
+            </label>
+            <w-select v-model="classId" :options="classOptions" display-key="name" value-key="id" placeholder="Select Class" label="Class:" required></w-select>
+            <w-select v-model="academicYearId" :options="yearOptions" display-key="name" value-key="id" placeholder="Select Academic Year" label="Academic Year:" required></w-select>
+            <w-select v-model="termId" :options="termOptions" display-key="name" value-key="id" placeholder="Select Term" label="Term:" required></w-select>
+            <label class="label block text-sm">Students:
+                <select class="select" v-model="studentScope">
+                    <option value="all">All students in class</option>
+                    <option value="selected">Selected students</option>
+                </select>
+            </label>
+            <label class="label block text-sm">Subject positions:
+                <select class="select" v-model="subjectSplitting"><option :value="false">Dense (1, 2, 2, 3)</option><option :value="true">Competition (1, 2, 2, 4)</option></select>
+            </label>
+            <label class="label block text-sm">Class positions:
+                <select class="select" v-model="classSplitting"><option :value="false">Dense (1, 2, 2, 3)</option><option :value="true">Competition (1, 2, 2, 4)</option></select>
+            </label>
+            <div class="flex items-end">
+                <button type="button" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50" @@click="getReportData()" :disabled="isLoading">
+                    <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i><i v-else class="bi bi-file-earmark-bar-graph"></i>
+                    {{ isLoading ? 'Generating...' : 'Generate Report' }}
+                </button>
+            </div>
+        </div>
+        <div v-if="studentScope === 'selected'" class="mb-5 rounded-md border border-gray-200 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <span class="text-sm font-semibold text-gray-800">Select students ({{ selectedStudentIds.length }} selected)</span>
+                <div class="flex gap-2">
+                    <button type="button" class="text-sm text-blue-600 hover:underline" @@click="selectAllStudents">Select all in class</button>
+                    <button type="button" class="text-sm text-gray-600 hover:underline" @@click="clearStudents">Clear</button>
+                </div>
+            </div>
+            <input v-model="studentSearch" type="search" placeholder="Search by name or student ID" class="input-control mb-3" aria-label="Search students" />
+            <p v-if="!classId" class="text-sm text-gray-500">Select a class first.</p>
+            <p v-else-if="!filteredStudentOptions.length" class="text-sm text-gray-500">No matching students.</p>
+            <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-64 overflow-y-auto">
+                <label v-for="student in filteredStudentOptions" :key="student.id" class="flex items-center gap-2 text-sm text-gray-800">
+                    <input type="checkbox" :value="student.id" v-model="selectedStudentIds" class="input-control" />
+                    <span>{{ student.name }}<span v-if="student.identifier" class="text-gray-500"> ({{ student.identifier }})</span></span>
+                </label>
+            </div>
+        </div>
+        <hr>
+        <div class="w-full mt-6" style="height: 1000px;">
+            <div style="height: 820px;" v-if="showReport">
+                <p class="text-sm text-gray-600 mb-2">{{ reportData.students.length }} student report(s). Use the viewer page controls to navigate.</p>
+                <pdf-viewer :src="reportPath" :data="reportData" :color="viewerColor" :title="reportTitle"></pdf-viewer>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="~/js/school-manager/mid-term-report.js" asp-append-version="true"></script>

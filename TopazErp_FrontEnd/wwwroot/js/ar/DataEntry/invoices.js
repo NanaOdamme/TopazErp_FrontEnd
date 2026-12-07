@@ -96,7 +96,7 @@
         data() {
             return {
                 emptyGuid: EMPTY_GUID,
-                theme: '#0645e7',
+                theme: '#0EA5E9',
                 theme1: '#545454',
                 tenantId: null,
                 accounts: [],

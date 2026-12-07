@@ -1,0 +1,119 @@
+@{
+    ViewBag.Title = "Print Quotation";
+    Layout = "~/Views/Shared/_adminArLayout.cshtml";
+}
+<div class="content">
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
+            <span>AR - Emails</span>
+            <i class="bi bi-chevron-right text-xs"></i>
+            <span class="text-blue-600 font-medium">Quotations</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <div class="page-title">
+                <h2 class="text-lg font-semibold text-gray-800">
+                    Quotations
+                </h2>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" class="card" data-card-title="Reports - Print Quotation">
+        <!-- Mode switcher: View/Print Single Quotation vs Email Quotations to Customers -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 border-b border-gray-200 dark:border-slate-700">
+            <div class="flex items-center gap-2">
+                <button type="button"
+                        class="inline-flex items-center gap-2 whitespace-nowrap border-b-2 -mb-px px-4 py-2.5 text-sm font-semibold transition-colors"
+                        :class="activeTab === 'viewer'
+                    ? 'text-blue-700 border-blue-600 dark:text-blue-400 dark:border-blue-500'
+                    : 'text-gray-500 border-transparent hover:text-blue-700 dark:text-gray-400'"
+                        @@click="activeTab = 'viewer'">
+                    <i class="bi bi-file-earmark-pdf"></i>
+                    <span>Preview / Print Quotation</span>
+                </button>
+
+                <button type="button"
+                        class="inline-flex items-center gap-2 whitespace-nowrap border-b-2 -mb-px px-4 py-2.5 text-sm font-semibold transition-colors"
+                        :class="activeTab === 'email'
+                    ? 'text-blue-700 border-blue-600 dark:text-blue-400 dark:border-blue-500'
+                    : 'text-gray-500 border-transparent hover:text-blue-700 dark:text-gray-400'"
+                        @@click="activeTab = 'email'">
+                    <i class="bi bi-envelope-paper"></i>
+                    <span>Email Quotations to Customers</span>
+                </button>
+            </div>
+
+            <label v-if="activeTab === 'email'"
+                   class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input type="checkbox"
+                       v-model="groupByCustomer"
+                       class="rounded border-gray-300 dark:border-slate-600" />
+                <span>Group multiple quotations into one email per customer</span>
+            </label>
+        </div>
+        <!-- Tab 1: Single Quotation Preview -->
+        <div v-show="activeTab === 'viewer'">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+                <w-select
+                    @@change="getReportData"
+                    v-model="quotationId"
+                    :options="quotationList"
+                    display-key="quotationNumber"
+                    value-key="id"
+                    label="Quotation:"
+                ></w-select>
+            </div>
+
+            <div class="flex justify-end mb-5">
+                <button type="button"
+                        @@click="getReportData"
+                        :disabled="isLoading"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i>
+                    <i v-else class="bi bi-file-earmark-bar-graph"></i>
+                    {{ isLoading ? 'Generating...' : 'Generate Report' }}
+                </button>
+            </div>
+
+            <hr class="my-4">
+            <div class="w-full mt-6" style="height: 1000px;">
+                <div style="height: 820px;" v-if="showReport">
+                    <pdf-viewer :src="reportPath"
+                                :data="reportData"
+                                :color="viewerColor"
+                                :title="reportTitle"></pdf-viewer>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Batch / Individual Quotation PDF Email Dispatcher -->
+        <div v-show="activeTab === 'email'">
+            <pdf-email-sender
+                :src="reportPathConfig.quotationReportPath"
+                :loading="isEmailLoading"
+                :use-server-smtp="hasCompanyProfileSmtp"
+                :primary-email-address="smtp.primaryEmailAddress"
+                :email-password="smtp.emailPassword"
+                :mail-host-name="smtp.mailHostName"
+                :port-number="smtp.portNumber"
+                :is-s-s-l-enabled="smtp.isSSLEnabled"
+                :sender-name="smtp.senderName"
+                :recipients="customerRecipients"
+                :data-loader="loadQuotationDataForGuid"
+                :color="viewerColor"
+                title="Send AR Quotations to Customers"
+                subject="Quotation {{quotationNumber}} from {{companyName}}"
+                body="<p>Dear {{customerName}},</p><p>Please find attached your quotation PDF(s) from <strong>{{companyName}}</strong>.</p>"
+                file-name="Quotation_{{quotationNumber}}"
+                send-url="/Ar/SendQuotationEmail"
+                test-url="/Ar/TestEmailSmtp"
+                @@item-sent="onEmailSent"
+                @@item-error="onEmailError"
+                @@sending-complete="onBatchComplete"
+            ></pdf-email-sender>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/ar/Email/quotations.js" asp-append-version="true"></script>

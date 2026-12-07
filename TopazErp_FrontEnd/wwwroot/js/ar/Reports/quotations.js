@@ -101,7 +101,7 @@
                 reportData: [], 
                 reportHeader: [],
                 reportTitle: '', 
-                viewerColor: 'blue', 
+                viewerColor: '#0645e7', 
                 showReport: false, 
                 isLoading: false,
                 quotationList: [], 

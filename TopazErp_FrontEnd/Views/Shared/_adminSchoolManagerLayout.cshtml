@@ -18,6 +18,7 @@ var title = ViewData["Title"] as string ?? "TopazERP";
     </script>
 
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <script src="~/js/tailwindcss.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -41,23 +42,26 @@ var title = ViewData["Title"] as string ?? "TopazERP";
 
     <environment names="Development">
         <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+        <script src="~/js/vue-global.js"></script>
     </environment>
 
     <environment names="Production">
         <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+        <script src="~/js/vue-global-prod.js"></script>
     </environment>
     <link rel="stylesheet" href="~/css/data-table.css" asp-append-version="true" />
     <script src="~/js/components/dataTable.js" asp-append-version="true"></script>
     <script src="~/js/components/select-input.js" asp-append-version="true"></script>
     <script src="~/js/components/pdf-viewer.js" asp-append-version="true"></script>
+    <script src="~/js/components/email-sender.js" asp-append-version="true"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/numeral.js/2.0.6/numeral.min.js"></script>
-
+  
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+   
 
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/line-awesome@1.3.0/dist/line-awesome/css/line-awesome.min.css" />
@@ -70,17 +74,7 @@ var title = ViewData["Title"] as string ?? "TopazERP";
 
     @await RenderSectionAsync("Styles", required: false)
 
-    <!-- Report Viewer component script-->
-    <script src="~/libs/jquery/jquery.js" asp-append-version="true"></script>
-
-    <!-- Syncfusion EJ1 / Essential JavaScript -->
-    <script src="~/ejassets/scripts/jsrender.min.js"></script>
-    <script src="~/ejassets/scripts/ej.web.all.min.js"></script>
-    <link href="~/ejassets/ejthemes/office-365/ej.web.all.min.css" rel="stylesheet" />
-
-    <!-- Bold Reports Viewer -->
-    <script src="~/js/bold.report-viewer.min.js"></script>
-
+  
     @*excel*@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     @*pdf*@
@@ -195,7 +189,6 @@ var title = ViewData["Title"] as string ?? "TopazERP";
 
 
             </li>
-        
             <li class="nav-item has-sub">
                 <a href="#" class="menu-link">
                     <i class="bi bi-mortarboard"></i>
@@ -227,18 +220,7 @@ var title = ViewData["Title"] as string ?? "TopazERP";
             <span class="menu-title">Disciplinary Actions</span>
         </a>
     </li>
-    <li class="nav-item">
-        <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="DistanceGroups">
-            <i class="bi bi-map"></i>
-            <span class="menu-title">Distance Groups</span>
-        </a>
-    </li>
-    <li class="nav-item">
-        <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="DistanceUnits">
-            <i class="bi bi-rulers"></i>
-            <span class="menu-title">Distance Units</span>
-        </a>
-    </li>
+
     <li class="nav-item">
         <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="FeesDescriptions">
             <i class="bi bi-receipt"></i>
@@ -567,6 +549,7 @@ var title = ViewData["Title"] as string ?? "TopazERP";
             </li>
             @* Billing and Payments *@
     
+           
             <li class="nav-item has-sub">
                 <a href="#" class="menu-link">
                     <i class="bi bi-cash-stack"></i>
@@ -631,7 +614,62 @@ var title = ViewData["Title"] as string ?? "TopazERP";
                     </li>
                 </ul>
             </li>
-            
+            <li class="nav-section">
+                <span class="menu-title">Emailing & SMS</span>
+            </li>
+              <li class="nav-item has-sub">
+                <a href="#" class="menu-link">
+                    <i class="bi bi-envelope"></i>
+                    <span class="menu-title">Email</span>
+                </a>
+                <ul class="menu-content">
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="EmailBills">
+                            <i class="bi bi-receipt"></i>
+                            <span class="menu-title">Student Bills</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="EmailMidTermReports">
+                            <i class="bi bi-mortarboard"></i>
+                            <span class="menu-title">MidTerm Reports</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="EmailPayments">
+                            <i class="bi bi-credit-card"></i>
+                            <span class="menu-title">Payments</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="EmailReports">
+                            <i class="bi bi-mortarboard"></i>
+                            <span class="menu-title">Terminal Reports</span>
+                        </a>
+                    </li>
+                   
+                  
+                </ul>
+
+
+            </li>
+            <li class="nav-item has-sub">
+                <a href="#" class="menu-link">
+                    <i class="bi bi-chat-dots"></i>
+                    <span class="menu-title">SMS</span>
+                </a>
+                <ul class="menu-content">
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="SendSms">
+                            <i class="bi bi-chat-left-dots"></i>
+                            <span class="menu-title">Send SMS</span>
+                        </a>
+                    </li>
+                </ul>
+
+
+            </li>
           
 @* reports *@
 <li class="nav-section">
@@ -659,7 +697,7 @@ var title = ViewData["Title"] as string ?? "TopazERP";
         <li class="nav-item">
             <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="PtaReports">
                 <i class="bi bi-people"></i>
-                <span class="menu-title">PTA</span>
+                <span class="menu-title">Parents & PTA</span>
             </a>
         </li>
     </ul>
@@ -715,15 +753,10 @@ var title = ViewData["Title"] as string ?? "TopazERP";
         <li class="nav-item">
             <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="ContinuousAssessments">
                 <i class="bi bi-clipboard-check"></i>
-                <span class="menu-title">Continuous Assessments</span>
+                <span class="menu-title">Assessment Results</span>
             </a>
         </li>
-        <li class="nav-item">
-            <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="ResultsBySubject">
-                <i class="bi bi-bar-chart-line"></i>
-                <span class="menu-title">Results By Subject</span>
-            </a>
-        </li>
+       
         <li class="nav-item">
             <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="TerminalReports">
                 <i class="bi bi-journal-check"></i>
@@ -777,6 +810,12 @@ var title = ViewData["Title"] as string ?? "TopazERP";
             </a>
         </li>
         <li class="nav-item">
+            <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="StudentBillReport">
+                <i class="bi bi-receipt-cutoff"></i>
+                <span class="menu-title">Student Bills</span>
+            </a>
+        </li>
+        <li class="nav-item">
             <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="PaymentReports">
                 <i class="bi bi-credit-card"></i>
                 <span class="menu-title">Payments</span>
@@ -800,12 +839,12 @@ var title = ViewData["Title"] as string ?? "TopazERP";
                 <span class="menu-title">Itemized Fees</span>
             </a>
         </li>
-        <li class="nav-item">
+        @*<li class="nav-item">
             <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="BillSetupsReports">
                 <i class="bi bi-gear"></i>
                 <span class="menu-title">Bill Setups</span>
             </a>
-        </li>
+        </li>*@
     
     </ul>
 </li>
@@ -861,6 +900,12 @@ var title = ViewData["Title"] as string ?? "TopazERP";
 
 
         </ul>
+        <li class="nav-item">
+            <a class="menu-link" asp-area="" asp-controller="SchoolManager" asp-action="AuditLogs">
+                <i class="bi bi-shield-check"></i>
+                <span class="menu-title">Audit Logs</span>
+            </a>
+        </li>
     </nav>
 
     @* signed-in user + rail expand button *@
@@ -870,9 +915,9 @@ var title = ViewData["Title"] as string ?? "TopazERP";
             <span class="sidebar-user-text">
                     <span class="sidebar-user-name" id="name"></span>
                 </span>
-            <form class="sidebar-signout" asp-area="" asp-controller="Home" asp-action="Index" onsubmit="return false">
-                <button type="submit" class="sidebar-icon-btn" title="Sign out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
-            </form>
+            <div class="sidebar-signout"  >
+                <a asp-area="" asp-controller="Account" asp-action="Login" class="sidebar-icon-btn" title="Sign out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></a>
+            </div>
         </div>
         <button type="button" class="sidebar-icon-btn sidebar-expand" data-action="expand" title="Expand sidebar (Ctrl+B)">
             <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
@@ -892,7 +937,7 @@ var title = ViewData["Title"] as string ?? "TopazERP";
     </button>
 
     <div class="hidden sm:flex items-center gap-2 pl-1">
-        <span class="inline-flex items-center gap-2 rounded-full border border-blue-600/20 bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-600">
+        <span class="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-500/10 px-3 py-1.5 text-xs font-medium text-slate-400">
             <span class="relative flex h-2 w-2">
                 <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-600/60"></span>
                 <span class="relative inline-flex h-2 w-2 rounded-full bg-blue-600"></span>
@@ -909,40 +954,45 @@ var title = ViewData["Title"] as string ?? "TopazERP";
 
         <div class="dropdown-panel search-results" id="searchResults" hidden></div>
     </div>
-    <!-- Quick Action: Run Ar -->
-    @*<div class="dropdown hidden md:block" data-dropdown="quickaction">
-        <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition-all focus:outline-none" data-toggle aria-haspopup="menu">
+    <!-- Quick Action: Run School -->
+    <div class="dropdown hidden md:block" data-dropdown="quickaction">
+        <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-800 hover:bg-blue-700 text-white shadow-sm transition-all focus:outline-none" data-toggle aria-haspopup="menu">
             <i class="bi bi-plus-circle font-bold"></i>
-            <span>New Batch</span>
+            <span>Quick Access</span>
             <i class="bi bi-chevron-down text-[10px] opacity-75"></i>
         </button>
         <div class="dropdown-panel w-56 p-1.5 shadow-2xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900" role="menu">
             <div class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800">
-                Quick Transactions
+                Quick Access
             </div>
             <ul class="py-1 text-xs">
                 <li>
-                    <a asp-area="" asp-controller="Ar" asp-action="Invoices" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600">
-                        <i class="bi bi-list text-blue-500 text-sm"></i>
-                        <span>Create New Invoice</span>
-                    </a>
-                </li>
-
-                <li>
-                    <a asp-area="" asp-controller="Ar" asp-action="Payments" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600">
-                        <i class="bi bi-cash text-emerald-500 text-sm"></i>
-                        <span>Add Invoice Payment</span>
+                    <a asp-area="" asp-controller="SchoolManager" asp-action="Payments" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600">
+                        <i class="bi bi-cash text-blue-500 text-sm"></i>
+                        <span>Pay Fees</span>
                     </a>
                 </li>
                 <li>
-                    <a asp-area="" asp-controller="Ar" asp-action="CreditMemos" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600">
+                    <a asp-area="" asp-controller="SchoolManager" asp-action="Results" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600">
+                        <i class="bi bi-list text-rose-500 text-sm"></i>
+                        <span>Results</span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-area="" asp-controller="SchoolManager" asp-action="TerminalReports" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600">
+                        <i class="bi bi-journal-check text-emerald-500 text-sm"></i>
+                        <span>Terminal Reports</span>
+                    </a>
+                </li>
+                <li>
+                    <a asp-area="" asp-controller="SchoolManager" asp-action="CreditMemos" class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600">
                         <i class="bi bi-receipt text-indigo-500 text-sm"></i>
-                        <span>Create Credit Memo</span>
+                        <span>Advance Payments</span>
                     </a>
                 </li>
             </ul>
         </div>
-    </div>*@
+    </div>
 
     <div class="topbar-actions">
         <button type="button" class="topbar-btn md:hidden" data-action="mobile-search" aria-label="Search">

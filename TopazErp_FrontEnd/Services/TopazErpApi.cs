@@ -122,7 +122,30 @@ public partial class TopazErpApi : ITopazErpApi
 
         return null;
     }
+    //auditlogs
+    public async Task<AuditLogResponse> GetAuditLogs(DateTime startDate, DateTime endDate)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
 
+        string url = $"{_apiBaseUrl}AuditLog/GetByDateRange" +
+                     $"?startDate={startDate.ToString("yyyy-MM-dd")}" +
+                     $"&endDate={endDate.ToString("yyyy-MM-dd")}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<AuditLogResponse>(json)
+                   ?? new AuditLogResponse();
+        }
+
+        return new AuditLogResponse();
+    }
+    
     //company profile
     public async Task<BaseApiResponse> CreateCompanyProfile(object dto)
     {
@@ -4365,6 +4388,15 @@ public partial class TopazErpApi : ITopazErpApi
     }
 
 
+  
+
+ 
+
+
+
+
+
+       
     //AR
     //Balance
     public async Task<ArOpeningBalanceResponse> GetArOpeningBalances(int pageNo, int pageSize, string query)

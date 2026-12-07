@@ -95,7 +95,7 @@
     const app = Vue.createApp({
         data() {
             return {
-                theme: '#0645e7',
+                theme: '#0EA5E9',
                 theme1: '#383636',
 
                 isLoading: false,

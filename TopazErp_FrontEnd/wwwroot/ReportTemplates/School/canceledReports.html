@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Canceled Results</title>
+    <style>
+        * { box-sizing:border-box; }
+        .report-sheet { font-family:"Segoe UI",Arial,Helvetica,sans-serif; color:#1f2937; padding:32px 38px 24px; }
+        .report-header { display:flex; align-items:center; gap:18px; border-bottom:3px solid #1f1f1f; padding-bottom:10px; }
+        .logo { width:95px; max-height:85px; object-fit:contain; }
+        .school-name { font-size:22px; font-weight:700; margin:0 0 4px; color:#111827; }
+        .school-meta { font-size:11px; line-height:1.5; }
+        .report-title { text-align:center; font-size:16px; font-weight:700; text-transform:uppercase; margin:14px 0; }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0;
+            border: 1px solid #eaeaea;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .info-grid .cell {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 4px 8px;
+            font-size: 10px;
+            border-bottom: 1px solid #eef0f2;
+            border-right: 1px solid #eef0f2;
+            background: #fff;
+        }
+
+        /* Remove right border from the last column */
+        .info-grid .cell:nth-child(3n) {
+            border-right: none;
+        }
+        .info-grid .label { font-size:8px; text-transform:uppercase; letter-spacing:.5px; color:#000; font-weight:700; padding-top:1px; }
+        .info-grid .value { font-weight:600; color:#000; text-align:right; word-break:break-word; }
+        .report-table { width:100%; border-collapse:collapse; font-size:10px; color:#000; }
+        .report-table thead { display:table-header-group; }
+        .report-table th { color:#000; background:#f3f4f6; text-align:left; border:1px solid #9ca3af; padding:7px 5px; }
+        .report-table td { color:#000; border:1px solid #d1d5db; padding:7px 5px; vertical-align:top; word-break:break-word; }
+        .report-table th.num,.report-table td.num { text-align:right; white-space:nowrap; }
+        .report-table tr { page-break-inside:avoid; break-inside:avoid; }
+        .report-signature { display:flex; justify-content:flex-end; padding-right:35px; }
+        .signature-box { text-align:center; min-width:180px; }
+        .signature-image { display:block; margin:0 auto; max-width:160px; object-fit:contain; }
+        .signature-line { margin-top:4px; padding-top:4px; font-size:11px; }
+        .report-footer { display:flex; justify-content:space-between; border-top:1px solid #d1d5db; margin-top:16px; padding-top:10px; font-size:10px; color:#6b7280; }
+    </style>
+</head>
+<body><div class="report-sheet">
+    <header class="report-header"><img class="logo" src="{{companyLogo}}" alt="School logo"><div><p class="school-name">{{schoolName}}</p><div class="school-meta">{{phoneNo}} | {{address}} | {{email}}</div></div></header>
+    <div class="report-title">{{reportTitle}}</div>
+    <div class="info-grid">
+        <div class="cell"><span class="label">Academic Year</span><span class="value">{{academicYearName}}</span></div>
+        <div class="cell"><span class="label">Term</span><span class="value">{{termName}}</span></div>
+        <div class="cell"><span class="label">Class</span><span class="value">{{className}}</span></div>
+        <div class="cell"><span class="label">Canceled Results</span><span class="value">{{rowCount}}</span></div>
+    </div>
+    <table class="report-table">
+        <thead><tr><th class="num">#</th><th>Class</th><th>Subject</th><th>Type</th><th>Assignment No.</th><th>Assigned Date</th><th class="num">Overall Mark</th><th>Canceled Date</th><th>Canceled By</th></tr></thead>
+        <tbody><tr data-repeat="rows">
+            <td class="num">{{@rowNumber}}</td><td>{{@className}}</td><td>{{@subjectName}}</td><td>{{@type}}</td><td>{{@assignmentNumber}}</td><td>{{@assignedDate}}</td><td class="num">{{@overallMark}}</td><td>{{@canceledDate}}</td><td>{{@canceledBy}}</td>
+        </tr></tbody>
+    </table>
+    <div class="report-signature" style="margin-top:{{signatureMargin}}px"><div class="signature-box"><img class="signature-image" src="{{signature}}" style="height:{{signatureHeight}}px" alt="Signature"><div class="signature-line" style="border-top:{{signatureLine}}">{{signatureCaption}}</div></div></div>
+    <footer class="report-footer"><span>{{CurrentDate}}</span><span>Topaz SchoolManager</span><span>Page {{PageNumber}} of {{PageBreakCount}}</span></footer>
+</div></body></html>

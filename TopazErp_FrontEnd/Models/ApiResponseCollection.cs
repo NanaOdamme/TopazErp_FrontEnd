@@ -436,6 +436,24 @@ public class ApInvoicePdfResponse : BaseApiResponseModel
     public InvoicePdfData Result { get; set; }
 }
 
+//ap emailing
+public class InvoicesForEmailApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public InvoicesForEmailResult? Result { get; set; }
+}
+public class DispatchGeneratedInvoicesApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public DispatchGeneratedInvoicesResult? Result { get; set; }
+}
+
+public class TestInvoiceSmtpApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public TestInvoiceSmtpResult? Result { get; set; }
+}
+
 //API Response for AR
 //opening balance
 public class ArOpeningBalanceResponse : BaseApiResponseModel
@@ -508,7 +526,46 @@ public class ArQuotationPdfResponse : BaseApiResponseModel
     [JsonProperty("result")]
     public QuotationData Result { get; set; }
 }
+//ar emailing
+public class ArInvoicesForEmailApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public ArInvoicesForEmailResult? Result { get; set; }
+}
+public class DispatchGeneratedArInvoicesApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public DispatchGeneratedArInvoicesResult? Result { get; set; }
+}
 
+public class TestSmtpApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public TestSmtpResult? Result { get; set; }
+}
+public class ArQuotationsForEmailApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public ArQuotationsForEmailResult? Result { get; set; }
+}
+
+public class DispatchGeneratedArQuotationsApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public DispatchGeneratedQuotationsResult? Result { get; set; }
+}
+
+public class ArPaymentsForEmailApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public ArPaymentsForEmailResult? Result { get; set; }
+}
+
+public class DispatchGeneratedArPaymentsApiResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public DispatchGeneratedPaymentsResult? Result { get; set; }
+}
 //SchoolManager
 public class SmSimpleInputResponse : BaseApiResponseModel
 {
@@ -879,4 +936,65 @@ public class PtaExecutiveResponse : BaseApiResponseModel
 {
     [JsonProperty("result")]
     public List<PtaExecutive> Result { get; set; }
+}
+//reports
+public class SmReportHeaderResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<SmReportHeader> Result { get; set; }
+}
+public class StudentStatementResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<StudentStatementRecord> Result { get; set; }
+}
+public class StudentBalanceResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<StudentBalance> Result { get; set; }
+}
+public class ClassBalanceResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<ClassBalance> Result { get; set; }
+}
+public class ClassBillResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<ClassBill> Result { get; set; }
+}
+public class StudentPaymentReceiptResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<StudentPaymentReceipt> Result { get; set; }
+}
+public class BillReportsResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<BillReports> Result { get; set; }
+}
+public class BillsAndPaymentsResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<BillsAndPayments> Result { get; set; }
+}
+public class CashierDailyResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<CashierDaily> Result { get; set; }
+}
+public class BillItemPaymentResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<BillItemPaymentDto> Result { get; set; }
+}
+public class FeeSetUpItemResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<FeeSetupItemDto> Result { get; set; }
+}
+public class StudentDebtorResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<StudentDebtorDto> Result { get; set; }
 }

@@ -211,7 +211,7 @@
                 reportHeader: [],
                 reportPath: '',
                 reportData: [],
-                viewerColor: 'blue',
+                viewerColor: '#0645e7',
                 showReport: false,
 
                 reportPathConfig: {

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Bill Reconciliation Summary</title><style>
+* { box-sizing:border-box; }
+.report-sheet { font-family:"Segoe UI",Arial,Helvetica,sans-serif; color:#1f2937; padding:32px 38px 24px; }
+.report-header { display:flex; align-items:center; gap:18px; border-bottom:3px solid #1f1f1f; padding-bottom:10px; }
+.logo { width:95px; max-height:85px; object-fit:contain; }
+.school-name { font-size:22px; font-weight:700; margin:0 0 4px; color:#111827; }
+.school-meta { font-size:11px; line-height:1.5; }
+.report-title { text-align:center; font-size:16px; font-weight:700; text-transform:uppercase; margin:14px 0; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid #d1d5db; border-radius:3px; overflow:hidden; margin-bottom:12px; }
+.info-grid .cell { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:6px 10px; font-size:10px; border-bottom:1px solid #eef0f2; background:#fbfbfc; }
+.info-grid .cell:nth-child(odd) { border-right:1px solid #eef0f2; }
+.info-grid .label { font-size:8px; text-transform:uppercase; letter-spacing:.5px; color:#000; font-weight:700; padding-top:1px; }
+.info-grid .value { font-weight:600; color:#000; text-align:right; word-break:break-word; }
+.report-table { width:100%; border-collapse:collapse; font-size:10px; color:#000; }
+.report-table thead { display:table-header-group; }
+.report-table th { color:#000; background:#f3f4f6; text-align:left; border:1px solid #9ca3af; padding:7px 5px; }
+.report-table td { color:#000; border:1px solid #d1d5db; padding:7px 5px; vertical-align:top; word-break:break-word; }
+.report-table th.num,.report-table td.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.report-table tr { page-break-inside:avoid; break-inside:avoid; }
+.report-table tfoot td { font-weight:700; background:#f3f4f6; border-top:2px solid #6b7280; }
+.note { margin-top:12px; font-size:10px; line-height:1.5; color:#374151; }
+.report-signature { display:flex; justify-content:flex-end; padding-right:35px; }
+.signature-box { text-align:center; min-width:180px; }
+.signature-image { display:block; margin:0 auto; max-width:160px; object-fit:contain; }
+.signature-line { margin-top:4px; padding-top:4px; font-size:11px; }
+.report-footer { display:flex; justify-content:space-between; border-top:1px solid #d1d5db; margin-top:16px; padding-top:10px; font-size:10px; color:#6b7280; }
+</style></head>
+<body><div class="report-sheet">
+    <header class="report-header"><img class="logo" src="{{companyLogo}}" alt="School logo"><div><p class="school-name">{{schoolName}}</p><div class="school-meta">{{phoneNo}} | {{address}} | {{email}}</div></div></header>
+    <div class="report-title">{{reportTitle}}</div>
+    <div class="info-grid">
+        <div class="cell"><span class="label">Academic Year</span><span class="value">{{academicYearName}}</span></div>
+        <div class="cell"><span class="label">Term</span><span class="value">{{termName}}</span></div>
+        <div class="cell"><span class="label">Bills</span><span class="value">{{rowCount}}</span></div>
+        <div class="cell"><span class="label">Currency</span><span class="value">{{currencyName}}</span></div>
+    </div>
+    <table class="report-table"><thead><tr><th class="num">#</th><th>Bill Number</th><th>Bill Date</th><th>Class</th><th>Bill Type</th><th>Bill Scope</th><th class="num">Students Billed</th><th class="num">Total Billed</th></tr></thead>
+        <tbody><tr data-repeat="rows"><td class="num">{{@rowNumber}}</td><td>{{@billNumber}}</td><td>{{@billDate}}</td><td>{{@className}}</td><td>{{@billType}}</td><td>{{@billScope}}</td><td class="num">{{@totalStudents}}</td><td class="num">{{@totalBilled}}</td></tr></tbody>
+        <tfoot><tr><td colspan="7">Total Billed</td><td class="num">{{totalBilled}}</td></tr></tfoot>
+    </table>
+    <div class="report-signature" style="margin-top:{{signatureMargin}}px"><div class="signature-box"><img class="signature-image" src="{{signature}}" style="height:{{signatureHeight}}px" alt="Signature"><div class="signature-line" style="border-top:{{signatureLine}}">{{signatureCaption}}</div></div></div>
+    <footer class="report-footer"><span>{{CurrentDate}}</span><span>Topaz SchoolManager</span><span>Page {{PageNumber}} of {{PageBreakCount}}</span></footer>
+</div><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a63a9bd6fd5d9342',t:'MTc5NjIxNzQxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a63a9bd6fd5d9342',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>

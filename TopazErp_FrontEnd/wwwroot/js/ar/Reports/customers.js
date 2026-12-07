@@ -56,7 +56,7 @@ const app = Vue.createApp({
             customerGroupName: '',
             reportData:[],
             reportTitle:'',
-            viewerColor: 'blue',
+            viewerColor: '#0645e7',
             showReport: false,
             reportPath: '',
             reportHeader:[],

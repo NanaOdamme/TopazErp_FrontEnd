@@ -73,7 +73,7 @@
     const app = Vue.createApp({
         data() {
             return {
-                theme: '#0645e7',
+                theme: '#0EA5E9',
                 creditMemos: [], // FIXED: was debitMemos
                 isLoading: false,
                 payload: {},

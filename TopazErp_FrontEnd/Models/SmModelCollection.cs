@@ -4,6 +4,17 @@ public class SmModelCollection
 {
     
 }
+public class SmReportHeader
+{
+    public string SchoolName { get; set; }
+    public string PhoneNo { get; set; }
+    public string Address { get; set; }
+    public string Email { get; set; }
+    public string CompanyLogo { get; set; }
+    public string Signature { get; set; }
+    public string Title { get; set; }
+    public string CurrencyName { get; set; }
+}
 public class SimpleSmInputs : AuditedEntity<Guid>
 {
     public string Name { get; set; }
@@ -566,6 +577,21 @@ public class SchCreditMemo : AuditedEntity<Guid>
     public bool IsMultiCurrency { get; set; }
     public Guid JournalId { get; set; }
     public int TenantId { get; set; }
+    
+    //for reporting purposes
+    public string StudentName { get; set; }
+    public string RegNo { get; set; }
+    public string ClassName { get; set; }
+    public string UserName { get; set; }
+    public string CurrencyName { get; set; }
+    public string CurrencyCode { get; set; }
+    public decimal Amount {get; set; }
+    public string ModeOfPayment { get; set; }
+    public string BankDetail { get; set; }
+    public string ChequeNo { get; set; }
+    public string ReceiptNo { get; set; }
+    public string CancelBy { get; set; }
+    public string CancelDate { get; set; }
 }     
 public class SchCreditMemoAccount : AuditedEntity<Guid>
 {
@@ -656,8 +682,8 @@ public class SchPayment : AuditedEntity<Guid>
     public string BatchNumber { get; set; }
     public Guid CurrencyId { get; set; }
     public decimal BuyRate { get; set; }
-    public Guid BankGlId { get; set; }
-    public Guid BankId { get; set; }
+    public Guid? BankGlId { get; set; }
+    public Guid? BankId { get; set; }
     public Guid BankBranchId { get; set; }
     public string ChequeNumber { get; set; }
     public DateTime ChequeDate { get; set; }
@@ -675,6 +701,21 @@ public class SchPayment : AuditedEntity<Guid>
     public Guid JournalId { get; set; }
     public bool IsMultiCurrency { get; set; }
     public int TenantId { get; set; }
+    //for reporting purposes
+    public string StudentName { get; set; }
+    public string RegNo { get; set; }
+    public string ClassName { get; set; }
+    public string UserName { get; set; }
+    public string CurrencyName { get; set; }
+    public string CurrencyCode { get; set; }
+    public decimal PaidAmount { get; set; }
+    public string ModeOfPayment { get; set; }
+    public string ChequeNo { get; set; }
+    public string BankDetail { get; set; }
+    public string ReceiptNo { get; set; }
+    public DateTime CancelledDate { get; set; }
+    public string CancelledBy { get; set; }
+  
 }
 public class SchPaymentAccount : AuditedEntity<Guid>
 {
@@ -947,6 +988,13 @@ public class StudentOpeningBalance : AuditedEntity<Guid>
     public DateTime Date { get; set; }
     public bool IsPosted { get; set; }
     public int TenantId { get; set; }
+    
+    //reporting purposes
+    public string RegNo { get; set; }
+    public string CurrencyName { get; set; }
+    public string CurrencyCode { get; set; }
+    public decimal Balance { get; set; }
+   
 }
 public class StudentPerformanceSkill : AuditedEntity<Guid>
 {
@@ -1132,4 +1180,188 @@ public class ExistingBill
     public Guid LevelId { get; set; }
 
     public Guid? FeeItemId { get; set; }
+}
+
+public class StudentStatementRecord
+{
+    public string Type { get; set; }
+    public DateTime Date { get; set; }
+    public string Description { get; set; }
+    public decimal Amount { get; set; }
+    public decimal Payment { get; set; }
+    public decimal Balance { get; set; }
+    public Guid StudentId { get; set; }
+    public string StudentName { get; set; }
+    public string RegNo { get; set; }
+    public string Address { get; set; }
+    public string ClassName { get; set; }
+    public string CityName { get; set; }
+}
+public class StudentBalance
+{
+    public string StudentId { get; set; }
+    public string StudentName { get; set; }
+    public string ClassName { get; set; }
+    public string StudentPhone { get; set; }
+    public string StudentContact { get; set; }
+    public decimal Balance { get; set; }
+    public DateTime StartDate { get; set; }
+}
+
+public class ClassBalance
+{
+    public string StudentId { get; set; }
+    public string StudentName { get; set; }
+    public string RegNo { get; set; }
+    public string ClassName { get; set; }
+    public decimal Balance { get; set; }
+    public string StudentPhone { get; set; }
+    public string StudentContact { get; set; }
+    public DateTime StartDate { get; set; }
+}
+public class ClassBill
+{
+    public Guid StudentId { get; set; }
+    public string StudentName { get; set; }
+    public string RegNo { get; set; }
+    public Guid ClassId { get; set; }
+    public string Period { get; set; }
+    public int BillTypeId { get; set; }
+    public Guid FeeItemId { get; set; }
+    public decimal Amount { get; set; }
+    public decimal DiscountAmount { get; set; }
+    public decimal DiscountPercentage { get; set; }
+    public string Description { get; set; }
+}
+
+public class StudentPaymentReceipt
+{
+    public string StudentName { get; set; }
+    public string RegNo { get; set; }
+    public string ClassName { get; set; }
+    public string UserName { get; set; }
+    public DateTime PaymentDate { get; set; }
+    public string CurrencyName { get; set; }
+    public string CurrencyCode { get; set; }
+    public decimal PaidAmount { get; set; }
+    public string AmountInWords { get; set; }
+    public string ModeOfPayment { get; set; }
+    public string ChequeNo { get; set; }
+    public string BankDetail { get; set; }
+    public string ReceiptNo { get; set; }
+    public string Period { get; set; }
+    public string Description { get; set; }
+    public decimal Balance { get; set; }
+}
+
+public class BillReports
+{
+    public Guid StudentId { get; set; }
+    public Guid ClassId { get; set; }
+    public string StudentName { get; set; }
+    public string RegNo { get; set; }
+    public string ClassName { get; set; }
+    public string Period { get; set; }
+    public DateTime BillDate { get; set; }
+    public decimal Amount { get; set; }
+    public string BillNumber { get; set; }
+    public string CancelBy { get; set; }
+    public string CancelDate { get; set; }
+    public decimal TotalBilled { get; set; }
+    public int TotalStudents { get; set; }
+    public string BillType { get; set; }
+    public string BillScope { get; set; }
+    public Guid FeeItemId { get; set; }
+    public string FeeItemName { get; set; }
+    public decimal AmountPaid { get; set; }
+    public decimal Balance { get; set; }
+    public decimal Percentage { get; set; }
+    public string FeeType { get; set; }
+
+}
+public class BillsAndPayments
+{
+    public Guid StudentId { get; set; }
+    public string RegNo { get; set; }
+    public string StudentName { get; set; }
+    public decimal BeginningBalance { get; set; }
+    public decimal TotalBillAmount { get; set; }
+    public decimal TotalPaymentAmount { get; set; }
+    public decimal Balance { get; set; }
+    public decimal CalculatedBalanceDue { get; set; }
+}
+
+public class CashierDaily
+{
+    public string StudentName { get; set; }
+    public string RegNo { get; set; }
+    public string ClassName { get; set; }
+    public string UserName { get; set; }
+    public long? UserId { get; set; }
+    public DateTime PaymentDate { get; set; }
+    public string CurrencyName { get; set; }
+    public string CurrencyCode { get; set; }
+    public decimal PaidAmount { get; set; }
+    public string ModeOfPayment { get; set; }
+    public string ChequeNo { get; set; }
+    public string BankDetail { get; set; }
+    public string ReceiptNo { get; set; }
+    public bool IsProcessed { get; set; }
+    public bool IsPosted { get; set; }
+    public decimal Balance { get; set; }
+}
+public class BillItemPaymentDto
+{
+    public Guid FeeItemId { get; set; }
+    public string FeeItemName { get; set; }
+    public decimal TotalAmount { get; set; }
+    public decimal Percentage { get; set; }
+    public decimal AmountPaid { get; set; }
+    public decimal Balance { get; set; }
+
+}
+
+public class FeeSetupItemDto
+{
+    public Guid FeeItemId { get; set; }
+    public string ItemName { get; set; }
+    public decimal Amount { get; set; }
+    public string FeeType { get; set; }
+}
+public class StudentDebtorDto
+{
+    public Guid StudentId { get; set; }
+    public Guid ClassId { get; set; }
+    public string StudentIdentifier { get; set; }
+    public string StudentName { get; set; }
+    public string StudentClass { get; set; }
+
+    public decimal TotalBillAmount { get; set; }
+
+    public decimal TotalPaid { get; set; }
+
+    public decimal BalanceDue { get; set; }
+    public string Type { get; set; }
+}
+
+//emailing
+public class SmEmailApiRequest
+{
+    public Guid Guid { get; set; }
+    public List<string>? Emails { get; set; }
+    public string? Subject { get; set; }
+    public string? Body { get; set; }
+    public bool IsBodyHtml { get; set; }
+    public string? FileName { get; set; }
+    public string? PdfBase64 { get; set; }
+}
+public class SmEmailForm
+{
+    public string? Guid { get; set; }
+    public List<string>? Emails { get; set; }
+    public string? Subject { get; set; }
+    public string? Body { get; set; }
+    public bool? IsBodyHtml { get; set; }
+    public string? FileName { get; set; }
+    public IFormFile? PdfFile { get; set; }
 }

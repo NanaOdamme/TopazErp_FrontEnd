@@ -1,5 +1,5 @@
 @{
-    ViewBag.Title = "Email Invoices";
+    ViewBag.Title = "Print Invoice";
     Layout = "~/Views/Shared/_adminApLayout.cshtml";
 }
 <div class="content">
@@ -11,38 +11,109 @@
         </div>
 
         <div class="flex items-center gap-3">
-
             <div class="page-title">
                 <h2 class="text-lg font-semibold text-gray-800">
-                    Email Invoices
+                    Invoices
                 </h2>
-                
             </div>
         </div>
     </div>
-    <div id="app" class="card" data-card-title="Emails Invoices">
-        <div class="flex justify-end gap-2 mb-2 flex-wrap">
-            <button type="button" @@click="sendEmails" class="border border-blue-500 text-blue-500 px-4 py-2 rounded-xl hover:bg-blue-500 hover:text-white"><i class="bi bi-send"></i>Send Email</button>
-        
+
+    <div id="app" class="card" data-card-title="Reports - Print Invoice">
+        <!-- Mode switcher: View/Print Single Invoice vs Email Invoices to Suppliers -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 border-b border-gray-200 dark:border-slate-700">
+            <div class="flex items-center gap-2">
+                <button type="button"
+                        class="inline-flex items-center gap-2 whitespace-nowrap border-b-2 -mb-px px-4 py-2.5 text-sm font-semibold transition-colors"
+                        :class="activeTab === 'viewer'
+                    ? 'text-blue-700 border-blue-600 dark:text-blue-400 dark:border-blue-500'
+                    : 'text-gray-500 border-transparent hover:text-blue-700 dark:text-gray-400'"
+                        @@click="activeTab = 'viewer'">
+                    <i class="bi bi-file-earmark-pdf"></i>
+                    <span>Preview / Print Invoice</span>
+                </button>
+
+                <button type="button"
+                        class="inline-flex items-center gap-2 whitespace-nowrap border-b-2 -mb-px px-4 py-2.5 text-sm font-semibold transition-colors"
+                        :class="activeTab === 'email'
+                    ? 'text-blue-700 border-blue-600 dark:text-blue-400 dark:border-blue-500'
+                    : 'text-gray-500 border-transparent hover:text-blue-700 dark:text-gray-400'"
+                        @@click="activeTab = 'email'">
+                    <i class="bi bi-envelope-paper"></i>
+                    <span>Email Invoices to Suppliers</span>
+                </button>
+            </div>
+
+            <label v-if="activeTab === 'email'"
+                   class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input type="checkbox"
+                       v-model="groupBySupplier"
+                       class="rounded border-gray-300 dark:border-slate-600" />
+                <span>Group multiple invoices into one email per supplier</span>
+            </label>
         </div>
-        <data-grid
-            ref="invoices"
-            title="Invoice List"
-            :columns="invoiceColumns"
-            :data="invoiceList"
-            :child="invoiceDetailChild"
-            :theme="theme"
-            row-id="id"
-            label-key="invoiceNumber"
-            item-label="invoice"
-            item-label-plural="invoices"
-            :page-size="10"
-            :selectable="true"
-            :actions="false"
-            :allow-add="false"
-            :allow-edit="false"
-            :allow-delete="false">
-        </data-grid>
+        <!-- Tab 1: Existing Single Invoice Preview -->
+        <div v-show="activeTab === 'viewer'">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+                <w-select
+                    @@change="getReportData"
+                    v-model="invoiceId"
+                    :options="invoiceList"
+                    display-key="invoiceNumber"
+                    value-key="id"
+                    label="Invoice:"
+                ></w-select>
+            </div>
+
+            <div class="flex justify-end mb-5">
+                <button type="button"
+                        @@click="getReportData"
+                        :disabled="isLoading"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i>
+                    <i v-else class="bi bi-file-earmark-bar-graph"></i>
+                    {{ isLoading ? 'Generating...' : 'Generate Report' }}
+                </button>
+            </div>
+
+            <hr class="my-4">
+            <div class="w-full mt-6" style="height: 1000px;">
+                <div style="height: 820px;" v-if="showReport">
+                    <pdf-viewer :src="reportPath"
+                                :data="reportData"
+                                :color="viewerColor"
+                                :title="reportTitle"></pdf-viewer>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Batch / Individual Supplier PDF Email Dispatcher -->
+        <div v-show="activeTab === 'email'">
+            <pdf-email-sender
+                :src="reportPathConfig.invoiceReportPath"
+                :loading="isEmailLoading"
+                :use-server-smtp="hasCompanyProfileSmtp"
+                :primary-email-address="smtp.primaryEmailAddress"
+                :email-password="smtp.emailPassword"
+                :mail-host-name="smtp.mailHostName"
+                :port-number="smtp.portNumber"
+                :is-s-s-l-enabled="smtp.isSSLEnabled"
+                :sender-name="smtp.senderName"
+                :recipients="supplierRecipients"
+                :data-loader="loadInvoiceDataForGuid"
+                :color="viewerColor"
+                title="Send AP Invoices to Suppliers"
+                subject="AP Invoice {{invoiceNumber}} from {{companyName}}"
+                body="<p>Dear {{supplierName}},</p><p>Please find attached your invoice PDF(s) from <strong>{{companyName}}</strong>.</p>"
+                file-name="Invoice_{{invoiceNumber}}"
+                send-url="/Ap/SendInvoiceEmail"
+                test-url="/Ap/TestInvoiceEmailSmtp"
+                @@item-sent="onEmailSent"
+                @@item-error="onEmailError"
+                @@sending-complete="onBatchComplete"
+            ></pdf-email-sender>
+        </div>
     </div>
 </div>
+
 <script src="~/js/ap/Email/invoices.js" asp-append-version="true"></script>

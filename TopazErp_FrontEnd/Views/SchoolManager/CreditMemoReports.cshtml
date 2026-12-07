@@ -1,0 +1,38 @@
+@{
+    ViewBag.Title = "Credit Memo Reports";
+    Layout = "~/Views/Shared/_adminSchoolManagerLayout.cshtml";
+}
+<div class="content">
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2"><span>School Manager - Reports</span><i class="bi bi-chevron-right text-xs"></i><span class="text-blue-600 font-medium">Credit Memos</span></div>
+        <div class="page-title"><h2 class="text-lg font-semibold text-gray-800">Credit Memo Reports</h2></div>
+    </div>
+    <div id="app" class="card" data-card-title="Reports - Credit Memos">
+        <p v-if="lookupLoading" class="text-sm text-gray-500 mb-3">Loading report filters and student choices...</p>
+        <p v-if="lookupError" class="text-sm text-red-600 mb-3">{{ lookupError }} <button type="button" class="text-blue-600 underline" @@click="loadLookups()">Retry</button></p>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+            <label class="label block text-sm">Report Type:<select class="select" v-model="reportType"><option v-for="option in reportTypes" :key="option.id" :value="option.id">{{ option.name }}</option></select></label>
+            <label class="label block text-sm">Academic Year:<select class="select" v-model="academicYearId"><option value="">All years</option><option v-for="option in yearOptions" :key="option.id" :value="option.id">{{ option.name }}</option></select></label>
+            <label class="label block text-sm">Term:<select class="select" v-model="termId"><option value="">All terms</option><option v-for="option in termOptions" :key="option.id" :value="option.id">{{ option.name }}</option></select></label>
+            <label class="label block text-sm">Class:<select class="select" v-model="classId"><option value="">All classes</option><option v-for="option in classOptions" :key="option.id" :value="option.id">{{ option.name }}</option></select></label>
+            <label class="label block text-sm">Start Date:<input type="date" class="input-control" v-model="startDate" /></label>
+            <label class="label block text-sm">End Date:<input type="date" class="input-control" v-model="endDate" /></label>
+            <label v-if="reportType === 'student'" class="label block text-sm">Students:<select class="select" v-model="studentScope"><option value="all">All students</option><option value="selected">Selected students</option></select></label>
+            <div class="flex items-end"><button type="button" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50" @@click="getReportData()" :disabled="isLoading || lookupLoading">
+                <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i><i v-else class="bi bi-file-earmark-bar-graph"></i>
+                {{ isLoading ? 'Generating...' : 'Generate Report' }}
+            </button></div>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">Filters are optional. Enter both dates to filter by memo date, including both selected dates. <button type="button" class="text-blue-600 underline" @@click="loadLookups()" :disabled="lookupLoading || isLoading">Refresh student choices</button> (clears the student selection).</p>
+        <div v-if="reportType === 'student' && studentScope === 'selected'" class="mb-5 rounded-md border border-gray-200 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3"><span class="text-sm font-semibold text-gray-800">Select students ({{ selectedStudentIds.length }} selected)</span><div class="flex gap-2"><button type="button" class="text-sm text-blue-600 hover:underline" @@click="selectVisibleStudents()">Select visible</button><button type="button" class="text-sm text-gray-600 hover:underline" @@click="clearStudents()">Clear</button></div></div>
+            <p class="text-xs text-gray-500 mb-3">Students with a non-cancelled memo are listed; the class filter uses the class recorded on the memo.</p>
+            <input v-model="studentSearch" type="search" placeholder="Search by name or student ID" class="input-control mb-3" aria-label="Search students" />
+            <p v-if="!filteredStudentOptions.length" class="text-sm text-gray-500">No matching students with credit memos.</p>
+            <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 max-h-64 overflow-y-auto"><label v-for="student in filteredStudentOptions" :key="student.id" class="flex items-center gap-2 text-sm text-gray-800"><input type="checkbox" :value="student.id" v-model="selectedStudentIds" /><span>{{ student.name }}<span v-if="student.identifier" class="text-gray-500"> ({{ student.identifier }})</span></span></label></div>
+        </div>
+        <hr>
+        <div class="w-full mt-6" style="height:1000px;"><div style="height:820px;" v-if="showReport"><pdf-viewer :src="reportPath" :data="reportData" :color="viewerColor" :title="reportTitle" orientation="landscape"></pdf-viewer></div></div>
+    </div>
+</div>
+<script src="~/js/school-manager/credit-memos-report.js" asp-append-version="true"></script>

@@ -1,0 +1,26 @@
+@{
+    ViewBag.Title = "Student Account Status";
+    Layout = "~/Views/Shared/_adminSchoolManagerLayout.cshtml";
+}
+<div class="content">
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2"><span>School Manager - Reports</span><i class="bi bi-chevron-right text-xs"></i><span class="text-blue-600 font-medium">Student Account Status</span></div>
+        <div class="page-title"><h2 class="text-lg font-semibold text-gray-800">Student Account Status</h2></div>
+    </div>
+    <div id="app" class="card" data-card-title="Reports - Student Account Status">
+        <p v-if="filtersLoading" class="text-sm text-gray-500 mb-3">Loading classes...</p>
+        <p v-if="filtersError" class="text-sm text-red-600 mb-3">{{ filtersError }} <button type="button" class="text-blue-600 underline" @@click="loadClasses()">Retry</button></p>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+            <label class="label block text-sm">Report Type:<select class="select" v-model="reportType"><option value="account">Full Account Status</option><option value="debtors">Student Debtors</option></select></label>
+            <w-select v-model="classId" :options="classOptions" display-key="name" value-key="id" placeholder="Select Class" label="Class:" required></w-select>
+            <label class="label block text-sm">As At Date:<input type="date" class="input-control" v-model="asAtDate" required /></label>
+            <div class="flex items-end"><button type="button" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50" @@click="getReportData()" :disabled="isLoading || filtersLoading">
+                <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i><i v-else class="bi bi-file-earmark-bar-graph"></i>
+                {{ isLoading ? 'Generating...' : 'Generate Report' }}
+            </button></div>
+        </div>
+        <hr>
+        <div class="w-full mt-6" style="height:1000px;"><div style="height:820px;" v-if="showReport"><pdf-viewer :src="reportPath" :data="reportData" :color="viewerColor" :title="reportTitle" orientation="landscape"></pdf-viewer></div></div>
+    </div>
+</div>
+<script src="~/js/school-manager/student-account-status-report.js" asp-append-version="true"></script>

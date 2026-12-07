@@ -1,0 +1,33 @@
+@{
+    ViewBag.Title = "Bills and Payments Reports";
+    Layout = "~/Views/Shared/_adminSchoolManagerLayout.cshtml";
+}
+<div class="content">
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2"><span>School Manager - Reports</span><i class="bi bi-chevron-right text-xs"></i><span class="text-blue-600 font-medium">Bills and Payments</span></div>
+        <div class="page-title"><h2 class="text-lg font-semibold text-gray-800">Bills and Payments Reports</h2></div>
+    </div>
+    <div id="app" class="card" data-card-title="Reports - Bills and Payments">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 mb-5">
+            <label class="label block text-sm">Report Type:
+                <select class="select" v-model="reportType"><option v-for="option in reportTypes" :key="option.id" :value="option.id">{{ option.name }}</option></select>
+            </label>
+            <w-select v-model="classId" :options="classOptions" display-key="name" value-key="id" placeholder="Select Class" label="Class:" required></w-select>
+            <w-select v-if="reportType === 'items'" v-model="academicYearId" :options="yearOptions" display-key="name" value-key="id" placeholder="Select Academic Year" label="Academic Year:" required></w-select>
+            <w-select v-if="reportType === 'items'" v-model="termId" :options="termOptions" display-key="name" value-key="id" placeholder="Select Term" label="Term:" required></w-select>
+            <label class="label block text-sm">Start Date:<input type="date" class="input-control" v-model="startDate" required /></label>
+            <label class="label block text-sm">End Date:<input type="date" class="input-control" v-model="endDate" required /></label>
+            <div class="flex items-end">
+                <button type="button" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50" @@click="getReportData()" :disabled="isLoading">
+                    <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin"></i><i v-else class="bi bi-file-earmark-bar-graph"></i>
+                    {{ isLoading ? 'Generating...' : 'Generate Report' }}
+                </button>
+            </div>
+        </div>
+        <hr>
+        <div class="w-full mt-6" style="height:1000px;"><div style="height:820px;" v-if="showReport">
+            <pdf-viewer :src="reportPath" :data="reportData" :color="viewerColor" :title="reportTitle" orientation="landscape"></pdf-viewer>
+        </div></div>
+    </div>
+</div>
+<script src="~/js/school-manager/bills-and-payments-report.js" asp-append-version="true"></script>

@@ -1,91 +1,454 @@
 (() => {
     'use strict';
-    
-    const ENDPOINTS = {
-        invoices: '/Ap/GetInvoices',
-        suppliers: '/SharedResource/GetSuppliers',
-        currencies: '/SharedResource/GetCurrencies',
-        dispatchInvoice: '/Ap/SendEmail'
+
+    const pad = (value) => String(value).padStart(2, '0');
+
+    const MONTHS = {
+        jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+        jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12',
     };
 
-    const sameId = (a, b) =>
-        a !== null && a !== undefined && b !== null && b !== undefined &&
-        String(a).toLowerCase() === String(b).toLowerCase();
+    // Convert dates to YYYY-MM-DD without Moment.
+    const isoDate = (date) => {
+        if (date === null || date === undefined || date === '') return '';
 
-    const toCamel = (key) => {
-        if (key.toLowerCase() === 'id') return 'id';
-        return key.charAt(0).toLowerCase() + key.slice(1);
+        if (typeof date === 'string') {
+            const raw = date.trim();
+
+            if (!raw) return '';
+
+            if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+                return raw.slice(0, 10);
+            }
+
+            // Handle .NET JSON dates.
+            const ms = /\/Date\((-?\d+)\)\//.exec(raw);
+
+            if (ms) {
+                const d = new Date(Number(ms[1]));
+
+                return Number.isNaN(d.getTime())
+                    ? ''
+                    : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            }
+
+            // Handle dd-MMM-yyyy (e.g. "12-Nov-2026").
+            const dMonY = /^(\d{1,2})[/-]([A-Za-z]{3})[/-](\d{4})$/.exec(raw);
+
+            if (dMonY) {
+                const month = MONTHS[dMonY[2].toLowerCase()];
+                if (month) return `${dMonY[3]}-${month}-${pad(dMonY[1])}`;
+            }
+
+            // Handle DD/MM/YYYY or DD-MM-YYYY.
+            const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/.exec(raw);
+
+            if (dmy) {
+                return `${dmy[3]}-${pad(dmy[2])}-${pad(dmy[1])}`;
+            }
+
+            // Handle YYYY/MM/DD.
+            const ymd = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/.exec(raw);
+
+            if (ymd) {
+                return `${ymd[1]}-${pad(ymd[2])}-${pad(ymd[3])}`;
+            }
+        }
+
+        const d = date instanceof Date ? date : new Date(date);
+
+        if (Number.isNaN(d.getTime())) return '';
+
+        const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+
+        return local.toISOString().slice(0, 10);
     };
 
-    const normalizeKeys = (value) => {
-        if (Array.isArray(value)) return value.map(normalizeKeys);
-        if (!value || typeof value !== 'object') return value;
+    const today = isoDate(new Date());
 
-        return Object.fromEntries(
-            Object.entries(value).map(([key, item]) => [toCamel(key), normalizeKeys(item)])
-        );
+    const formatAmount = (value) => {
+        if (value === null || value === undefined || value === '') return '';
+
+        const num = Number(value);
+        if (!Number.isFinite(num)) return value;
+
+        const rounded = Math.round(num * 100) / 100;
+        const text = Math.abs(rounded).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+
+        return rounded < 0 ? `(${text})` : text;
     };
 
-    const unwrapList = (raw, preferredKey) => {
-        if (Array.isArray(raw)) return raw;
-        if (!raw || typeof raw !== 'object') return [];
+    const formatQuantity = (value) => {
+        if (value === null || value === undefined || value === '') return '';
 
-        if (raw.result !== undefined) return unwrapList(raw.result, preferredKey);
-        if (raw.data !== undefined) return unwrapList(raw.data, preferredKey);
-        if (preferredKey && Array.isArray(raw[preferredKey])) return raw[preferredKey];
-        if (Array.isArray(raw.items)) return raw.items;
-        if (Array.isArray(raw.accounts)) return raw.accounts;
+        const num = Number(value);
+        if (!Number.isFinite(num)) return value;
 
-        const firstArray = Object.values(raw).find(Array.isArray);
-        return firstArray || [];
+        return num.toLocaleString('en-US', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2,
+        });
+    };
+
+    const formatDetailRow = (item, idx) => ({
+        index: item.index > 0 ? item.index : idx + 1,
+        rowNumber: idx + 1,
+        description: item.description ?? '',
+        referenceNumber: item.referenceNumber ?? '',
+        quantity: formatQuantity(item.quantity),
+        unitPrice: formatAmount(item.unitPrice),
+        amount: formatAmount(item.amount),
+        discount: formatAmount(item.discount),
+        subTotal: formatAmount(item.subTotal),
+        rowClass: 'data-row',
+    });
+
+    const TRANSPARENT_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+    const toLogoDataUri = (logo) => {
+        if (!logo || typeof logo !== 'string') return TRANSPARENT_PIXEL;
+
+        const trimmed = logo.trim();
+
+        if (!trimmed) return TRANSPARENT_PIXEL;
+
+        if (trimmed.startsWith('data:')) return trimmed;
+
+        return `data:image/jpeg;base64,${trimmed}`;
     };
 
     const app = Vue.createApp({
         data() {
             return {
-                theme: '#ff2056',
-                suppliers: [],
-                currencies: [],
+                emptyGuid: '00000000-0000-0000-0000-000000000000',
+                isLoading: false,
+                activeTab: 'viewer', // 'viewer' | 'email'
+                payload: {},
+
+                reportApiBaseUrl: '',
+
                 invoiceList: [],
-                isLoading: false
+                invoiceId: '',
+                invoiceNumber: '',
+
+                reportHeader: [],
+                reportPath: '',
+                reportData: [],
+                viewerColor: '#0645e7',
+                showReport: false,
+
+                reportPathConfig: {
+                    invoiceReportPath: '/ReportTemplates/Ap/ap-invoice-by-id.html',
+                },
+
+                // Email Dispatcher state
+                isEmailLoading: true,
+                hasCompanyProfileSmtp: false,
+                groupBySupplier: true, // true = 1 email per Supplier with all their invoices attached
+                rawEmailInvoices: [],
+                smtp: {
+                    primaryEmailAddress: '',
+                    emailPassword: '',
+                    mailHostName: '',
+                    portNumber: 587,
+                    isSSLEnabled: true,
+                    senderName: '',
+                },
             };
         },
 
         computed: {
-            detailColumns() {
-                return [
-                    { key: 'id', label: 'ID', type: 'text', hidden: true, editable: false },
-                    { key: 'invoiceId', label: 'Invoice ID', type: 'text', hidden: true, editable: false },
-                    { key: 'referenceNumber', label: 'Ref No.', type: 'text', searchable: true, width: 150 },
-                    { key: 'description', label: 'Description', type: 'text', required: true, searchable: true, width: 220 },
-                    { key: 'quantity', label: 'Quantity', type: 'number', required: true, defaultValue: 1, min: 0, decimals: 2, width: 110 },
-                    { key: 'unitPrice', label: 'Unit Price', type: 'number', required: true, defaultValue: 0, min: 0, decimals: 2, width: 130 },
-                    { key: 'discountAsPercentage', label: 'Disc. as %?', type: 'boolean', defaultValue: false, width: 120 },
-                    { key: 'discount', label: 'Discount', type: 'number', defaultValue: 0, min: 0, decimals: 2, width: 120 },
-                    { key: 'amount', label: 'Disc. Amt.', type: 'number', decimals: 2, editable: false, width: 125 },
-                    { key: 'subTotal', label: 'Sub Total', type: 'number', decimals: 2, editable: false, width: 130 }
-                ];
+            reportTitle() {
+                return 'INVOICE';
             },
 
-            invoiceColumns() {
-                return [
-                    { key: 'id', label: 'ID', type: 'text', hidden: true, editable: false },
-                    { key: 'supplierName', label: 'Supplier', type: 'avatar', width: 280, searchable: true },
-                    { key: 'supplierId', label: 'Email', type: 'select', options: this.suppliers, value: 'id', display: 'email', width: 280, searchable: true },
-                    { key: 'invoiceNumber', label: 'Invoice #', type: 'text', width: 150, searchable: true },
-                    { key: 'batchNumber', label: 'Batch #', type: 'text', width: 125, searchable: true },
-                    { key: 'invoiceDate', label: 'Invoice Date', type: 'date', width: 130, searchable: true },
-                    { key: 'currencyId', label: 'Currency', type: 'select', options: this.currencies, value: 'id', display: 'currencyName', width: 180, searchable: true },
-                    { key: 'totalInvoiceAmount', label: 'Invoice Total', type: 'number', width: 145, decimals: 2, agg: 'sum' }
-                ];
-            },
+            // Feeds <pdf-email-sender :recipients="supplierRecipients">
+            supplierRecipients() {
+                if (!this.rawEmailInvoices.length) return [];
 
-            invoiceDetailChild() {
-                return { key: 'invoiceDetails', title: 'Invoice Details', columns: this.detailColumns };
-            }
+                if (!this.groupBySupplier) {
+                    return this.rawEmailInvoices.map((inv) => ({
+                        guid: inv.id,
+                        label: inv.supplierName
+                            ? `${inv.invoiceNumber} — ${inv.supplierName}`
+                            : inv.invoiceNumber,
+                        emails: inv.supplierEmail || '',
+                        fileName: `Invoice_${inv.invoiceNumber}`,
+                    }));
+                }
+
+                // Group multiple invoices under their SupplierId (matches EmailApInvoiceDto)
+                const bySupplier = new Map();
+                this.rawEmailInvoices.forEach((inv) => {
+                    const key = String(inv.supplierId || inv.id).toLowerCase();
+                    if (!bySupplier.has(key)) {
+                        bySupplier.set(key, {
+                            guid: inv.supplierId || inv.id,
+                            label: inv.supplierName || 'Supplier',
+                            emails: inv.supplierEmail || '',
+                            documents: [],
+                        });
+                    }
+                    bySupplier.get(key).documents.push({
+                        id: inv.id,
+                        label: inv.invoiceNumber,
+                        fileName: `Invoice_${inv.invoiceNumber}`,
+                    });
+                });
+
+                return Array.from(bySupplier.values()).map((s) => ({
+                    ...s,
+                    subject: s.documents.length > 1
+                        ? `Invoices Dispatch (${s.documents.map((d) => d.label).join(', ')}) - {{companyName}}`
+                        : `AP Invoice {{invoiceNumber}} - {{companyName}}`,
+                }));
+            },
         },
 
         methods: {
+            unwrapList(raw) {
+                if (!raw) return [];
+
+                if (Array.isArray(raw)) return raw;
+
+                if (Array.isArray(raw.result)) return raw.result;
+
+                if (Array.isArray(raw.result?.items)) return raw.result.items;
+
+                if (Array.isArray(raw.items)) return raw.items;
+
+                if (Array.isArray(raw.data)) return raw.data;
+
+                return [];
+            },
+
+            async getReportHeader() {
+                const url = `/Ap/GetReportHeader?title=${encodeURIComponent(this.reportTitle)}`;
+                const response = await axios.get(url);
+
+                this.reportHeader = response.data?.result || [];
+                return this.reportHeader;
+            },
+
+            async buildReportArray(raw) {
+                const data = Array.isArray(raw) ? (raw[0] || null) : raw;
+
+                if (!data || (!data.invoiceNumber && !Array.isArray(data.invoiceDetails))) {
+                    return null;
+                }
+
+                const {
+                    smtpCredentials,
+                    reportHeader,
+                    supplierInfo,
+                    vendorInfo,
+                    customerInfo,
+                    invoiceDetails,
+                    ...invoice
+                } = data;
+
+                let headerObj = Array.isArray(reportHeader)
+                    ? (reportHeader[0] || {})
+                    : (reportHeader || {});
+
+                if (!headerObj.companyName && !headerObj.companyLogo) {
+                    const fallbackHeader = await this.getReportHeader();
+                    headerObj = Array.isArray(fallbackHeader)
+                        ? (fallbackHeader[0] || {})
+                        : (fallbackHeader || {});
+                }
+
+                const supplier = supplierInfo || vendorInfo || customerInfo || {};
+                const details = Array.isArray(invoiceDetails) ? invoiceDetails : [];
+                const formattedRows = details.map(formatDetailRow);
+
+                const headerItem = {
+                    ...headerObj,
+                    companyLogo: toLogoDataUri(headerObj.companyLogo),
+                    email: headerObj.email ?? '',
+                    CurrentDate: today,
+                    reportTitle: this.reportTitle,
+
+                    invoiceNumber: invoice.invoiceNumber ?? '',
+                    invoiceDate: isoDate(invoice.invoiceDate),
+                    projectedPayDate: isoDate(
+                        invoice.projectedPayDate ??
+                        invoice.dueDate ??
+                        invoice.paymentDueDate
+                    ),
+                    purchaseOrderNumber: invoice.purchaseOrderNumber || '—',
+                    referenceNumber: invoice.referenceNumber || '—',
+                    currencyName: invoice.currencyName ?? '',
+                    totalInvoiceAmount: formatAmount(invoice.totalInvoiceAmount),
+                    balance: formatAmount(invoice.balance),
+                    amountInWords: invoice.amountInWords ?? '',
+                    batchNumber: invoice.batchNumber ?? '',
+                    supplierInvoiceNumber: invoice.supplierInvoiceNumber ?? '',
+                    withholdingTax: formatAmount(invoice.withholdingTax),
+                    vatAmount: formatAmount(invoice.vatAmount),
+
+                    supplierName:
+                        supplier.supplierName ?? supplier.vendorName ?? supplier.customerName ?? '',
+                    supplierAddress:
+                        supplier.supplierAddress ?? supplier.vendorAddress ?? supplier.customerAddress ?? '',
+                    supplierPhoneNo:
+                        supplier.supplierPhoneNo ?? supplier.vendorPhoneNo ?? supplier.customerPhoneNo ?? '',
+                    accountNumber: supplier.accountNumber || '—',
+                    vatNumber: supplier.vatNumber || '—',
+                    contactPerson: supplier.contactPerson ?? '',
+                    supplierEmail: supplier.email ?? '',
+
+                    customerName:
+                        supplier.supplierName ?? supplier.vendorName ?? supplier.customerName ?? '',
+                    customerAddress:
+                        supplier.supplierAddress ?? supplier.vendorAddress ?? supplier.customerAddress ?? '',
+                    customerPhoneNo:
+                        supplier.supplierPhoneNo ?? supplier.vendorPhoneNo ?? supplier.customerPhoneNo ?? '',
+                    customerEmail: supplier.email ?? '',
+                };
+
+                return [headerItem, ...formattedRows];
+            },
+
+            async getInvoices() {
+                try {
+                    const response = await axios.get('/Ap/GetInvoices');
+
+                    const invoices = this.unwrapList(response.data);
+
+                    this.invoiceList = invoices
+                        .filter((invoice) => invoice.isCanceled === false)
+                        .map((invoice) => ({
+                            id: invoice.id,
+                            invoiceNumber: invoice.invoiceNumber,
+                        }));
+
+                    if (this.invoiceList.length > 0) {
+                        const firstInvoice = this.invoiceList[0];
+
+                        this.invoiceId = firstInvoice.id;
+                        this.invoiceNumber = firstInvoice.invoiceNumber;
+                    } else {
+                        this.invoiceId = '';
+                        this.invoiceNumber = '';
+                    }
+                } catch (error) {
+                    console.error('Get invoices error:', error);
+
+                    this.invoiceList = [];
+                    this.invoiceId = '';
+                    this.invoiceNumber = '';
+
+                    this.toastHandler('error', 'Unable to get invoices.');
+                }
+            },
+
+            async loadInvoicesForEmail() {
+                this.isEmailLoading = true;
+                try {
+                    const response = await axios.get('/Ap/GetInvoicesForEmail');
+                    const payload = response?.data?.result ?? response?.data ?? {};
+
+                    this.hasCompanyProfileSmtp = Boolean(payload.hasCompanyProfileSmtp);
+
+                    if (payload.smtpProfile) {
+                        this.smtp = {
+                            primaryEmailAddress: payload.smtpProfile.primaryEmailAddress ?? '',
+                            emailPassword: '',
+                            mailHostName: payload.smtpProfile.mailHostName ?? '',
+                            portNumber: payload.smtpProfile.portNumber ?? 587,
+                            isSSLEnabled: payload.smtpProfile.isSSLEnabled ?? true,
+                            senderName: payload.smtpProfile.senderName ?? '',
+                        };
+                    }
+
+                    this.rawEmailInvoices = Array.isArray(payload.invoices) ? payload.invoices : [];
+                } catch (error) {
+                    console.error('Get invoices for email error:', error);
+                    this.toastHandler('error', 'Unable to load supplier invoice email list.');
+                } finally {
+                    this.isEmailLoading = false;
+                }
+            },
+
+            async getReportData() {
+                if (this.isLoading) return;
+
+                if (!this.invoiceId || this.invoiceId === this.emptyGuid) {
+                    this.toastHandler('warning', 'Please select an invoice.');
+                    return;
+                }
+
+                this.isLoading = true;
+
+                const selectedReportPath = this.reportPathConfig.invoiceReportPath;
+                const url = `/Ap/GetApInvoiceDetails?id=${encodeURIComponent(this.invoiceId)}`;
+
+                try {
+                    const response = await axios.get(url);
+                    const raw = response?.data?.result ?? response?.data;
+                    const reportData = await this.buildReportArray(raw);
+
+                    if (!reportData) {
+                        this.reportData = [];
+                        this.showReport = false;
+                        this.toastHandler('warning', 'No invoice details were returned.');
+                        return;
+                    }
+
+                    this.reportPath = selectedReportPath;
+                    this.reportData = reportData;
+                    this.showReport = reportData.length > 0;
+
+                    if (!this.showReport) {
+                        this.toastHandler('warning', 'No invoice data found.');
+                    }
+                } catch (error) {
+                    console.error('Invoice report error:', error);
+
+                    this.reportData = [];
+                    this.showReport = false;
+
+                    this.toastHandler(
+                        'error',
+                        error.response?.data?.message || 'Unable to get invoice report.'
+                    );
+                } finally {
+                    this.isLoading = false;
+                }
+            },
+
+            // Called by <pdf-email-sender> for each invoice ID (both grouped & single modes)
+            async loadInvoiceDataForGuid(invoiceGuid) {
+                const url = `/Ap/GetApInvoiceDetails?id=${encodeURIComponent(invoiceGuid)}`;
+                const response = await axios.get(url);
+                const raw = response?.data?.result ?? response?.data;
+                const reportData = await this.buildReportArray(raw);
+
+                if (!reportData) {
+                    throw new Error(`No invoice details found for invoice GUID ${invoiceGuid}.`);
+                }
+                return reportData;
+            },
+
+            onEmailSent(ev) {
+                this.toastHandler('success', `Sent ${ev.fileName} to ${ev.emails.join(', ')}`);
+            },
+
+            onEmailError(ev) {
+                this.toastHandler('error', `Failed (${ev.guid}): ${ev.error}`);
+            },
+
+            onBatchComplete(summary) {
+                this.toastHandler(
+                    summary.failed ? 'warning' : 'success',
+                    `Email dispatch complete: ${summary.sent} sent, ${summary.failed} failed.`
+                );
+            },
+
             toastHandler(type, message = 'An unexpected error occurred.') {
                 if (typeof Swal === 'undefined') {
                     console.log(message);
@@ -99,127 +462,25 @@
                     title: message,
                     showConfirmButton: false,
                     timer: 4000,
-                    timerProgressBar: true
+                    timerProgressBar: true,
                 });
             },
-
-            async fetchList(url, label, preferredKey = null) {
-                try {
-                    const response = await axios.get(url);
-                    return unwrapList(response.data, preferredKey).map(normalizeKeys);
-                } catch (error) {
-                    console.error(`Failed to load ${label}:`, error);
-                    this.toastHandler('error', `Failed to load ${label}.`);
-                    return [];
-                }
-            },
-
-            async getApInvoices() {
-                const invoices = await this.fetchList(ENDPOINTS.invoices, 'AP invoices');
-                this.invoiceList = invoices.filter(invoice => !invoice.isCanceled);
-            },
-
-            async loadLookups() {
-                const [suppliers, currencies] = await Promise.all([
-                    this.fetchList(ENDPOINTS.suppliers, 'suppliers'),
-                    this.fetchList(ENDPOINTS.currencies, 'currencies')
-                ]);
-
-                this.suppliers = suppliers.map(supplier => ({
-                    ...supplier,
-                    name: String(supplier.name ?? '').trim(),
-                    email: String(supplier.email ?? '').trim()
-                }));
-
-                this.currencies = currencies.map(currency => ({
-                    ...currency,
-                    currencyName: currency.currencyName,
-                    currencyCode: currency.currencyCode
-                }));
-            },
-
-         
-            async sendEmails() {
-                return this.dispatchInvoice();
-            },
-
-            async dispatchInvoice() {
-                const grid = this.$refs.invoices;
-                const selected = grid && typeof grid.selectedRows === 'function'
-                    ? grid.selectedRows()
-                    : [];
-
-                if (!selected.length) {
-                    this.toastHandler('warning', 'Select one or more invoices to email.');
-                    return;
-                }
-
-                const invalidRows = selected.filter(invoice =>
-                    !invoice || invoice.id === null || invoice.id === undefined || invoice.id === ''
-                );
-                if (invalidRows.length) {
-                    this.toastHandler('error', 'One or more selected invoices are missing an ID.');
-                    return;
-                }
-
-                const supplierId = selected[0].supplierId;
-                if (supplierId === null || supplierId === undefined || supplierId === '') {
-                    this.toastHandler('error', 'The selected invoice is missing its supplier ID.');
-                    return;
-                }
-
-                const hasDifferentSupplier = selected.some(invoice =>
-                    !sameId(invoice.supplierId, supplierId)
-                );
-                if (hasDifferentSupplier) {
-                    this.toastHandler('warning', 'Select invoices for one supplier at a time.');
-                    return;
-                }
-
-                const payload = {
-                    sendMultipleInvoices: selected.length > 1,
-                    supplierId,
-                    invoiceIds: selected.map(invoice => invoice.id)
-                };
-
-                this.isLoading = true;
-                try {
-                    const response = await axios.post(ENDPOINTS.dispatchInvoice, payload);
-                    const result = response.data || {};
-                    const succeeded = result.code === 200 || result.success === true;
-
-                    if (!succeeded) {
-                        this.toastHandler('warning', result.message || 'Unable to dispatch the invoice email.');
-                        return;
-                    }
-
-                    this.toastHandler('success', result.message || 'Invoice email dispatched successfully.');
-                    if (typeof grid.clearSelection === 'function') {
-                        grid.clearSelection();
-                    }
-                } catch (error) {
-                    console.error('Invoice dispatch failed:', error);
-                    this.toastHandler(
-                        'error',
-                        error.response?.data?.message || 'Unable to dispatch invoice email.'
-                    );
-                } finally {
-                    this.isLoading = false;
-                }
-            }
         },
 
         async mounted() {
-            this.isLoading = true;
-            try {
-                await Promise.all([this.loadLookups(), this.getApInvoices()]);
-            } finally {
-                this.isLoading = false;
+            await Promise.all([
+                this.getInvoices(),
+                this.loadInvoicesForEmail(),
+            ]);
+
+            if (this.invoiceId) {
+                await this.getReportData();
             }
-        }
+        },
     });
 
-    app.use(DataGridPlugin);
     app.use(WSelectPlugin);
+    app.component('PdfViewer', PdfViewer);
+    app.component('PdfEmailSender', PdfEmailSender);
     app.mount('#app');
 })();

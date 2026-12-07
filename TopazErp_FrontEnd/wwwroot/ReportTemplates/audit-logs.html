@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Audit Logs</title><style>
+    * { box-sizing:border-box; }
+    .report-sheet { font-family:Arial,Helvetica,sans-serif; color:#1e293b; padding:30px 36px 24px; }
+    .audit-header { border-bottom:3px solid #1d4ed8; padding-bottom:12px; margin-bottom:16px; }
+    .audit-eyebrow { font-size:9px; text-transform:uppercase; letter-spacing:1.4px; color:#2563eb; font-weight:700; margin-bottom:4px; }
+    .audit-title { font-size:23px; color:#0f172a; font-weight:700; margin:0; }
+    .audit-subtitle { font-size:10px; color:#64748b; margin-top:4px; }
+    .info-grid { display:grid; grid-template-columns:repeat(4,1fr); border:1px solid #dbe4f0; border-radius:4px; margin-bottom:16px; }
+    .info-cell { padding:8px 10px; border-right:1px solid #e2e8f0; }
+    .info-cell:last-child { border-right:0; }
+    .label { font-size:8px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.5px; }
+    .value { margin-top:4px; color:#0f172a; font-size:10px; font-weight:600; overflow-wrap:anywhere; }
+    .report-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:9px; color:#000; }
+    .report-table thead { display:table-header-group; }
+    .report-table th { text-align:left; background:#eff4fb; color:#263b58; border:1px solid #cbd5e1; padding:7px 6px; font-weight:700; }
+    .report-table td { border:1px solid #dbe3ed; padding:7px 6px; vertical-align:top; overflow-wrap:anywhere; }
+    .report-table tr { break-inside:avoid; page-break-inside:avoid; }
+    .report-footer { display:flex; justify-content:space-between; gap:12px; border-top:1px solid #cbd5e1; margin-top:16px; padding-top:8px; color:#64748b; font-size:9px; }
+</style></head><body><div class="report-sheet">
+    <header class="audit-header">
+        <div class="audit-eyebrow">Activity history</div>
+        <h1 class="audit-title">{{reportTitle}}</h1>
+        <div class="audit-subtitle">Track User Activities and System Events</div>
+    </header>
+    <div class="info-grid"><div class="info-cell"><div class="label">Start Date</div><div class="value">{{startDate}}</div></div><div class="info-cell"><div class="label">End Date</div><div class="value">{{endDate}}</div></div><div class="info-cell"><div class="label">Status</div><div class="value">{{statusFilter}}</div></div><div class="info-cell"><div class="label">Records</div><div class="value">{{rowCount}}</div></div></div>
+    <table class="report-table"><colgroup><col style="width:4%"><col style="width:18%"><col style="width:17%"><col style="width:13%"><col style="width:16%"><col style="width:20%"><col style="width:12%"></colgroup><thead><tr><th>#</th><th>Time (local)</th><th>User</th><th>Module</th><th>Action</th><th>Method</th><th>Status</th></tr></thead><tbody><tr data-repeat="rows"><td>{{@rowNumber}}</td><td>{{@executionTime}}</td><td>{{@user}}</td><td>{{@module}}</td><td>{{@action}}</td><td>{{@methodName}}</td><td>{{@status}}</td></tr></tbody></table>
+    <footer class="report-footer"><span>Generated: {{generatedAt}}</span><span>Page {{PageNumber}} of {{PageBreakCount}}</span></footer>
+</div></body></html>

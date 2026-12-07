@@ -11,11 +11,13 @@ namespace TopazErp_FrontEnd.Controllers
     {
         private readonly IWebHostEnvironment _env;
         private readonly ITopazErpApi _topazErpApi;
+        private readonly IApTopazErpApi _topazApErpApi;
 
-        public ApController(IWebHostEnvironment env, ITopazErpApi topazErpApi)
+        public ApController(IWebHostEnvironment env, ITopazErpApi topazErpApi, IApTopazErpApi topazApErpApi)
         {
             _env = env;
             _topazErpApi = topazErpApi;
+            _topazApErpApi = topazApErpApi;
         }
 
         //shared
@@ -262,14 +264,14 @@ namespace TopazErp_FrontEnd.Controllers
             }
             public async Task<ActionResult> GetOpeningBalances(string query, int pageNo = 1, int pageSize = 1000)
             {
-                var result = await _topazErpApi.GetApOpeningBalances(pageNo, pageSize, query);
+                var result = await _topazApErpApi.GetApOpeningBalances(pageNo, pageSize, query);
                 return Json(result);
             }
 
         
             public async Task<IActionResult> CreateOpeningBalance([FromBody] object input)
             {
-                var response = await _topazErpApi.CreateApOpeningBalance(input);
+                var response = await _topazApErpApi.CreateApOpeningBalance(input);
 
                 return Content(
                     JsonConvert.SerializeObject(response),
@@ -278,13 +280,13 @@ namespace TopazErp_FrontEnd.Controllers
             
             public async Task<IActionResult> UpdateOpeningBalance([FromBody] object input)
             {
-                var result = await _topazErpApi.UpdateApOpeningBalance(input);
+                var result = await _topazApErpApi.UpdateApOpeningBalance(input);
                 return Json(result);
             }
         
             public async Task<ActionResult> DeleteOpeningBalance([FromQuery] Guid id)
             {
-                await _topazErpApi.DeleteApOpeningBalance(id);
+                await _topazApErpApi.DeleteApOpeningBalance(id);
                 return Json(200);
             }
             
@@ -295,18 +297,18 @@ namespace TopazErp_FrontEnd.Controllers
                     return Json(new { success = false, message = "No opening balances were received." });
                 }
 
-                var result = await _topazErpApi.PostApOpeningBalances(balanceIds);
+                var result = await _topazApErpApi.PostApOpeningBalances(balanceIds);
                 return Json(result);
             }
             //Invoices
             public async Task<ActionResult> GetInvoices(string query, int pageNo = 1, int pageSize = 1000)
             {
-                var result = await _topazErpApi.GetApInvoices(pageNo, pageSize, query);
+                var result = await _topazApErpApi.GetApInvoices(pageNo, pageSize, query);
                 return Json(result);
             }
             public async Task<IActionResult> CreateInvoice([FromBody] object input)
             {
-                var response = await _topazErpApi.CreateApInvoice(input);
+                var response = await _topazApErpApi.CreateApInvoice(input);
 
                 return Content(
                     JsonConvert.SerializeObject(response),
@@ -314,7 +316,7 @@ namespace TopazErp_FrontEnd.Controllers
             } 
             public async Task<IActionResult> UpdateInvoice([FromBody] object input)
             {
-                var result = await _topazErpApi.UpdateApInvoice(input);
+                var result = await _topazApErpApi.UpdateApInvoice(input);
                 return Json(result);
             }
             public async Task<IActionResult> PostInvoices([FromBody] List<Guid> invoiceIds)
@@ -324,7 +326,7 @@ namespace TopazErp_FrontEnd.Controllers
                     return Json(new { success = false, message = "No invoices were received." });
                 }
 
-                var result = await _topazErpApi.PostApInvoices(invoiceIds);
+                var result = await _topazApErpApi.PostApInvoices(invoiceIds);
                 return Json(result);
             }
 
@@ -335,7 +337,7 @@ namespace TopazErp_FrontEnd.Controllers
                     return Json(new { success = false, message = "No invoices were received." });
                 }
 
-                var result = await _topazErpApi.CancelApInvoices(invoiceIds);
+                var result = await _topazApErpApi.CancelApInvoices(invoiceIds);
                 return Json(result);
             }
             public async Task<IActionResult> ApproveInvoices([FromBody] List<Guid> invoiceIds)
@@ -345,19 +347,19 @@ namespace TopazErp_FrontEnd.Controllers
                     return Json(new { success = false, message = "No invoices were received." });
                 }
 
-                var result = await _topazErpApi.ApproveApInvoices(invoiceIds);
+                var result = await _topazApErpApi.ApproveApInvoices(invoiceIds);
                 return Json(result);
             }
             //Payments
             public async Task<ActionResult> GetPayments([FromQuery] string query, [FromQuery] int pageNo = 1, [FromQuery] int pageSize = 1000)
             {
-                var result = await _topazErpApi.GetApPayments(pageNo, pageSize, query);
+                var result = await _topazApErpApi.GetApPayments(pageNo, pageSize, query);
                 return Json(result);
             }
        
             public async Task<IActionResult> CreatePayment([FromBody] object input)
             {
-                var result = await _topazErpApi.CreateApPayment(input);
+                var result = await _topazApErpApi.CreateApPayment(input);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -367,7 +369,7 @@ namespace TopazErp_FrontEnd.Controllers
             
             public async Task<IActionResult> UpdatePayment([FromBody] object input)
             {
-                var result = await _topazErpApi.UpdateApPayment(input);
+                var result = await _topazApErpApi.UpdateApPayment(input);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -377,7 +379,7 @@ namespace TopazErp_FrontEnd.Controllers
           
             public async Task<IActionResult> DeletePayment([FromQuery] Guid id)
             {
-                var result = await _topazErpApi.DeleteApPayment(id);
+                var result = await _topazApErpApi.DeleteApPayment(id);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -395,7 +397,7 @@ namespace TopazErp_FrontEnd.Controllers
                     });
                 }
 
-                var result = await _topazErpApi.PostApPayments(paymentIds);
+                var result = await _topazApErpApi.PostApPayments(paymentIds);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -414,7 +416,7 @@ namespace TopazErp_FrontEnd.Controllers
                     });
                 }
 
-                var result = await _topazErpApi.CancelApPayments(paymentIds);
+                var result = await _topazApErpApi.CancelApPayments(paymentIds);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -423,13 +425,13 @@ namespace TopazErp_FrontEnd.Controllers
             //debitmemo
             public async Task<ActionResult> GetDebitMemos([FromQuery] string query, [FromQuery] int pageNo = 1, [FromQuery] int pageSize = 1000)
             {
-                var result = await _topazErpApi.GetDebitMemos(pageNo, pageSize, query);
+                var result = await _topazApErpApi.GetDebitMemos(pageNo, pageSize, query);
                 return Json(result);
             }
             
             public async Task<IActionResult> CreateDebitMemo([FromBody] object input)
             {
-                var result = await _topazErpApi.CreateDebitMemo(input);
+                var result = await _topazApErpApi.CreateDebitMemo(input);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -438,7 +440,7 @@ namespace TopazErp_FrontEnd.Controllers
             
             public async Task<IActionResult> UpdateDebitMemo([FromBody] object input)
             {
-                var result = await _topazErpApi.UpdateDebitMemo(input);
+                var result = await _topazApErpApi.UpdateDebitMemo(input);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -448,7 +450,7 @@ namespace TopazErp_FrontEnd.Controllers
             [HttpDelete]
             public async Task<IActionResult> DeleteDebitMemo([FromQuery] Guid id)
             {
-                var result = await _topazErpApi.DeleteDebitMemo(id);
+                var result = await _topazApErpApi.DeleteDebitMemo(id);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -457,7 +459,7 @@ namespace TopazErp_FrontEnd.Controllers
         
             public async Task<IActionResult> ApplyDebitMemo([FromBody] object input)
             {
-                var result = await _topazErpApi.ApplyDebitMemo(input);
+                var result = await _topazApErpApi.ApplyDebitMemo(input);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -466,13 +468,13 @@ namespace TopazErp_FrontEnd.Controllers
             //vouchers
             public async Task<ActionResult> GetVouchers([FromQuery] int pageNo = 1, [FromQuery] int pageSize = 1000, [FromQuery] string query = "")
             {
-                var result = await _topazErpApi.GetApVouchers(pageNo, pageSize, query);
+                var result = await _topazApErpApi.GetApVouchers(pageNo, pageSize, query);
                 return Json(result);
             }
             
             public async Task<IActionResult> CreateVoucher([FromBody] object input)
             {
-                var result = await _topazErpApi.CreateApVoucher(input);
+                var result = await _topazApErpApi.CreateApVoucher(input);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -481,7 +483,7 @@ namespace TopazErp_FrontEnd.Controllers
             
             public async Task<IActionResult> UpdateVoucher([FromBody] object input)
             {
-                var result = await _topazErpApi.UpdateApVoucher(input);
+                var result = await _topazApErpApi.UpdateApVoucher(input);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -490,7 +492,7 @@ namespace TopazErp_FrontEnd.Controllers
             
             public async Task<IActionResult> DeleteVoucher([FromQuery] Guid id)
             {
-                var result = await _topazErpApi.DeleteApVoucher(id);
+                var result = await _topazApErpApi.DeleteApVoucher(id);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -507,7 +509,7 @@ namespace TopazErp_FrontEnd.Controllers
                     });
                 }
 
-                var result = await _topazErpApi.PostApVouchers(voucherIds);
+                var result = await _topazApErpApi.PostApVouchers(voucherIds);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -516,12 +518,12 @@ namespace TopazErp_FrontEnd.Controllers
             
             public async Task<ActionResult> GetAgingByDate([FromQuery] DateTime startDate, [FromQuery] int agingInterval)
             {
-                var result = await _topazErpApi.GetApAgingByDate(startDate, agingInterval);
+                var result = await _topazApErpApi.GetApAgingByDate(startDate, agingInterval);
                 return Json(result);
             }
             public async Task<IActionResult> SendEmail([FromBody] object input)
             {
-                var result = await _topazErpApi.SendApEmail(input);
+                var result = await _topazApErpApi.SendApEmail(input);
 
                 return Content(
                     JsonConvert.SerializeObject(result),
@@ -532,13 +534,13 @@ namespace TopazErp_FrontEnd.Controllers
             
                 public async Task<ActionResult> GetReportHeader([FromQuery] string title)
                 {
-                    var result = await _topazErpApi.GetReportHeader(title);
+                    var result = await _topazApErpApi.GetReportHeader(title);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetSuppliers()
                 {
-                    var result = await _topazErpApi.GetSuppliers();
+                    var result = await _topazApErpApi.GetSuppliers();
                     return Json(result);
                 }
                 public async Task<ActionResult> GetSuppliersByGroup(Guid groupId)
@@ -549,204 +551,319 @@ namespace TopazErp_FrontEnd.Controllers
 
                 public async Task<ActionResult> GetApStatement([FromQuery] Guid supplierId)
                 {
-                    var result = await _topazErpApi.GetApStatement(supplierId);
+                    var result = await _topazApErpApi.GetApStatement(supplierId);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApStatementType2([FromQuery] Guid supplierId, [FromQuery] DateTime startDate, [FromQuery] DateTime endDate)
                 {
-                    var result = await _topazErpApi.GetApStatementType2(supplierId, startDate, endDate);
+                    var result = await _topazApErpApi.GetApStatementType2(supplierId, startDate, endDate);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApStatementType3([FromQuery] Guid supplierId, [FromQuery] DateTime startDate, [FromQuery] DateTime endDate)
                 {
-                    var result = await _topazErpApi.GetApStatementType3(supplierId, startDate, endDate);
+                    var result = await _topazApErpApi.GetApStatementType3(supplierId, startDate, endDate);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApStatementByOu([FromQuery] Guid supplierId, [FromQuery] Guid ouid, [FromQuery] DateTime startDate, [FromQuery] DateTime endDate)
                 {
-                    var result = await _topazErpApi.GetApStatementByOu(supplierId, ouid, startDate, endDate);
+                    var result = await _topazApErpApi.GetApStatementByOu(supplierId, ouid, startDate, endDate);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApStatementByOuType2([FromQuery] Guid supplierId, [FromQuery] Guid ouid, [FromQuery] DateTime startDate, [FromQuery] DateTime endDate)
                 {
-                    var result = await _topazErpApi.GetApStatementByOuType2(supplierId, ouid, startDate, endDate);
+                    var result = await _topazApErpApi.GetApStatementByOuType2(supplierId, ouid, startDate, endDate);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApInvoiceReport([FromQuery] Guid supplierId)
                 {
-                    var result = await _topazErpApi.GetApInvoiceReport(supplierId);
+                    var result = await _topazApErpApi.GetApInvoiceReport(supplierId);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetAllApInvoices()
                 {
-                    var result = await _topazErpApi.GetAllApInvoices();
+                    var result = await _topazApErpApi.GetAllApInvoices();
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApCanceledInvoices()
                 {
-                    var result = await _topazErpApi.GetApCanceledInvoices();
+                    var result = await _topazApErpApi.GetApCanceledInvoices();
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApInvoiceByBatch([FromQuery] string batchNumber)
                 {
-                    var result = await _topazErpApi.GetApInvoiceByBatch(batchNumber);
+                    var result = await _topazApErpApi.GetApInvoiceByBatch(batchNumber);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApInvoiceByInvoiceNumber([FromQuery] string invoiceNumber)
                 {
-                    var result = await _topazErpApi.GetApInvoiceByInvoiceNumber(invoiceNumber);
+                    var result = await _topazApErpApi.GetApInvoiceByInvoiceNumber(invoiceNumber);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApInvoiceByDate([FromQuery] DateTime startDate, [FromQuery] DateTime endDate)
                 {
-                    var result = await _topazErpApi.GetApInvoiceByDate(startDate, endDate);
+                    var result = await _topazApErpApi.GetApInvoiceByDate(startDate, endDate);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApInvoiceByRange([FromQuery] int startNumber, [FromQuery] int endNumber)
                 {
-                    var result = await _topazErpApi.GetApInvoiceByRange(startNumber, endNumber);
+                    var result = await _topazApErpApi.GetApInvoiceByRange(startNumber, endNumber);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApInvoiceReportById([FromQuery] Guid id)
                 {
-                    var result = await _topazErpApi.GetApInvoiceReportById(id);
+                    var result = await _topazApErpApi.GetApInvoiceReportById(id);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApInvoiceDetails([FromQuery] Guid id)
                 {
-                    var result = await _topazErpApi.GetApInvoiceDetails(id);
+                    var result = await _topazApErpApi.GetApInvoiceDetails(id);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApBalancesReport([FromQuery] string status)
                 {
-                    var result = await _topazErpApi.GetApBalancesReport(status);
+                    var result = await _topazApErpApi.GetApBalancesReport(status);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApBalancesBySupplier([FromQuery] Guid supplierId, [FromQuery] string status)
                 {
-                    var result = await _topazErpApi.GetApBalancesBySupplier(supplierId, status);
+                    var result = await _topazApErpApi.GetApBalancesBySupplier(supplierId, status);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetAllConvertedApBalances([FromQuery] string status)
                 {
-                    var result = await _topazErpApi.GetAllConvertedApBalances(status);
+                    var result = await _topazApErpApi.GetAllConvertedApBalances(status);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApPaymentsReport()
                 {
-                    var result = await _topazErpApi.GetApPaymentsReport();
+                    var result = await _topazApErpApi.GetApPaymentsReport();
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApPaymentsBySupplier([FromQuery] Guid supplierId)
                 {
-                    var result = await _topazErpApi.GetApPaymentsBySupplier(supplierId);
+                    var result = await _topazApErpApi.GetApPaymentsBySupplier(supplierId);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApPaymentsByDate([FromQuery] DateTime startDate, [FromQuery] DateTime endDate)
                 {
-                    var result = await _topazErpApi.GetApPaymentsByDate(startDate, endDate);
+                    var result = await _topazApErpApi.GetApPaymentsByDate(startDate, endDate);
                     return Json(result);
                 }
 
                 // Supports either ?id={guid} or repeated ?ids={guid}&ids={guid} parameters.
                 public async Task<ActionResult> GetApPaymentReceipts([FromQuery] Guid? id, [FromQuery] List<Guid> ids)
                 {
-                    var result = id.HasValue ? await _topazErpApi.GetApPaymentReceipts(id.Value) : await _topazErpApi.GetApPaymentReceipts(ids ?? new List<Guid>());
+                    var result = id.HasValue ? await _topazApErpApi.GetApPaymentReceipts(id.Value) : await _topazApErpApi.GetApPaymentReceipts(ids ?? new List<Guid>());
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApVouchersReport()
                 {
-                    var result = await _topazErpApi.GetApVouchersReport();
+                    var result = await _topazApErpApi.GetApVouchersReport();
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApVouchersBySupplier([FromQuery] Guid supplierId)
                 {
-                    var result = await _topazErpApi.GetApVouchersBySupplier(supplierId);
+                    var result = await _topazApErpApi.GetApVouchersBySupplier(supplierId);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApVouchersByDate([FromQuery] DateTime startDate, [FromQuery] DateTime endDate)
                 {
-                    var result = await _topazErpApi.GetApVouchersByDate(startDate, endDate);
+                    var result = await _topazApErpApi.GetApVouchersByDate(startDate, endDate);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApVoucherByInvoice([FromQuery] string invoiceId)
                 {
-                    var result = await _topazErpApi.GetApVoucherByInvoice(invoiceId);
+                    var result = await _topazApErpApi.GetApVoucherByInvoice(invoiceId);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApVoucherDetails([FromQuery] Guid voucherId)
                 {
-                    var result = await _topazErpApi.GetApVoucherDetails(voucherId);
+                    var result = await _topazApErpApi.GetApVoucherDetails(voucherId);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApPaymentVoucher([FromQuery] Guid id)
                 {
-                    var result = await _topazErpApi.GetApPaymentVoucher(id);
+                    var result = await _topazApErpApi.GetApPaymentVoucher(id);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApPaymentVouchers([FromQuery] List<Guid> ids)
                 {
-                    var result = await _topazErpApi.GetApPaymentVouchers(ids ?? new List<Guid>());
+                    var result = await _topazApErpApi.GetApPaymentVouchers(ids ?? new List<Guid>());
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApDebitMemo()
                 {
-                    var result = await _topazErpApi.GetApDebitMemo();
+                    var result = await _topazApErpApi.GetApDebitMemo();
                     return Json(result);
                 }
 
                 // Matches the ApReports/GetAgeingByDate URL from your API client.
                 public async Task<ActionResult> GetAgeingByDate([FromQuery] DateTime startDate, [FromQuery] int agingInterval)
                 {
-                    var result = await _topazErpApi.GetApAgingByDate(startDate, agingInterval);
+                    var result = await _topazApErpApi.GetApAgingByDate(startDate, agingInterval);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApAgingSummary([FromQuery] DateTime startDate, [FromQuery] int agingInterval)
                 {
-                    var result = await _topazErpApi.GetApAgingSummary(startDate, agingInterval);
+                    var result = await _topazApErpApi.GetApAgingSummary(startDate, agingInterval);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApAgingBySupplier([FromQuery] Guid supplierId, [FromQuery] DateTime startDate, [FromQuery] int agingInterval)
                 {
-                    var result = await _topazErpApi.GetApAgingBySupplier(supplierId, startDate, agingInterval);
+                    var result = await _topazApErpApi.GetApAgingBySupplier(supplierId, startDate, agingInterval);
                     return Json(result);
                 }
 
                 public async Task<ActionResult> GetApGlTransaction([FromQuery] DateTime startDate, [FromQuery] DateTime endDate, [FromQuery] bool isMultiCurrency)
                 {
-                    var result = await _topazErpApi.GetApGlTransaction(startDate, endDate, isMultiCurrency);
+                    var result = await _topazApErpApi.GetApGlTransaction(startDate, endDate, isMultiCurrency);
                     return Json(result);
                 }
+                
+                //emailing
+                 [HttpGet]
+        public async Task<ActionResult> GetInvoicesForEmail()
+        {
+            var result = await _topazApErpApi.GetInvoicesForEmail();
+            return Json(result);
+        }
+
+        [HttpPost]
+        [RequestSizeLimit(50 * 1024 * 1024)]
+        public async Task<ActionResult> SendInvoiceEmail([FromForm] SendApInvoiceFormRequest request)
+        {
+            var rawGuid = !string.IsNullOrWhiteSpace(request.Guid) ? request.Guid : request.Id;
+            if (!Guid.TryParse(rawGuid, out var targetGuid) || targetGuid == Guid.Empty)
+            {
+                return BadRequest(new { success = false, message = $"Invalid GUID: '{rawGuid}'." });
+            }
+
+            var apiRequest = new DispatchGeneratedInvoicesRequestDto
+            {
+                Guid = targetGuid,
+                Emails = request.Emails,
+                Subject = request.Subject,
+                Body = request.Body,
+                IsBodyHtml = request.IsBodyHtml ?? true,
+                FileName = request.FileName,
+
+                // Optional fallback SMTP fields (Backend uses CompanyProfile first if configured)
+                PrimaryEmailAddress = request.PrimaryEmailAddress,
+                EmailPassword = request.EmailPassword,
+                MailHostName = request.MailHostName,
+                PortNumber = request.PortNumber,
+                IsSSLEnabled = request.IsSSLEnabled,
+                SenderName = request.SenderName
+            };
+
+            if (request.Attachments != null && request.Attachments.Count > 0)
+            {
+                var attachments = new List<GeneratedAttachmentDto>(request.Attachments.Count);
+                foreach (var att in request.Attachments)
+                {
+                    if (att.PdfFile == null || att.PdfFile.Length == 0)
+                    {
+                        return BadRequest(new { success = false, message = $"Attachment '{att.FileName}' is empty." });
+                    }
+                    using var ms = new MemoryStream((int)att.PdfFile.Length);
+                    await att.PdfFile.CopyToAsync(ms);
+                    attachments.Add(new GeneratedAttachmentDto
+                    {
+                        InvoiceId = att.InvoiceId,
+                        FileName = !string.IsNullOrWhiteSpace(att.FileName) ? att.FileName : att.PdfFile.FileName,
+                        PdfBase64 = Convert.ToBase64String(ms.ToArray())
+                    });
+                }
+                apiRequest.Attachments = attachments;
+            }
+            else if (request.PdfFile != null && request.PdfFile.Length > 0)
+            {
+                using var ms = new MemoryStream((int)request.PdfFile.Length);
+                await request.PdfFile.CopyToAsync(ms);
+                apiRequest.FileName = !string.IsNullOrWhiteSpace(request.FileName) ? request.FileName : request.PdfFile.FileName;
+                apiRequest.PdfBase64 = Convert.ToBase64String(ms.ToArray());
+            }
+            else
+            {
+                return BadRequest(new { success = false, message = "At least one non-empty PDF attachment is required." });
+            }
+
+            var apiResponse = await _topazApErpApi.DispatchGeneratedInvoices(apiRequest);
+            var payload = apiResponse?.Result;
+
+            if (payload == null || (!payload.Success && payload.Code != 200))
+            {
+                return StatusCode(502, new
+                {
+                    success = false,
+                    message = payload?.Message ?? "Failed to dispatch invoice email(s) via backend API."
+                });
+            }
+
+            return Json(new
+            {
+                success = true,
+                message = payload.Message,
+                guid = payload.Guid,
+                supplierName = payload.SupplierName,
+                sentTo = payload.SentTo,
+                smtpSource = payload.SmtpSource
+            });
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> TestInvoiceEmailSmtp([FromBody] TestInvoiceSmtpRequestDto? request)
+        {
+            var apiResponse = await _topazApErpApi.TestInvoiceEmailSmtp(request ?? new TestInvoiceSmtpRequestDto());
+            var payload = apiResponse?.Result;
+
+            if (payload == null || !payload.Success)
+            {
+                return StatusCode(502, new
+                {
+                    success = false,
+                    message = payload?.Message ?? "SMTP test failed."
+                });
+            }
+
+            return Json(new
+            {
+                success = true,
+                smtpSource = payload.SmtpSource,
+                message = payload.Message
+            });
+        }
     }
+    
   
     
     
