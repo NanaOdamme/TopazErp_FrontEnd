@@ -553,6 +553,8 @@ const app = Vue.createApp({
         ══════════════════════════════════════════════════════ */
 
         onOpenForm(event) {
+            if (event?.level && event.level > 0) return;
+
             const row = event?.row || event;
             if (!row || !row.id) return;
 
@@ -562,11 +564,12 @@ const app = Vue.createApp({
             }
 
             const id = encodeURIComponent(row.id);
-            if (this.activeTab === 'supplier') {
+            const type = (this.activeTab || row.voucherType || '').toLowerCase();
+            if (type === 'supplier') {
                 window.location.href = `/GeneralLedger/SupplierPaymentVoucherEdit?id=${id}`;
-            } else if (this.activeTab === 'employee') {
+            } else if (type === 'employee') {
                 window.location.href = `/GeneralLedger/EmployeePaymentVoucherEdit?id=${id}`;
-            } else if (this.activeTab === 'customer') {
+            } else if (type === 'customer') {
                 window.location.href = `/GeneralLedger/CustomerReceiptVoucherEdit?id=${id}`;
             }
         },

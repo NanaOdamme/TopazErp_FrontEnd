@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
     'use strict';
 
     const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
@@ -44,6 +44,8 @@
         return asList(raw);
     };
 
+
+
     const asText = (value) => (value === null || value === undefined ? '' : String(value));
 
     const asNumber = (value, fallback = 0) => {
@@ -84,7 +86,7 @@
                 isTaxLeviesInclusive: false,
                 approveInvoiceBeforePayment: false,
                 enforceOu: false,
-
+                nationalityList: [],
                 senderId: '',
                 clientId: '',
                 clientSecret: '',
@@ -114,7 +116,7 @@
                 emailPassword: '',
                 portNumber: 0,
                 isSSLEnabled: false,
-                
+
 
                 companyLogoBase64: '',
                 coverPhotoBase64: '',
@@ -244,7 +246,7 @@
                     this.address = p.address ?? '';
                     this.firstMonthOfFiscalYear = asNumber(p.firstMonthOfFiscalYear, 1);
                     this.defaultCurrenyId = p.defaultCurrenyId ?? '';
-                    this.isTaxLeviesInclusive = p.isTaxLeviesInclusive;
+                    this.isTaxLeviesInclusive = p.isTaxLeviesInclusive === true || p.isTaxLeviesInclusive === 'true' || p.isTaxLeviesInclusive === 1 || p.isTaxLeviesInclusive === '1';
                     this.approveInvoiceBeforePayment = p.approveInvoiceBeforePayment;
                     this.enforceOu = p.enforceOu;
 
@@ -421,7 +423,7 @@
                         portNumber: asNumber(this.portNumber, 0),
                         isSSLEnabled: this.isSSLEnabled,
                         defaultCurrenyId: this.defaultCurrenyId || this.emptyGuid,
-                        isTaxLeviesInclusive: this.isTaxLeviesInclusive,
+                        isTaxLeviesInclusive: String(Boolean(this.isTaxLeviesInclusive)),
                         approveInvoiceBeforePayment: this.approveInvoiceBeforePayment,
                         companyLogoBase64: this.companyLogoBase64
                             ? String(this.companyLogoBase64).split(',')[1]
@@ -443,18 +445,18 @@
                     const body = response.data || {};
 
                     if (body.code !== undefined && body.code !== 200 && body.success !== true) {
-                        this.toastHandler('warning', body.message || 'Unable to save the profile.');
+                        this.toastHandler('warning', 'Unable to save the profile.');
                         return;
                     }
 
                     const newId = body.result?.id || body.id;
                     if (!isUpdate && newId) this.companyProfileId = newId;
 
-                    this.toastHandler('success', body.message || 'Saved successfully.');
+                    this.toastHandler('success', 'Saved successfully.');
                     await this.getBusinessProfile();
                 } catch (error) {
                     console.error('saveProfile failed:', error && error.response ? error.response.data : error);
-                    this.toastHandler('error', this.apiErrorMessage(error, 'Save failed.'));
+                    this.toastHandler('error', 'Save failed');
                 } finally {
                     this.isLoading = false;
                 }

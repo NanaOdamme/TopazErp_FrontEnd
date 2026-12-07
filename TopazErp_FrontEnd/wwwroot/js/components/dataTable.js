@@ -603,7 +603,7 @@
             parentLabel: { type: String, default: '' },  // subtitle shown in the create form of a nested grid
             parentRow: { type: Object, default: null }  // row that owns this nested grid; available to child defaults
         },
-        emits: ['create', 'update', 'delete', 'change', 'request', 'ui', 'toast', 'selection-change', 'update:selectedIds'],
+        emits: ['create', 'update', 'delete', 'change', 'request', 'ui', 'toast', 'selection-change', 'update:selectedIds', 'open-form'],
         data() {
             const prefs = this.readPrefs();
             const s = this.initialState || {};
@@ -963,6 +963,7 @@
             openForm(mode, row) {
                 if (mode === 'update' && !row) return;
                 this.form = { open: true, mode, row: row || null, parentLabel: this.parentLabel || 'Fill in the details below.' };
+                this.emit('open-form', { mode, row: row || null });
             },
             closeForm() { this.form = { open: false, mode: 'create', row: null }; },
             submitForm(values) {

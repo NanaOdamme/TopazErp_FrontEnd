@@ -1,0 +1,501 @@
+@{
+    ViewBag.Title = "Payment Voucher (Withholding Tax)";
+    Layout = "~/Views/Shared/_adminLedgerLayout.cshtml";
+    var currentUser = ViewBag.CurrentUser as string ?? "Administrator";
+}
+
+<div class="content">
+    <!-- ── Page Header ──────────────────────────────────────── -->
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
+            <a href="/GeneralLedger/Vouchers" class="hover:text-blue-600 transition">GL - Vouchers</a>
+            <i class="bi bi-chevron-right text-xs"></i>
+            <a href="/GeneralLedger/UnpaidWithholding" class="hover:text-blue-600 transition">Unpaid Withholding</a>
+            <i class="bi bi-chevron-right text-xs"></i>
+            <span class="text-blue-600 font-medium">Payment Voucher (Income Withholding)</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-semibold text-gray-800">Payment Voucher (Withholding Tax)</h2>
+                <p class="text-sm text-gray-500 mt-0.5">Remit income withholding tax deduction via a supplier payment voucher</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+                <a href="/GeneralLedger/UnpaidWithholding"
+                   class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+                    <i class="bi bi-arrow-left"></i> Back to Unpaid Withholding
+                </a>
+                <a href="/GeneralLedger/Vouchers?tab=supplier"
+                   class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+                    <i class="bi bi-receipt"></i> Supplier Vouchers
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" v-cloak>
+
+        <!-- ── Loading Overlay ─────────────────────────────────────── -->
+        <div v-if="isShimmerLoading" class="card flex flex-col items-center justify-center py-24 bg-white rounded-xl border border-gray-200 mb-4 shadow-xs gap-4">
+            <div class="relative flex items-center justify-center" style="width:56px;height:56px">
+                <svg class="animate-spin" style="width:56px;height:56px" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="28" cy="28" r="22" stroke="#E5E7EB" stroke-width="5"/>
+                    <circle cx="28" cy="28" r="22"
+                            stroke="#2563EB"
+                            stroke-width="5"
+                            stroke-linecap="round"
+                            stroke-dasharray="100 38.8"
+                            stroke-dashoffset="0"
+                            transform="rotate(-90 28 28)"/>
+                </svg>
+                <span class="absolute inline-block rounded-full bg-blue-600" style="width:8px;height:8px"></span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+                <span class="text-sm font-semibold text-gray-700">{{ sourceVoucherId ? 'Loading withholding voucher details…' : 'Initialising payment voucher…' }}</span>
+                <span class="text-xs text-gray-400">Please wait</span>
+            </div>
+        </div>
+
+        <!-- ── Main Content ───────────────────────────────────────── -->
+        <template v-if="!isShimmerLoading">
+
+            <!-- ── Source Voucher Context Banner ── -->
+            <div v-if="sourceVoucherId && sourceBatchNumber"
+                 class="mb-4 rounded-xl border border-blue-200 bg-blue-50/80 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <i class="bi bi-info-circle-fill text-blue-600 mt-0.5 flex-shrink-0"></i>
+                    <div>
+                        <p class="text-sm font-semibold text-blue-900">
+                            Paying Income Withholding for Batch #{{ sourceBatchNumber }}
+                        </p>
+                        <p class="text-xs text-blue-700 mt-0.5">
+                            <template v-if="sourceSupplierName">Original Supplier: <strong>{{ sourceSupplierName }}</strong> &middot; </template>
+                            Income Withheld: <strong>{{ currencySymbol }}{{ fmtNum(detailLine.amount) }}</strong>
+                            <template v-if="sourceWithholdingRate"> ({{ sourceWithholdingRate }}%)</template>
+                            &mdash; Select your preferred <strong>Bank G/L</strong> below to complete the journal entry.
+                        </p>
+                    </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-blue-700 border border-blue-200">
+                    <i class="bi bi-link-45deg"></i> Ref: {{ sourceBatchNumber }}
+                </span>
+            </div>
+
+            <!-- ── Header Card (Matches Screenshot Reference) ────────── -->
+            <div class="card mb-4 p-5">
+                <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500">Header</h3>
+                    <div class="flex items-center gap-2">
+                        <span v-if="isPosted" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            <i class="bi bi-check-circle-fill text-emerald-600"></i> Posted
+                        </span>
+                        <span v-else-if="voucherId" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                            <i class="bi bi-clock-history text-amber-600"></i> Draft Saved
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Grid matching screenshot left/middle/right zones -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                    <!-- Left Column: Supplier/Payee, Receipt Date, Bank G/L, Bank Branch -->
+                    <div class="lg:col-span-5 space-y-3">
+                        <div class="gl-field">
+                            <label>Supplier / Payee <span class="text-red-500">*</span></label>
+                            <select v-model="supplierId" class="gl-select" :disabled="isPosted">
+                                <option value="" disabled>Select Supplier / Payee (e.g. GRA)...</option>
+                                <option v-for="s in supplierList" :key="s.id" :value="s.id">{{ s.name }}</option>
+                            </select>
+                            <span class="text-red-500 text-xs mt-0.5" v-if="errors.supplierId">Supplier / Payee is required</span>
+                        </div>
+
+                        <div class="gl-field">
+                            <label>Receipt Date <span class="text-red-500">*</span></label>
+                            <input type="date" v-model="receiptDate" class="gl-input" :disabled="isPosted" />
+                            <span class="text-red-500 text-xs mt-0.5" v-if="errors.receiptDate">Receipt Date is required</span>
+                        </div>
+
+                        <div class="gl-field">
+                            <label>Bank G/L <span class="text-red-500">*</span></label>
+                            <select v-model="bankAccountId" class="gl-select" :disabled="isPosted">
+                                <option value="" disabled>Select preferred Bank G/L...</option>
+                                <option v-for="a in bankGlList" :key="a.id" :value="a.id">{{ a.accountIdentifier }}</option>
+                            </select>
+                            <span class="text-red-500 text-xs mt-0.5" v-if="errors.bankAccountId">Please select a Bank G/L</span>
+                        </div>
+
+                        <div class="gl-field">
+                            <label>Bank Branch</label>
+                            <input type="text" v-model="bankBranch" class="gl-input bg-gray-50" placeholder="Auto-filled from Bank G/L or enter branch" :readonly="isPosted" />
+                        </div>
+                    </div>
+
+                    <!-- Middle Column: Batch Originator, Batch #, Multi-Currency, Currency & Rate -->
+                    <div class="lg:col-span-4 space-y-3">
+                          
+                        <div class="gl-field">
+                            <label>Batch #</label>
+                            <input type="text" v-model="batchNo" class="gl-input font-mono" placeholder="UNASSIGNED" :readonly="isPosted" />
+                        </div>
+
+                        <div class="grid grid-cols-12 gap-2 items-end pt-1">
+                            <div class="col-span-12 flex items-center gap-2 pb-1">
+                                <input type="checkbox" id="isMultiCurrencyChk" v-model="isMultiCurrency" disabled class="w-4 h-4 rounded" />
+                                <label for="isMultiCurrencyChk" class="text-xs font-medium text-gray-600 cursor-default mb-0">Is Multi Currency</label>
+                            </div>
+                            <div class="col-span-8 gl-field">
+                                <label>Currency <span class="text-red-500">*</span></label>
+                                <select v-model="currencyId" class="gl-select" :disabled="isPosted">
+                                    <option value="" disabled>Select...</option>
+                                    <option v-for="c in currencyList" :key="c.id" :value="c.id">
+                                        {{ c.currencyName }}<template v-if="c.currencyCode"> ({{ c.currencyCode }})</template>
+                                    </option>
+                                </select>
+                                <span class="text-red-500 text-xs mt-0.5" v-if="errors.currencyId">Required</span>
+                            </div>
+                            <div class="col-span-4 gl-field">
+                                <label>Rate</label>
+                                <input type="text" :value="formattedCurrencyRate" class="gl-input bg-gray-50 text-right font-mono" readonly />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Mode of Payment (Radio), Cheque No#, GRA Certificate No#. -->
+                    <div class="lg:col-span-3 space-y-3">
+                        <div class="gl-field">
+                            <label>Mode of Payment</label>
+                            <div class="flex items-center gap-5 rounded-lg border border-gray-200 bg-gray-50/70 px-3.5 py-2">
+                                <label class="inline-flex items-center gap-2 text-sm text-gray-800 cursor-pointer mb-0">
+                                    <input type="radio" value="Cash" v-model="modePayment" :disabled="isPosted" class="w-4 h-4 text-blue-600 focus:ring-blue-500" />
+                                    <span>Cash</span>
+                                </label>
+                                <label class="inline-flex items-center gap-2 text-sm text-gray-800 cursor-pointer mb-0">
+                                    <input type="radio" value="Cheque" v-model="modePayment" :disabled="isPosted" class="w-4 h-4 text-blue-600 focus:ring-blue-500" />
+                                    <span>Cheque</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="gl-field" v-if="modePayment === 'Cheque'">
+                            <label>Cheque No#</label>
+                            <input type="text" v-model="chequeNo" class="gl-input" placeholder="Cheque No." :readonly="isPosted" />
+                        </div>
+
+                        <div class="gl-field">
+                            <label>GRA Certificate No #.</label>
+                            <input type="text" v-model="graCertificateNo" class="gl-input" placeholder="Enter GRA certificate no..." :readonly="isPosted" />
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Action Toolbar -->
+                <div class="mt-5 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2">
+                    <button type="button"
+                            v-if="voucherId && !isPosted"
+                            @@click="postVoucher()"
+                            :disabled="isLoading"
+                            class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition disabled:opacity-60">
+                        <i class="bi bi-send-check"></i> Post
+                    </button>
+
+                    <button type="button" v-if="voucherId" @@click="previewVoucher()"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+                        <i class="bi bi-eye"></i> Preview
+                    </button>
+
+                    <div class="relative" id="saveMenuWrapper" v-if="!isPosted">
+                        <button type="button"
+                                @@click.stop="showSaveMenu = !showSaveMenu"
+                                :disabled="isLoading"
+                                class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition disabled:opacity-60">
+                            <i class="bi bi-arrow-repeat animate-spin" v-if="isLoading"></i>
+                            <i class="bi bi-floppy" v-else></i>
+                            <span>{{ voucherId ? 'Update' : 'Save' }}</span>
+                            <i class="bi bi-chevron-down text-xs transition-transform duration-200"
+                               :class="{ 'rotate-180': showSaveMenu }"></i>
+                        </button>
+
+                        <transition name="fade">
+                            <div v-if="showSaveMenu"
+                                 class="absolute right-0 mt-2 w-52 rounded-xl border border-gray-200 bg-white shadow-xl ring-1 ring-black/5 z-50 overflow-hidden py-1">
+                                <button type="button"
+                                        @@click="saveVoucher(false)"
+                                        class="w-full text-left px-4 py-2.5 text-sm text-gray-800 hover:bg-blue-50/70 flex items-center gap-2.5 transition border-b border-gray-100">
+                                    <i class="bi bi-floppy text-blue-600"></i>
+                                    <span class="font-medium">{{ voucherId ? 'Update Voucher' : 'Save' }}</span>
+                                </button>
+                                <button type="button"
+                                        @@click="saveVoucher(true)"
+                                        class="w-full text-left px-4 py-2.5 text-sm text-gray-800 hover:bg-blue-50/70 flex items-center gap-2.5 transition"
+                                        :class="voucherId ? 'border-b border-gray-100' : ''">
+                                    <i class="bi bi-printer text-blue-600"></i>
+                                    <span class="font-medium">Save and Preview</span>
+                                </button>
+                                <button type="button"
+                                        v-if="voucherId"
+                                        @@click="previewVoucher()"
+                                        class="w-full text-left px-4 py-2.5 text-sm text-gray-800 hover:bg-blue-50/70 flex items-center gap-2.5 transition border-b border-gray-100">
+                                    <i class="bi bi-eye text-blue-600"></i>
+                                    <span class="font-medium">Preview</span>
+                                </button>
+                                <button type="button"
+                                        v-if="voucherId && !isPosted"
+                                        @@click="postVoucher()"
+                                        class="w-full text-left px-4 py-2.5 text-sm text-gray-800 hover:bg-emerald-50/70 flex items-center gap-2.5 transition">
+                                    <i class="bi bi-send-check text-emerald-600"></i>
+                                    <span class="font-medium">Post Voucher</span>
+                                </button>
+                                <button type="button"
+                                        v-if="voucherId && !isPosted"
+                                        @@click="deleteVoucher()"
+                                        class="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50/70 flex items-center gap-2.5 transition border-t border-gray-100">
+                                    <i class="bi bi-trash3 text-red-600"></i>
+                                    <span class="font-medium">Delete Voucher</span>
+                                </button>
+                            </div>
+                        </transition>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Detail Section (Single Income Withholding Line — Matches Screenshot) ── -->
+            <div class="card mb-4 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
+                    <div class="flex items-center gap-3">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500">Detail</h3>
+                        <span class="text-xs text-gray-400">&middot;</span>
+                        <span class="text-xs font-medium text-gray-600">
+                            Date of Voucher Entry: <span class="font-semibold text-gray-800">{{ fmtDisplayDate(receiptDate) }}</span>
+                        </span>
+                    </div>
+                     
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="voucher-table">
+                        <thead>
+                            <tr>
+                                <th style="min-width:95px">Invoice No.</th>
+                                <th style="min-width:120px">Ref. No.</th>
+                                <th style="min-width:250px">Income Withheld GL <span class="text-red-500">*</span></th>
+                                <th style="min-width:260px">Description</th>
+                                <th style="min-width:130px" class="text-right">Amount</th>
+                                <th style="min-width:190px">Cost Center</th>
+                                <th style="min-width:120px">Currency</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <input type="text" class="tbl-input" v-model="detailLine.invoiceNo" placeholder="0" :readonly="isPosted" />
+                                </td>
+                                <td>
+                                    <input type="text" class="tbl-input font-mono" v-model="detailLine.referenceNo" placeholder="Ref No." :readonly="isPosted" />
+                                </td>
+                                <td>
+                                    <select class="tbl-select" v-model="detailLine.accountId" :disabled="isPosted">
+                                        <option value="" disabled>Select Income Withheld GL...</option>
+                                        <option v-for="a in accountsList" :key="a.id" :value="a.id">{{ a.accountIdentifier }}</option>
+                                    </select>
+                                    <span class="text-red-500 text-[11px]" v-if="errors.accountId">Required</span>
+                                </td>
+                                <td>
+                                    <input type="text" class="tbl-input" v-model="detailLine.description" placeholder="Income Withholding Tax description" :readonly="isPosted" />
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" class="tbl-input text-right font-semibold"
+                                           v-model.number="detailLine.amount" placeholder="0.00" :readonly="isPosted" />
+                                    <span class="text-red-500 text-[11px]" v-if="errors.amount">Must be &gt; 0</span>
+                                </td>
+                                <td>
+                                    <select class="tbl-select" v-model="detailLine.ouId" :disabled="isPosted">
+                                        <option value="">— None —</option>
+                                        <option v-for="ou in costCenterHierachyList" :key="ou.id" :value="ou.id">{{ ou.name }}</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <span class="text-xs font-medium text-gray-700 px-1">{{ currencyName }}</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-gray-50 font-semibold text-sm">
+                                <td colspan="4" class="py-2.5 px-3 text-right text-gray-600 uppercase text-xs tracking-wider">TOTAL:</td>
+                                <td class="py-2.5 px-2 text-right text-gray-900 whitespace-nowrap font-bold">
+                                    {{ fmtNum(detailAmount) }}
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── Proposed Journal Entry ─────────────────────────── -->
+            <div class="card mb-6 p-6 rounded-xl border border-gray-200/80 bg-white shadow-sm">
+                <div class="flex items-start justify-between pb-4 border-b border-gray-100">
+                    <div class="flex items-start gap-3">
+                        <div class="mt-0.5 text-gray-600 text-lg">
+                            <i class="bi bi-calculator"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-900">Proposed journal entry</h3>
+                            <p class="text-xs text-gray-500 mt-0.5">
+                                Debits the Income Withheld G/L account and credits your selected Bank G/L account.
+                            </p>
+                        </div>
+                    </div>
+                    <div>
+                        <span v-if="proposedJournalTotals.isBalanced"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200/80 shadow-sm">
+                            <i class="bi bi-check2 text-emerald-600"></i> Balanced
+                        </span>
+                        <span v-else
+                              class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 border border-amber-200/80 shadow-sm">
+                            <i class="bi bi-exclamation-triangle text-amber-600"></i> Select Bank G/L &amp; Income Withheld G/L
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto mt-2">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-100">
+                                <th class="py-3 px-3 text-left font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Account</th>
+                                <th class="py-3 px-3 text-left font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Description</th>
+                                <th class="py-3 px-3 text-right font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Debit &middot; {{ currencyCode }}</th>
+                                <th class="py-3 px-3 text-right font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Credit &middot; {{ currencyCode }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            <tr v-for="(row, idx) in proposedJournalEntries" :key="idx" class="hover:bg-gray-50/50 transition-colors">
+                                <td class="py-3 px-3 text-sm text-gray-800 font-normal">{{ row.accountDisplay }}</td>
+                                <td class="py-3 px-3 text-sm text-gray-500 font-normal">{{ row.description || '—' }}</td>
+                                <td class="py-3 px-3 text-sm text-right font-semibold text-gray-800 whitespace-nowrap">
+                                    {{ row.debitAmount ? (currencySymbol + fmtNum(row.debitAmount)) : '—' }}
+                                </td>
+                                <td class="py-3 px-3 text-sm text-right font-semibold text-gray-800 whitespace-nowrap">
+                                    {{ row.creditAmount ? (currencySymbol + fmtNum(row.creditAmount)) : '—' }}
+                                </td>
+                            </tr>
+                            <tr v-if="!proposedJournalEntries.length">
+                                <td colspan="4" class="py-8 text-center text-sm text-gray-400">
+                                    No journal lines to propose yet. Ensure an amount, Income Withheld G/L, and Bank G/L are selected.
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot v-if="proposedJournalEntries.length" class="border-t border-gray-100">
+                            <tr>
+                                <td colspan="2" class="py-3 px-3 text-right text-sm font-semibold text-gray-600">Totals</td>
+                                <td class="py-3 px-3 text-right text-sm font-bold text-gray-900 whitespace-nowrap">
+                                    {{ currencySymbol }}{{ fmtNum(proposedJournalTotals.debit) }}
+                                </td>
+                                <td class="py-3 px-3 text-right text-sm font-bold text-gray-900 whitespace-nowrap">
+                                    {{ currencySymbol }}{{ fmtNum(proposedJournalTotals.credit) }}
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── Voucher Preview Modal ── -->
+            <teleport to="body">
+                <div v-if="showPreviewModal"
+                     class="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-3 sm:p-6"
+                     @@keydown.esc="closePreviewModal"
+                     tabindex="-1">
+                    <section role="dialog" aria-modal="true" aria-labelledby="voucher-preview-title"
+                             class="relative flex max-h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-gray-200">
+                        <header class="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4 bg-white">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center ring-1 ring-inset ring-blue-100 flex-shrink-0">
+                                    <i class="bi bi-file-earmark-text text-lg"></i>
+                                </div>
+                                <div>
+                                    <h3 id="voucher-preview-title" class="text-base font-semibold text-gray-800">Voucher Preview</h3>
+                                </div>
+                            </div>
+                            <button type="button" aria-label="Close voucher preview"
+                                    class="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition duration-150"
+                                    @@click="closePreviewModal">
+                                <i class="bi bi-x-lg text-sm"></i>
+                            </button>
+                        </header>
+
+                        <div class="min-h-0 flex-1 overflow-auto p-4 sm:p-6 bg-gray-50/70">
+                            <div v-if="isPreviewLoading" role="status" class="py-20 text-center text-sm text-gray-500">
+                                <div class="w-12 h-12 mx-auto rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+                                    <i class="bi bi-arrow-repeat animate-spin text-2xl"></i>
+                                </div>
+                                <p class="font-medium text-gray-700">Preparing voucher preview…</p>
+                                <p class="text-xs text-gray-400 mt-1">Generating printable layout and document pages</p>
+                            </div>
+                            <div v-else-if="previewError" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700 border border-red-200">
+                                <div class="flex items-start gap-3">
+                                    <i class="bi bi-exclamation-triangle-fill text-red-500 text-lg flex-shrink-0 mt-0.5"></i>
+                                    <div class="flex-1">
+                                        <p class="font-semibold text-red-800">Unable to load voucher preview</p>
+                                        <p class="mt-0.5 text-red-700 text-xs">{{ previewError }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <report-viewer v-else-if="previewReport" :report="previewReport" :exporters="previewExporters"></report-viewer>
+                        </div>
+
+                        <footer class="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 border-t border-gray-200 px-6 py-3.5 bg-gray-50">
+                            <button type="button"
+                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 shadow-sm transition"
+                                    @@click="closePreviewModal">
+                                <i class="bi bi-x-lg text-xs"></i> Close
+                            </button>
+                            <div class="w-full sm:w-auto flex items-center justify-end gap-2">
+                                <a href="/GeneralLedger/UnpaidWithholding"
+                                   class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 px-5 py-2 text-sm font-semibold text-white shadow-sm transition">
+                                    <i class="bi bi-arrow-left"></i> Back to Unpaid Withholding
+                                </a>
+                            </div>
+                        </footer>
+                    </section>
+                </div>
+            </teleport>
+
+        </template>
+    </div>
+</div>
+
+<style>
+    .gl-field { display:flex; flex-direction:column; }
+    .gl-field label { font-size:.72rem; font-weight:500; color:#6b7280; margin-bottom:.3rem; }
+    .gl-input,.gl-select {
+        width:100%; border-radius:.5rem; border:1px solid #d1d5db;
+        padding:.45rem .65rem; font-size:.8125rem; color:#111827;
+        background:#fff; outline:none;
+        transition:border-color .15s,box-shadow .15s;
+    }
+    .gl-input:focus,.gl-select:focus { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.12); }
+    .gl-input.bg-gray-50 { background:#f9fafb; }
+    .voucher-table { width:100%; border-collapse:collapse; font-size:.8125rem; }
+    .voucher-table thead tr { background:#f8fafc; }
+    .voucher-table th { padding:.5rem .6rem; text-align:left; font-weight:600; color:#374151; border-bottom:2px solid #e5e7eb; white-space:nowrap; }
+    .voucher-table td { padding:.45rem .5rem; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+    .voucher-table tbody tr:hover { background:#fafbfc; }
+    .voucher-table tfoot tr { border-top:2px solid #e5e7eb; }
+    .tbl-input,.tbl-select {
+        width:100%; border:1px solid #e5e7eb; border-radius:.375rem;
+        padding:.35rem .5rem; font-size:.8rem; color:#111827;
+        background:#fff; outline:none; transition:border-color .15s;
+    }
+    .tbl-input:focus,.tbl-select:focus { border-color:#3b82f6; }
+    @@keyframes spin { to { transform:rotate(360deg); } }
+    .animate-spin { display:inline-block; animation:spin .7s linear infinite; }
+    .fade-enter-active, .fade-leave-active { transition: opacity .15s, transform .15s; }
+    .fade-enter-from, .fade-leave-to { opacity:0; transform:translateY(-4px); }
+</style>
+
+<script>
+    window.sourceVoucherId = '@(ViewBag.SourceVoucherId ?? "")';
+    window.voucherId       = '@(ViewBag.VoucherId ?? "")';
+    window.currentUserName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(currentUser));
+</script>
+<script src="~/js/gl/withholding-payment-voucher.js" asp-append-version="true"></script>

@@ -134,6 +134,12 @@ public class VoucherDetailResponse: BaseApiResponseModel
     public Voucher Result { get; set; }
 }
 
+public class TrialBalanceReportResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<TrialBalanceReport> Result { get; set; }
+}
+
 
 public class AuditLogResponse : BaseApiResponseModel
 {

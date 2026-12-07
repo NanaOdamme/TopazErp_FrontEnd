@@ -1,0 +1,664 @@
+@{
+    ViewBag.Title = "Unpaid VAT Withholding";
+    Layout = "~/Views/Shared/_adminLedgerLayout.cshtml";
+}
+
+<div class="content" id="app" data-mode="unpaid-vat-withholding" v-cloak>
+
+    <!-- ── Page Header ────────────────────────────────────────────── -->
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
+            <a href="/GeneralLedger/Vouchers" class="hover:text-blue-600 transition">GL - Vouchers</a>
+            <i class="bi bi-chevron-right text-xs"></i>
+            <span class="text-blue-600 font-medium">Unpaid VAT Withholding</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-semibold text-gray-800">
+                    Unpaid VAT Withholding
+                </h2>
+                <p class="text-sm text-gray-500 mt-0.5">
+                    View, search, preview, and pay outstanding VAT withholding tax deductions on supplier payment vouchers.
+                </p>
+            </div>
+            <div class="flex items-center gap-2.5">
+                <!-- Expand / Collapse All -->
+                <button type="button"
+                        @@click="toggleAllExpansion"
+                        :disabled="filteredVoucherList.length === 0"
+                        class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition disabled:opacity-50">
+                    <i class="bi" :class="isAllExpanded ? 'bi-arrows-collapse' : 'bi-arrows-expand'"></i>
+                    <span>{{ isAllExpanded ? 'Collapse All' : 'Expand All' }}</span>
+                </button>
+
+                <a href="/GeneralLedger/Vouchers"
+                   class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>All Vouchers</span>
+                </a>
+
+                <!-- Create Voucher dropdown menu -->
+                <div class="relative" id="createMenuWrapper">
+                    <button id="createVoucherBtn" type="button"
+                            class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition"
+                            @@click="showCreateMenu = !showCreateMenu">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Create Voucher</span>
+                        <i class="bi bi-chevron-down text-xs transition-transform duration-200"
+                           :class="{ 'rotate-180': showCreateMenu }"></i>
+                    </button>
+
+                    <transition name="fade">
+                        <div v-if="showCreateMenu"
+                             class="absolute right-0 mt-2 w-80 rounded-xl border border-gray-200 bg-white shadow-xl ring-1 ring-black/5 z-50 overflow-hidden">
+                            <div class="px-4 pt-3.5 pb-2.5 border-b border-gray-100">
+                                <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                                    New Voucher
+                                </p>
+                            </div>
+                            <div class="p-1.5">
+                                <a href="/GeneralLedger/SupplierPaymentVoucher"
+                                   class="group flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-blue-50/70 transition-colors">
+                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100 group-hover:bg-blue-100 group-hover:ring-blue-200 transition">
+                                        <i class="bi bi-building text-base"></i>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-semibold text-gray-800 group-hover:text-blue-700 transition-colors">
+                                            Supplier Payment Voucher
+                                        </p>
+                                        <p class="text-xs text-gray-500 mt-0.5">Pay a supplier or vendor</p>
+                                    </div>
+                                    <i class="bi bi-chevron-right text-xs text-gray-300 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all"></i>
+                                </a>
+
+                                <a href="/GeneralLedger/EmployeePaymentVoucher"
+                                   class="group flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-purple-50/70 transition-colors">
+                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-purple-50 text-purple-600 ring-1 ring-inset ring-purple-100 group-hover:bg-purple-100 group-hover:ring-purple-200 transition">
+                                        <i class="bi bi-person-badge text-base"></i>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-semibold text-gray-800 group-hover:text-purple-700 transition-colors">
+                                            Employee Payment Voucher
+                                        </p>
+                                        <p class="text-xs text-gray-500 mt-0.5">Pay salary, expense, or advance</p>
+                                    </div>
+                                    <i class="bi bi-chevron-right text-xs text-gray-300 group-hover:text-purple-500 group-hover:translate-x-0.5 transition-all"></i>
+                                </a>
+
+                                <a href="/GeneralLedger/CustomerReceiptVoucher"
+                                   class="group flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-emerald-50/70 transition-colors">
+                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 group-hover:bg-emerald-100 group-hover:ring-emerald-200 transition">
+                                        <i class="bi bi-receipt text-base"></i>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-semibold text-gray-800 group-hover:text-emerald-700 transition-colors">
+                                            Customer Receipt Voucher
+                                        </p>
+                                        <p class="text-xs text-gray-500 mt-0.5">Record payment from a customer</p>
+                                    </div>
+                                    <i class="bi bi-chevron-right text-xs text-gray-300 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </transition>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── KPI Summary Cards ──────────────────────────────────────── -->
+    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+        <!-- Batches -->
+        <div class="card p-4 border border-gray-200/80 rounded-xl shadow-xs bg-white">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Unpaid Batches</span>
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-blue-600">
+                    <i class="bi bi-collection"></i>
+                </span>
+            </div>
+            <p class="text-2xl font-bold text-gray-900 mt-2">{{ totalBatches }}</p>
+            <span class="text-xs text-gray-400 mt-0.5 block">Vouchers listed</span>
+        </div>
+
+        <!-- Total Gross -->
+        <div class="card p-4 border border-gray-200/80 rounded-xl shadow-xs bg-white">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Gross Amount</span>
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600">
+                    <i class="bi bi-wallet2"></i>
+                </span>
+            </div>
+            <p class="text-2xl font-bold text-gray-900 mt-2">GHS {{ fmtCurrency(totalGrossAmount) }}</p>
+            <span class="text-xs text-indigo-600 font-medium mt-0.5 block">Total invoice gross</span>
+        </div>
+
+        <!-- VAT Withheld -->
+        <div class="card p-4 border border-gray-200/80 rounded-xl shadow-xs bg-white">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-purple-700">VAT Withheld</span>
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-purple-50 text-purple-600">
+                    <i class="bi bi-receipt-cutoff"></i>
+                </span>
+            </div>
+            <p class="text-2xl font-bold text-purple-700 mt-2">GHS {{ fmtCurrency(totalVatWithheldAmount) }}</p>
+            <span class="text-xs text-purple-600 font-medium mt-0.5 block">VAT withholding tax</span>
+        </div>
+
+        <!-- Income Withheld -->
+        <div class="card p-4 border border-gray-200/80 rounded-xl shadow-xs bg-white">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Income Withheld</span>
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-50 text-amber-600">
+                    <i class="bi bi-percent"></i>
+                </span>
+            </div>
+            <p class="text-2xl font-bold text-amber-700 mt-2">GHS {{ fmtCurrency(totalWithheldAmount) }}</p>
+            <span class="text-xs text-amber-600 font-medium mt-0.5 block">Income tax withheld</span>
+        </div>
+
+        <!-- Net Payable -->
+        <div class="card p-4 border border-gray-200/80 rounded-xl shadow-xs bg-white">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Net Payable</span>
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600">
+                    <i class="bi bi-cash-stack"></i>
+                </span>
+            </div>
+            <p class="text-2xl font-bold text-emerald-700 mt-2">GHS {{ fmtCurrency(totalNetAmount) }}</p>
+            <span class="text-xs text-emerald-600 font-medium mt-0.5 block">Net payable sum</span>
+        </div>
+    </div>
+
+    <!-- ── Filter & Search Toolbar ────────────────────────────────── -->
+    <div class="card p-4 mb-5 border border-gray-200 rounded-xl bg-white shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+
+            <!-- Left: Search input -->
+            <div class="relative flex-1 min-w-[260px] max-w-lg">
+                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                    <i class="bi bi-search text-sm"></i>
+                </div>
+                <input type="text"
+                       v-model="searchQuery"
+                       placeholder="Search batch #, supplier, account, description…"
+                       class="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-8 text-sm placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                <button v-if="searchQuery"
+                        @@click="searchQuery = ''"
+                        class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400 hover:text-gray-600">
+                    <i class="bi bi-x-circle-fill text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Middle: Quick Filters (Posting Status, Date Filter Toggle, Refresh) -->
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Status Filter -->
+                <select v-model="postingStatus"
+                        class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 shadow-xs focus:border-blue-500 focus:outline-none">
+                    <option value="all">All Statuses</option>
+                    <option value="draft">Draft / Unposted</option>
+                    <option value="posted">Posted</option>
+                </select>
+
+                <!-- Date Range Opt-in Toggle Button -->
+                <button type="button"
+                        @@click="toggleDateFilter"
+                        :class="useDateFilter ? 'bg-blue-50 text-blue-700 border-blue-300 font-semibold ring-1 ring-blue-300/50' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'"
+                        class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition shadow-xs">
+                    <i class="bi bi-calendar3" :class="useDateFilter ? 'text-blue-600' : 'text-gray-400'"></i>
+                    <span>Date Filter:</span>
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
+                          :class="useDateFilter ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'">
+                        {{ useDateFilter ? 'Active' : 'Off' }}
+                    </span>
+                </button>
+
+                <!-- Refresh / Reset -->
+                <button type="button"
+                        @@click="resetFilters"
+                        title="Reset all filters"
+                        class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white p-2 text-gray-600 hover:bg-gray-50 transition">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ── Date Range Controls Section ────────────────────────────── -->
+        <div class="mt-3 pt-3 border-t border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+            <!-- Left: Opt-in Checkbox + Presets -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none text-gray-700 font-medium mr-1">
+                    <input type="checkbox"
+                           v-model="useDateFilter"
+                           @@change="onDateToggleChange"
+                           class="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer">
+                    <span>Filter by Date Range</span>
+                </label>
+
+                <!-- Date Presets -->
+                <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs font-medium text-gray-600">
+                    <button type="button"
+                            @@click="setQuickDate('today')"
+                            :class="useDateFilter && activeDatePreset === 'today' ? 'bg-white text-blue-600 shadow-xs font-semibold' : 'hover:bg-white text-gray-600'"
+                            class="rounded-md px-2.5 py-1 transition">Today</button>
+                    <button type="button"
+                            @@click="setQuickDate('month')"
+                            :class="useDateFilter && activeDatePreset === 'month' ? 'bg-white text-blue-600 shadow-xs font-semibold' : 'hover:bg-white text-gray-600'"
+                            class="rounded-md px-2.5 py-1 transition">This Month</button>
+                    <button type="button"
+                            @@click="setQuickDate('3months')"
+                            :class="useDateFilter && activeDatePreset === '3months' ? 'bg-white text-blue-600 shadow-xs font-semibold' : 'hover:bg-white text-gray-600'"
+                            class="rounded-md px-2.5 py-1 transition">3 Months</button>
+                    <button type="button"
+                            @@click="setQuickDate('year')"
+                            :class="useDateFilter && activeDatePreset === 'year' ? 'bg-white text-blue-600 shadow-xs font-semibold' : 'hover:bg-white text-gray-600'"
+                            class="rounded-md px-2.5 py-1 transition">This Year</button>
+                    <button type="button"
+                            @@click="disableDateFilter"
+                            :class="!useDateFilter ? 'bg-white text-blue-600 shadow-xs font-semibold' : 'hover:bg-white text-gray-600'"
+                            class="rounded-md px-2.5 py-1 transition">All Time</button>
+                </div>
+            </div>
+
+            <!-- Right: Start Date, End Date Inputs, Apply & Clear Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center gap-1.5" :class="{ 'opacity-50 pointer-events-none': !useDateFilter }">
+                    <span class="text-gray-500 font-medium">From:</span>
+                    <input type="date"
+                           v-model="startDate"
+                           :disabled="!useDateFilter"
+                           class="rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 shadow-xs focus:border-blue-500 focus:outline-none" />
+                </div>
+                <div class="inline-flex items-center gap-1.5" :class="{ 'opacity-50 pointer-events-none': !useDateFilter }">
+                    <span class="text-gray-500 font-medium">To:</span>
+                    <input type="date"
+                           v-model="endDate"
+                           :disabled="!useDateFilter"
+                           class="rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 shadow-xs focus:border-blue-500 focus:outline-none" />
+                </div>
+                <button type="button"
+                        v-if="useDateFilter"
+                        @@click="applyDateFilter"
+                        class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-medium text-white shadow-xs hover:bg-blue-700 transition">
+                    <i class="bi bi-funnel"></i>
+                    <span>Apply</span>
+                </button>
+                <button type="button"
+                        v-if="useDateFilter"
+                        @@click="disableDateFilter"
+                        title="Turn off date filter and show all"
+                        class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs text-gray-500 hover:text-red-600 hover:bg-red-50 transition">
+                    <i class="bi bi-x-lg"></i>
+                    <span>Clear</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Loading Spinner State ───────────────────────────────────── -->
+    <div v-if="isShimmerLoading" class="card flex flex-col items-center justify-center py-24 bg-white rounded-xl border border-gray-200 mb-4 shadow-xs gap-4">
+        <div class="relative flex items-center justify-center" style="width:56px;height:56px">
+            <svg class="animate-spin" style="width:56px;height:56px" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="28" cy="28" r="22" stroke="#E5E7EB" stroke-width="5"/>
+                <circle cx="28" cy="28" r="22"
+                        stroke="#2563EB"
+                        stroke-width="5"
+                        stroke-linecap="round"
+                        stroke-dasharray="100 38.8"
+                        stroke-dashoffset="0"
+                        transform="rotate(-90 28 28)"/>
+            </svg>
+            <span class="absolute inline-block rounded-full bg-blue-600" style="width:8px;height:8px"></span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+            <span class="text-sm font-semibold text-gray-700">Loading unpaid VAT withholding vouchers…</span>
+            <span class="text-xs text-gray-400">Please wait</span>
+        </div>
+    </div>
+
+    <!-- ── Empty State ────────────────────────────────────────────── -->
+    <div v-else-if="filteredVoucherList.length === 0" class="card text-center py-20 px-6 bg-white rounded-xl border border-gray-200 shadow-xs">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gray-100 text-gray-400 mb-3">
+            <i class="bi bi-receipt text-2xl"></i>
+        </div>
+        <h3 class="text-lg font-semibold text-gray-800">No Unpaid VAT Withholding Vouchers Found</h3>
+        <p class="text-sm text-gray-500 max-w-md mx-auto mt-1 mb-5">
+            <span v-if="useDateFilter">No VAT withholding records match your current search or date range filters ({{ fmtDate(startDate) }} – {{ fmtDate(endDate) }}).</span>
+            <span v-else>No VAT withholding vouchers match your current search or filter criteria.</span>
+        </p>
+        <button type="button"
+                @@click="resetFilters"
+                class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition">
+            <i class="bi bi-arrow-counterclockwise"></i>
+            <span>Reset Filters</span>
+        </button>
+    </div>
+
+    <!-- ── Collapsible Master-Detail Journal List ──────────────────── -->
+    <div v-else class="space-y-3.5">
+
+        <!-- Voucher Item (Header + Collapsible Details) -->
+        <div v-for="item in paginatedVouchers"
+             :key="item.id"
+             class="journal-card rounded-xl border bg-white shadow-xs transition duration-150 overflow-hidden"
+             :class="isExpanded(item.id) ? 'border-blue-300 ring-1 ring-blue-200' : 'border-gray-200 hover:border-gray-300'">
+
+            <!-- ── Master Header Row ───────────────────────────────── -->
+            <div class="journal-header-row p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer select-none transition bg-white hover:bg-slate-50/80"
+                 @@click="toggleExpand(item.id)">
+
+                <!-- Left: Expand chevron, Batch No, Supplier, Date, Description -->
+                <div class="flex items-start md:items-center gap-3 flex-1 min-w-0">
+
+                    <!-- Expand/Collapse Chevron Button -->
+                    <button type="button"
+                            @@click.stop="toggleExpand(item.id)"
+                            class="expand-btn mt-0.5 md:mt-0 flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:bg-blue-50 hover:text-blue-600 transition"
+                            :class="{ 'expanded': isExpanded(item.id) }">
+                        <i class="bi bi-chevron-right transition-transform duration-200"
+                           :class="{ 'rotate-90 text-blue-600': isExpanded(item.id) }"></i>
+                    </button>
+
+                    <!-- Batch Number & Supplier -->
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold font-mono tracking-wide bg-blue-50 text-blue-700 border border-blue-200">
+                            <i class="bi bi-hash"></i>{{ item.batchNumber }}
+                        </span>
+
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-800">
+                            <i class="bi bi-building text-gray-500"></i>{{ item.supplierName || item.recipient }}
+                        </span>
+                    </div>
+
+                    <!-- Date & Description -->
+                    <div class="min-w-0 flex-1 ml-1">
+                        <div class="flex items-center gap-2 text-xs text-gray-500">
+                            <i class="bi bi-calendar3 text-[11px]"></i>
+                            <span>{{ fmtDate(item.voucherEntryDate || item.paymentDate) }}</span>
+                            <span v-if="item.currencyName" class="text-gray-300">•</span>
+                            <span v-if="item.currencyName" class="font-mono text-gray-600 font-semibold">{{ item.currencyName }}</span>
+                            <span v-if="item.description" class="text-gray-300">•</span>
+                            <span v-if="item.description" class="truncate font-medium text-gray-700" :title="item.description">
+                                {{ item.description }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Line Count, Gross / VAT Withheld / Net, Status, Actions -->
+                <div class="flex items-center justify-between md:justify-end gap-4 flex-wrap pt-2 md:pt-0 border-t md:border-t-0 border-gray-100">
+
+                    <!-- Line Count Pill -->
+                    <span class="inline-flex items-center gap-1 text-xs text-gray-500 font-medium bg-gray-100 px-2.5 py-1 rounded-full">
+                        <i class="bi bi-list-nested text-[11px]"></i>
+                        {{ item.detailsCount }} {{ item.detailsCount === 1 ? 'line' : 'lines' }}
+                    </span>
+
+                    <!-- Gross / VAT Withheld / Net Amounts -->
+                    <div class="flex items-center gap-3 text-right">
+                        <div>
+                            <span class="text-[10px] uppercase font-semibold text-gray-400 block tracking-wider">Gross</span>
+                            <span class="text-xs font-bold text-gray-700 font-mono">
+                                GHS {{ fmtCurrency(item.grossAmount) }}
+                            </span>
+                        </div>
+                        <div class="text-gray-300 font-light">/</div>
+                        <div>
+                            <span class="text-[10px] uppercase font-semibold text-purple-600 block tracking-wider">VAT WH</span>
+                            <span class="text-sm font-bold text-purple-700 font-mono">
+                                GHS {{ fmtCurrency(item.totalVatWithheld) }}
+                            </span>
+                        </div>
+                        <div class="text-gray-300 font-light">/</div>
+                        <div>
+                            <span class="text-[10px] uppercase font-semibold text-emerald-600 block tracking-wider">Net</span>
+                            <span class="text-xs font-bold text-emerald-700 font-mono">
+                                GHS {{ fmtCurrency(item.netAmount) }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Status Badge -->
+                    <div>
+                        <span v-if="item.isPosted"
+                              class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
+                            <i class="bi bi-check-circle-fill text-[11px]"></i>
+                            Posted
+                        </span>
+                        <span v-else
+                              class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
+                            <i class="bi bi-clock-history text-[11px]"></i>
+                            Draft
+                        </span>
+                    </div>
+
+                    <!-- Quick Actions: Pay & Preview only -->
+                    <div class="flex items-center gap-2" @@click.stop>
+                        <!-- Pay Button -->
+                        <button type="button"
+                                @@click="payVoucher(item)"
+                                title="Pay VAT withholding"
+                                class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 active:bg-emerald-800 transition">
+                            <i class="bi bi-credit-card"></i>
+                            <span>Pay</span>
+                        </button>
+
+                        <!-- Preview Button -->
+                        <button type="button"
+                                @@click="previewVoucher(item)"
+                                title="Preview voucher"
+                                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-xs hover:bg-gray-50 active:bg-gray-100 transition">
+                            <i class="bi bi-eye"></i>
+                            <span>Preview</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Collapsible Details Section (Withholding Breakdown & Journal Lines) ── -->
+            <div v-if="isExpanded(item.id)"
+                 class="journal-detail-container border-t border-blue-100 bg-slate-50/60 p-4 animate-fadeIn">
+
+                <!-- Sub-bar: Withholding Breakdown Pills -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-gray-600 px-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-semibold text-gray-700 flex items-center gap-1">
+                            <i class="bi bi-receipt text-blue-600"></i> VAT Withholding Breakdown:
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-[11px]">
+                            Base: <strong class="font-mono">GHS {{ fmtCurrency(item.baseAmount) }}</strong>
+                        </span>
+                        <span v-if="item.vatWithholdingRate > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200 text-[11px]">
+                            VAT WH Rate: <strong class="font-mono">{{ item.vatWithholdingRate }}%</strong>
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-300 font-bold text-[11px]">
+                            VAT WH: <strong class="font-mono">GHS {{ fmtCurrency(item.totalVatWithheld) }}</strong>
+                        </span>
+                        <span v-if="item.totalVatAmount > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px]">
+                            VAT: <strong class="font-mono">GHS {{ fmtCurrency(item.totalVatAmount) }}</strong>
+                        </span>
+                        <span v-if="item.totalWithheld > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px]">
+                            Income WH: <strong class="font-mono">GHS {{ fmtCurrency(item.totalWithheld) }}</strong>
+                        </span>
+                        <span v-if="item.getflNhil > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[11px]">
+                            GETFL+NHIL: <strong class="font-mono">GHS {{ fmtCurrency(item.getflNhil) }}</strong>
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px]">
+                            Net Amount: <strong class="font-mono font-bold">GHS {{ fmtCurrency(item.netAmount) }}</strong>
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1 text-[11px]" :class="isBatchBalanced(item) ? 'text-emerald-700' : 'text-red-600 font-bold'">
+                            <i class="bi" :class="isBatchBalanced(item) ? 'bi-check-circle-fill text-emerald-600' : 'bi-exclamation-triangle-fill text-red-600'"></i>
+                            {{ isBatchBalanced(item) ? 'Balanced Journal' : 'Unbalanced Journal' }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Proposed Journal Details Table -->
+                <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-xs">
+                    <table class="w-full text-left text-xs text-gray-700">
+                        <thead class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500 border-b border-gray-200">
+                            <tr>
+                                <th class="px-3.5 py-2.5 w-10 text-center">#</th>
+                                <th class="px-3.5 py-2.5">GL Account</th>
+                                <th class="px-3.5 py-2.5">Ref No.</th>
+                                <th class="px-3.5 py-2.5">Cheque No.</th>
+                                <th class="px-3.5 py-2.5">Cost Center (OU)</th>
+                                <th class="px-3.5 py-2.5">Description</th>
+                                <th class="px-3.5 py-2.5 text-right font-mono text-gray-900">Debit (GHS)</th>
+                                <th class="px-3.5 py-2.5 text-right font-mono text-gray-900">Credit (GHS)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr v-if="!item.details || item.details.length === 0">
+                                <td colspan="8" class="px-4 py-6 text-center text-gray-400 text-xs">
+                                    No journal line details available for this voucher.
+                                </td>
+                            </tr>
+                            <tr v-for="(line, idx) in item.details"
+                                :key="line.id || idx"
+                                class="hover:bg-blue-50/30 transition">
+
+                                <!-- # -->
+                                <td class="px-3.5 py-2.5 text-center text-gray-400 font-mono">{{ idx + 1 }}</td>
+
+                                <!-- GL Account -->
+                                <td class="px-3.5 py-2.5 font-medium text-gray-900">
+                                    <div class="flex items-center gap-1.5">
+                                        <i class="bi bi-book text-blue-500 text-[11px]"></i>
+                                        <span>{{ line.accountName }}</span>
+                                    </div>
+                                </td>
+
+                                <!-- Ref No -->
+                                <td class="px-3.5 py-2.5 text-gray-600 font-mono">
+                                    {{ line.referenceNumber || '—' }}
+                                </td>
+
+                                <!-- Cheque No -->
+                                <td class="px-3.5 py-2.5 text-gray-600 font-mono">
+                                    {{ line.chequeNo || '—' }}
+                                </td>
+
+                                <!-- OU -->
+                                <td class="px-3.5 py-2.5 text-gray-600">
+                                    <span v-if="line.ouName && line.ouName !== '—'" class="inline-flex items-center gap-1 text-[11px] bg-slate-100 px-2 py-0.5 rounded text-slate-700">
+                                        <i class="bi bi-diagram-3 text-[10px]"></i>
+                                        {{ line.ouName }}
+                                    </span>
+                                    <span v-else class="text-gray-400">—</span>
+                                </td>
+
+                                <!-- Description -->
+                                <td class="px-3.5 py-2.5 text-gray-600 max-w-xs truncate" :title="line.description">
+                                    {{ line.description || '—' }}
+                                </td>
+
+                                <!-- Debit -->
+                                <td class="px-3.5 py-2.5 text-right font-mono font-semibold"
+                                    :class="line.debitAmount > 0 ? 'text-emerald-700' : 'text-gray-400'">
+                                    {{ fmtCurrency(line.debitAmount) }}
+                                </td>
+
+                                <!-- Credit -->
+                                <td class="px-3.5 py-2.5 text-right font-mono font-semibold"
+                                    :class="line.creditAmount > 0 ? 'text-purple-700' : 'text-gray-400'">
+                                    {{ fmtCurrency(line.creditAmount) }}
+                                </td>
+                            </tr>
+                        </tbody>
+
+                        <!-- Detail Table Summary Footer -->
+                        <tfoot class="bg-gray-50/80 font-semibold text-xs border-t border-gray-200">
+                            <tr>
+                                <td colspan="6" class="px-3.5 py-2.5 text-right text-gray-600">
+                                    Total for Batch #{{ item.batchNumber }}:
+                                </td>
+                                <td class="px-3.5 py-2.5 text-right font-mono text-emerald-800 font-bold">
+                                    GHS {{ fmtCurrency(batchDebitSum(item)) }}
+                                </td>
+                                <td class="px-3.5 py-2.5 text-right font-mono text-purple-800 font-bold">
+                                    GHS {{ fmtCurrency(batchCreditSum(item)) }}
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Pagination Footer ──────────────────────────────────────── -->
+    <div v-if="filteredVoucherList.length > 0"
+         class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
+
+        <!-- Results count & Page size -->
+        <div class="flex items-center gap-3 text-xs text-gray-500">
+            <span>
+                Showing <strong class="text-gray-700">{{ startIndex }}</strong> to <strong class="text-gray-700">{{ endIndex }}</strong> of <strong class="text-gray-700">{{ filteredVoucherList.length }}</strong> vouchers
+            </span>
+            <div class="flex items-center gap-1.5 ml-2">
+                <span>Per page:</span>
+                <select v-model.number="pageSize"
+                        class="rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 focus:outline-none">
+                    <option v-for="size in pageSizeOptions" :key="size" :value="size">{{ size }}</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Page Buttons -->
+        <div class="flex items-center gap-1 text-xs">
+            <button type="button"
+                    @@click="goToPage(currentPage - 1)"
+                    :disabled="currentPage === 1"
+                    class="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <span class="px-3 py-1.5 font-medium text-gray-700">
+                Page {{ currentPage }} of {{ totalPages }}
+            </span>
+            <button type="button"
+                    @@click="goToPage(currentPage + 1)"
+                    :disabled="currentPage >= totalPages"
+                    class="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ── Voucher Preview Modal ──────────────────────────────────── -->
+    <voucher-preview-modal
+        v-if="showPreviewModal"
+        :voucher="selectedVoucher"
+        @@close="closePreviewModal">
+    </voucher-preview-modal>
+
+</div>
+
+<style>
+    .animate-fadeIn {
+        animation: fadeIn .18s ease-in-out;
+    }
+
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .rotate-90 {
+        transform: rotate(90deg);
+    }
+
+    .fade-enter-active, .fade-leave-active { transition: opacity .15s, transform .15s; }
+    .fade-enter-from, .fade-leave-to { opacity:0; transform:translateY(-4px); }
+</style>
+
+<script src="~/js/gl/unpaid-vat-withholding-vouchers.js" asp-append-version="true"></script>
