@@ -137,7 +137,7 @@
                             </div>
 
                             <!-- TIN -->
-                            <div>
+                            @*<div>
                                 <label for="tinNumber" class="label mb-1.5 block text-sm font-semibold text-gray-700">
                                     TIN Number: <span class="text-red-500">*</span>
                                 </label>
@@ -147,7 +147,7 @@
                                        required
                                        placeholder="TIN number"
                                        class="input-control" />
-                            </div>
+                            </div>*@
 
                             <!-- VAT Number -->
                             <div>
@@ -226,6 +226,7 @@
                             </div>
 
                             <!-- Tax Office -->
+                            @*
                             <div>
                                 <label for="taxOffice" class="label mb-1.5 block text-sm font-semibold text-gray-700">
                                     Tax Office
@@ -236,6 +237,7 @@
                                        placeholder="Tax office"
                                        class="input-control" />
                             </div>
+                            *@
 
                             <!-- Email -->
                             <div>
@@ -251,7 +253,7 @@
                             </div>
 
                             <!-- Resident -->
-                            <div class="flex items-center gap-2 self-end rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
+                            @*<div class="flex items-center gap-2 self-end rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
                                 <input id="isResident"
                                        v-model="form.isResident"
                                        type="checkbox"
@@ -259,7 +261,7 @@
                                 <label for="isResident" class="label cursor-pointer text-sm font-medium text-gray-600">
                                     Is Resident
                                 </label>
-                            </div>
+                            </div>*@
                         </div>
 
                         <hr class="my-4" />
@@ -270,7 +272,7 @@
                         <p class="my-4 text-blue-500">General Ledger Mapping</p>
 
                         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 my-4">
-                            <div>
+                            @*<div>
                                 <w-select
                                     v-model="form.debitAccountId"
                                     :options="accounts"
@@ -279,7 +281,7 @@
                                     label="Debit G/L:"
                                     required>
                                 </w-select>
-                            </div>
+                            </div>*@
 
                             <div>
                                 <w-select

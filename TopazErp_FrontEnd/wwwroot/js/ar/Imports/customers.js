@@ -23,9 +23,9 @@ const app = Vue.createApp({
             currentPage: 1,
             pageSize: 10,
             statusList: [
-                { id: 'a3b4c2f9-8e4d-4e79-b6b9-2d8c6b80b5fc', name: 'Active' },
-                { id: '6d1d2b1e-6c5e-4f31-9c3d-945d7f6e2a34', name: 'Inactive' },
-                { id: 'f28e71d1-63c9-4070-b7cb-2e5ce2cbe4a1', name: 'Dormant' }
+                { id: 1, name: 'Active' },
+                { id: 2, name: 'Inactive' },
+                { id: 3, name: 'Dormant' }
             ],
             columnMap: {
                 name: 'name',

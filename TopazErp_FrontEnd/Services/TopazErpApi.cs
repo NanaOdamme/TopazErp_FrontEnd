@@ -122,7 +122,298 @@ public partial class TopazErpApi : ITopazErpApi
 
         return null;
     }
+    //user management
+    
+    public async Task<AllUsersResponse> GetAllUsers(int pageNo, int pageSize)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+
+        string url = $"{_apiBaseUrl}User/ListAll?pageNo={pageNo}&pageSize={pageSize}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<AllUsersResponse>(json);
+        }
+
+        return new AllUsersResponse();
+    }
+     public async Task<BaseApiResponse> CreateUser(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        var url = $"{_apiBaseUrl}User/CreateUser";
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        using var response = await _httpClient.SendAsync(request);
+        var responseData = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"user creation failed ({(int)response.StatusCode}): {responseData}");
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? throw new InvalidOperationException(
+                   "The user Create API returned an empty or invalid response.");
+    }
+     
+    public async Task<BaseApiResponse> DeleteUser(long id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        var url = $"{_apiBaseUrl}User/DeleteUser?id={id}";
+
+        using var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        using var response = await _httpClient.SendAsync(request);
+        var responseData = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"user delete failed ({(int)response.StatusCode}): {responseData}");
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? throw new InvalidOperationException(
+                   "The user Delete API returned an empty or invalid response.");
+    }
+    
+    public async Task<UserResponse> GetCurrentUser()
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{_apiBaseUrl}User/GetCurrentUser");
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        
+        using var response = await _httpClient.SendAsync(request);
+        
+        if (!response.IsSuccessStatusCode) 
+            throw new HttpRequestException($"Current user request failed (HTTP {(int)response.StatusCode}).");
+        
+        string json = await response.Content.ReadAsStringAsync();
+        
+        var result = JsonConvert.DeserializeObject<UserResponse>(json);
+        
+        if (result?.Result == null) 
+            throw new InvalidOperationException("The current user response was empty.");
+        return result;
+    }
+    
+    public async Task<BaseApiResponse> UpdateUser(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        var url = $"{_apiBaseUrl}User/UpdateUser";
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        using var response = await _httpClient.SendAsync(request);
+        var responseData = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"user update failed ({(int)response.StatusCode}): {responseData}");
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? throw new InvalidOperationException(
+                   "The user Update API returned an empty or invalid response.");
+    }
+    
+    public async Task<ChangePasswordResponse> ChangePassword(ChangePasswordDto dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}User/ChangePassword";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            var result = JsonConvert.DeserializeObject<ChangePasswordResponse>(json);
+            return result;
+        }
+
+        return new ChangePasswordResponse { };
+    }
+    
+
+    public async Task<RolesResponse> GetRoles()
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+
+        string url = $"{_apiBaseUrl}User/GetRoles";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<RolesResponse>(json);
+        }
+
+        return new RolesResponse
+        {
+            Result = new RolesResult()
+        };
+    }
+    
+    public async Task<RolePermissionsResponse> GetAllRoles(int pageNo, int pageSize)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+
+        string url = $"{_apiBaseUrl}Role/ListAll?pageNo={pageNo}&pageSize={pageSize}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<RolePermissionsResponse>(json);
+        }
+
+        return new RolePermissionsResponse();
+    }
+    
+    public async Task<PermissionsResponse> GetPermissions()
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+
+        string url = $"{_apiBaseUrl}Role/GetPermissions";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<PermissionsResponse>(json);
+        }
+
+        return new PermissionsResponse();
+
+    }
+
+    public async Task<PermissionsResponse> GetAllPermissionsForRole(string roleName)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+
+        string url = $"{_apiBaseUrl}Role/GetAllPermissionsForRole?roleName={roleName}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<PermissionsResponse>(json);
+        }
+
+        return new PermissionsResponse();
+
+    }
+
+    public async Task<BaseApiResponse> CreateRole(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        var url = $"{_apiBaseUrl}Role/CreateRole";
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        using var response = await _httpClient.SendAsync(request);
+        var responseData = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"role creation failed ({(int)response.StatusCode}): {responseData}");
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? throw new InvalidOperationException(
+                   "The role Create API returned an empty or invalid response.");
+    }
+
+    public async Task<BaseApiResponse> UpdateRole(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        var url = $"{_apiBaseUrl}Role/UpdateRole";
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        using var response = await _httpClient.SendAsync(request);
+        var responseData = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"role update failed ({(int)response.StatusCode}): {responseData}");
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? throw new InvalidOperationException(
+                   "The role Update API returned an empty or invalid response.");
+    }
+
+    public async Task<BaseApiResponse> DeleteRole(int id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        var url = $"{_apiBaseUrl}Role/DeleteRole?id={id}";
+
+        using var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        using var response = await _httpClient.SendAsync(request);
+        var responseData = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"role delete failed ({(int)response.StatusCode}): {responseData}");
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? throw new InvalidOperationException(
+                   "The role Delete API returned an empty or invalid response.");
+    }
+    
     //auditlogs
+    
     public async Task<AuditLogResponse> GetAuditLogs(DateTime startDate, DateTime endDate)
     {
         var authToken = _claimsHelper.GetAuthToken();

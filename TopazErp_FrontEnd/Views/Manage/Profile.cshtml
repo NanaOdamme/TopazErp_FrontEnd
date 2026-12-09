@@ -1,212 +1,205 @@
 ﻿@{
-    ViewBag.Title = "Profile";
+    ViewBag.Title = "My Profile";
     Layout = "~/Views/Shared/_adminTenantLayout.cshtml";
 }
+
+<style>
+    .profile-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        background: rgba(15, 23, 42, .65);
+    }
+    .profile-modal {
+        display: flex;
+        flex-direction: column;
+        width: min(640px, 100%);
+        max-height: calc(100vh - 36px);
+        overflow: hidden;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 25px 60px rgba(15, 23, 42, .3);
+    }
+    .profile-modal-body {
+        overflow: auto;
+        padding: 22px;
+    }
+</style>
 
 <div class="content">
     <div class="mb-6 content-header">
         <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
             <span>Manage</span>
             <i class="bi bi-chevron-right text-xs"></i>
-            <span class="text-blue-600 font-medium">User Profile</span>
+            <span class="text-sky-600 font-medium">My Profile</span>
+        </div>
+    </div>
+
+    <div id="app" class="space-y-5">
+        <div v-if="error" role="alert"
+             class="flex items-center gap-3 p-4 rounded-lg border border-red-200 bg-red-50 text-red-700">
+            <i class="bi bi-exclamation-circle text-lg" aria-hidden="true"></i>
+            <p class="text-sm">{{ error }}</p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div v-if="loading" class="bg-white rounded-xl border border-gray-200 p-12 text-center">
+            <i class="bi bi-arrow-repeat animate-spin text-3xl text-sky-600" aria-hidden="true"></i>
+            <p class="text-sm text-gray-500 mt-3">Loading your profile...</p>
+        </div>
 
-            <div class="page-title">
-                <h2 class="text-2xl font-semibold text-gray-800">
-                    User Profile
-                </h2>
+        <div v-else-if="!user" class="bg-white rounded-xl border border-gray-200 p-12 text-center">
+            <i class="bi bi-person-exclamation text-4xl text-gray-300" aria-hidden="true"></i>
+            <p class="text-sm text-gray-500 mt-3">Unable to load your profile information.</p>
+            <button type="button" @@click="getUser()"
+                    class="mt-4 px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg">
+                <i class="bi bi-arrow-clockwise mr-1" aria-hidden="true"></i> Try Again
+            </button>
+        </div>
 
-                <p class="text-sm text-gray-500">
-                    Manage your user profile and account information
-                </p>
+        <template v-else>
+            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <div class="h-28 sm:h-36 bg-gradient-to-r from-slate-800 via-slate-700 to-zinc-800 relative overflow-visible">
+                    <div class="absolute inset-0 opacity-10"
+                         style="background-image: radial-gradient(circle, white 1px, transparent 1px); background-size: 20px 20px;"></div>
+                </div>
+
+                <div class="px-5 sm:px-7 pb-6">
+                    <div class="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12 relative z-10">
+                        <div class="w-24 h-24 rounded-full bg-white p-1.5 shadow-md shrink-0">
+                            <div class="w-full h-full rounded-full bg-slate-100 flex items-center justify-center text-slate-700 text-3xl font-bold">
+                                {{ (user.fullName || user.userName || 'U').charAt(0).toUpperCase() }}
+                            </div>
+                        </div>
+                        <div class="flex-1 pb-1">
+                            <h3 class="text-xl font-bold text-gray-800">{{ user.fullName || '—' }}</h3>
+                            <p class="text-sm text-gray-500 mt-1">@@{{ user.userName }}</p>
+                        </div>
+                        <div class="pb-1 flex flex-wrap items-center gap-3">
+                            <span v-if="user.isActive"
+                                  class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Active Account
+                            </span>
+                            <span v-else
+                                  class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-700">
+                                <span class="w-2 h-2 rounded-full bg-red-500"></span> Inactive Account
+                            </span>
+                            <button ref="editButton" type="button" @@click="openEditor()" :disabled="saving"
+                                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg disabled:opacity-50">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i> Edit Profile
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 border-t border-gray-100 mt-6 pt-5">
+                        <div>
+                            <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">User ID</p>
+                            <p class="text-sm font-semibold text-gray-700 mt-1">#{{ user.id }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">Account Created</p>
+                            <p class="text-sm font-semibold text-gray-700 mt-1">{{ user.creationTime }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">Email</p>
+                            <p class="text-sm font-semibold text-gray-700 mt-1 break-all">{{ user.emailAddress || '—' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600">
+                            <i class="bi bi-person-vcard text-lg" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-800">Personal Information</h3>
+                            <p class="text-xs text-gray-400 mt-0.5">Your basic account information</p>
+                        </div>
+                    </div>
+                    <div class="space-y-5">
+                        <div>
+                            <p class="text-xs text-gray-400 mb-1">Full Name</p>
+                            <p class="text-sm font-medium text-gray-700">{{ user.fullName || '—' }}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><p class="text-xs text-gray-400 mb-1">First Name</p><p class="text-sm font-medium text-gray-700">{{ user.name || '—' }}</p></div>
+                            <div><p class="text-xs text-gray-400 mb-1">Surname</p><p class="text-sm font-medium text-gray-700">{{ user.surname || '—' }}</p></div>
+                        </div>
+                        <div><p class="text-xs text-gray-400 mb-1">Username</p><p class="text-sm font-medium text-gray-700">{{ user.userName || '—' }}</p></div>
+                        <div><p class="text-xs text-gray-400 mb-1">Email Address</p><p class="text-sm font-medium text-gray-700 break-all">{{ user.emailAddress || '—' }}</p></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 rounded-lg bg-violet-50 flex items-center justify-center text-violet-600">
+                            <i class="bi bi-shield-lock text-lg" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-800">Roles</h3>
+                            <p class="text-xs text-gray-400 mt-0.5">Roles assigned to your account</p>
+                        </div>
+                    </div>
+                    <div v-if="user.roles.length" class="flex flex-wrap gap-2">
+                        <span v-for="(role, index) in user.roles" :key="index"
+                              class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-50 text-violet-700 border border-violet-100 text-xs font-semibold">
+                            <i class="bi bi-shield-check" aria-hidden="true"></i> {{ role }}
+                        </span>
+                    </div>
+                    <div v-else class="flex flex-col items-center justify-center py-10 text-center">
+                        <i class="bi bi-shield-x text-3xl text-gray-300" aria-hidden="true"></i>
+                        <p class="text-sm text-gray-400 mt-3">{{ user.rolesAvailable ? 'No roles assigned to this account.' : 'Roles are unavailable.' }}</p>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <div v-if="editorOpen" class="profile-modal-backdrop"
+             @@click.self="closeEditor()" @@keydown.esc.stop.prevent="closeEditor()">
+            <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title">
+                <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200">
+                    <div>
+                        <h3 id="edit-profile-title" class="text-base font-semibold text-gray-800">Edit Profile</h3>
+                        <p class="text-xs text-gray-500 mt-1">Update your personal account details.</p>
+                    </div>
+                    <button type="button" @@click="closeEditor()" :disabled="saving"
+                            class="text-gray-500 hover:text-gray-800" aria-label="Close edit profile">Close</button>
+                </div>
+                <div class="profile-modal-body">
+                    <p v-if="editorError" role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ editorError }}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label for="profileName" class="label block text-sm font-semibold text-gray-700">First Name <span class="text-red-500">*</span>
+                            <input id="profileName" ref="profileName" v-model="form.name" class="input-control" autocomplete="given-name" :disabled="saving" />
+                        </label>
+                        <label for="profileSurname" class="label block text-sm font-semibold text-gray-700">Surname <span class="text-red-500">*</span>
+                            <input id="profileSurname" v-model="form.surname" class="input-control" autocomplete="family-name" :disabled="saving" />
+                        </label>
+                        <label for="profileUserName" class="label block text-sm font-semibold text-gray-700">Username <span class="text-red-500">*</span>
+                            <input id="profileUserName" v-model="form.userName" class="input-control" autocomplete="username" :disabled="saving" />
+                        </label>
+                        <label for="profileEmail" class="label block text-sm font-semibold text-gray-700">Email Address <span class="text-red-500">*</span>
+                            <input id="profileEmail" v-model="form.emailAddress" class="input-control" type="email" autocomplete="email" :disabled="saving" />
+                        </label>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 px-5 py-4 border-t border-gray-200">
+                    <button type="button" @@click="closeEditor()" :disabled="saving"
+                            class="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50">Cancel</button>
+                    <button type="button" @@click="updateProfile()" :disabled="saving"
+                            class="px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg disabled:opacity-50">
+                        <i v-if="saving" class="bi bi-arrow-repeat animate-spin" aria-hidden="true"></i>
+                        {{ saving ? 'Saving...' : 'Save Changes' }}
+                    </button>
+                </div>
             </div>
         </div>
     </div>
-    <div class="card" data-card-title="Profile">
-        <div id="app">
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-6">
-
-    <!-- Spacer -->
-    <div class="hidden sm:block sm:col-span-1"></div>
-
-
-    <!-- Left Column -->
-    <div class="sm:col-span-5">
-
-        <!-- First Name -->
-        <div class="mb-5">
-
-           <label  class="label block mb-2 text-sm font-semibold text-gray-700">
-                First Name:
-            </label>
-
-            <input type="text"
-                   v-model="name"
-                   ref="name"
-                   placeholder="First Name"
-                   :class="[
-                       'w-full px-4 py-2.5 rounded-lg text-sm transition focus:outline-none focus:ring-2',
-                       errors.name
-                           ? 'border border-red-500 focus:ring-red-500'
-                           : 'border border-gray-300 focus:border-blue-500 focus:ring-blue-500'
-                   ]">
-
-            <p v-if="errors.name"
-               class="mt-1.5 text-sm text-red-600">
-                {{ errors.name }}
-            </p>
-
-        </div>
-
-
-        <!-- Username -->
-        <div class="mb-5">
-
-           <label  class="label block mb-2 text-sm font-semibold text-gray-700">
-                Username:
-            </label>
-
-            <input type="text"
-                   v-model="userName"
-                   ref="userName"
-                   :readonly="userName == 'admin'"
-                   placeholder="Username"
-                   :class="[
-                       'w-full px-4 py-2.5 rounded-lg text-sm transition focus:outline-none focus:ring-2',
-                       errors.userName
-                           ? 'border border-red-500 focus:ring-red-500'
-                           : 'border border-gray-300 focus:border-blue-500 focus:ring-blue-500',
-                       userName == 'admin'
-                           ? 'bg-gray-100 text-gray-500'
-                           : 'bg-white'
-                   ]">
-
-            <p v-if="errors.userName"
-               class="mt-1.5 text-sm text-red-600">
-                {{ errors.userName }}
-            </p>
-
-        </div>
-
-
-        <!-- Phone Number -->
-        <div class="mb-5">
-
-           <label  class="label block mb-2 text-sm font-semibold text-gray-700">
-                Phone Number:
-            </label>
-
-            <input type="text"
-                   v-model="phoneNumber"
-                   ref="phoneNumber"
-                   placeholder="Phone Number"
-                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg
-                          text-sm text-gray-700 bg-white
-                          focus:outline-none focus:ring-2
-                          focus:ring-blue-500 focus:border-blue-500">
-
-        </div>
-
-    </div>
-
-
-    <!-- Right Column -->
-    <div class="sm:col-span-5">
-
-        <!-- Last Name -->
-        <div class="mb-5">
-
-           <label  class="label block mb-2 text-sm font-semibold text-gray-700">
-                Last Name:
-            </label>
-
-            <input type="text"
-                   v-model="surname"
-                   ref="surname"
-                   placeholder="Last Name"
-                   :class="[
-                       'w-full px-4 py-2.5 rounded-lg text-sm transition focus:outline-none focus:ring-2',
-                       errors.surname
-                           ? 'border border-red-500 focus:ring-red-500'
-                           : 'border border-gray-300 focus:border-blue-500 focus:ring-blue-500'
-                   ]">
-
-            <p v-if="errors.surname"
-               class="mt-1.5 text-sm text-red-600">
-                {{ errors.surname }}
-            </p>
-
-        </div>
-
-
-        <!-- Email -->
-        <div class="mb-5">
-
-           <label  class="label block mb-2 text-sm font-semibold text-gray-700">
-                Email:
-            </label>
-
-            <input type="text"
-                   v-model="emailAddress"
-                   ref="emailAddress"
-                   placeholder="Email"
-                   :class="[
-                       'w-full px-4 py-2.5 rounded-lg text-sm transition focus:outline-none focus:ring-2',
-                       errors.emailAddress
-                           ? 'border border-red-500 focus:ring-red-500'
-                           : 'border border-gray-300 focus:border-blue-500 focus:ring-blue-500'
-                   ]">
-
-            <p v-if="errors.emailAddress"
-               class="mt-1.5 text-sm text-red-600">
-                {{ errors.emailAddress }}
-            </p>
-
-        </div>
-
-
-        <!-- Update Button -->
-        <div class="flex justify-end mt-6">
-
-            <button type="button"
-                    v-on:click="updateProfile()"
-                    :disabled="isLoading"
-                    class="inline-flex items-center justify-center gap-2
-                           px-5 py-2.5
-                           bg-blue-600 hover:bg-blue-700
-                           disabled:bg-blue-400
-                           text-white text-sm font-medium
-                           rounded-lg shadow-sm
-                           transition duration-200
-                           focus:outline-none focus:ring-2
-                           focus:ring-blue-500 focus:ring-offset-2">
-
-                <span v-if="!isLoading">
-                    Update
-                </span>
-
-                <span v-else class="flex items-center gap-2">
-                    Updating...
-                    <i class="bi bi-arrow-repeat animate-spin"></i>
-                </span>
-
-            </button>
-
-        </div>
-
-    </div>
-
 </div>
-        </div>
-       
-    </div>
-</div>
-
-
 
 <script src="~/js/manage/profile.js" asp-append-version="true"></script>
-
-
-

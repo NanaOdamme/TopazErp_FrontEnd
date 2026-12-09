@@ -305,9 +305,9 @@
                         console.warn('School profile endpoint unavailable, trying the shared profile:', error);
                     }
 
-                    if (!profile) {
+                    /*if (!profile) {
                         profile = await this.getBusinessProfileFallback();
-                    }
+                    }*/
 
                     if (!profile) return;
 
@@ -320,7 +320,7 @@
                 }
             },
 
-            async getBusinessProfileFallback() {
+           /* async getBusinessProfileFallback() {
                 try {
                     const response = await axios.get(ENDPOINTS.businessProfile);
                     return response.data?.result || null;
@@ -328,7 +328,7 @@
                     console.warn('Shared profile unavailable:', error);
                     return null;
                 }
-            },
+            },*/
 
             hydrate(p) {
                 this.isHydrating = true;

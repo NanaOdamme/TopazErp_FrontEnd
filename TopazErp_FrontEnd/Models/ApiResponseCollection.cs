@@ -6,6 +6,45 @@ public class ApiResponseCollection
 {
     
 }
+public class AllUsersResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public UsersListsDto Result { get; set; }
+}
+public class UserResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public UserDto Result { get; set; }
+}
+
+public class RolesResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public RolesResult Result { get; set; }
+}
+
+public class ChangePasswordResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public bool Result { get; set; }
+}
+
+public class RolesResult
+{
+    [JsonProperty("items")]
+    public List<RoleDto> Items { get; set; } = new List<RoleDto>();
+}
+public class RolePermissionsResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public RolePermissions Result { get; set; }
+}
+public class PermissionsResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<Permissions> Result { get; set; }
+}
+
 public class SystemNumberResponse : BaseApiResponseModel
 {
     [JsonProperty("result")]

@@ -159,8 +159,7 @@ public class Customer: AuditedEntity<Guid>
     public Guid CustomerGroupId { get; set; }
     public string CustomerGroupName { get; set; } = string.Empty;
     public string Name { get; set; }
-    public string StatusId { get; set; } = string.Empty;
-    public string StatusName { get; set; } = string.Empty;
+    public int Status { get; set; }
     public string Address { get; set; } = string.Empty;
     public string TinNumber { get; set; } = string.Empty;
     public string VatNumber { get; set; } = string.Empty;
@@ -192,7 +191,7 @@ public class Supplier: AuditedEntity<Guid>
     public string AccountNumber { get; set; }
     public Guid SupplierGroupId { get; set; }
     public string SupplierGroupName { get; set; }
-    public string StatusId { get; set; }
+    public int Status { get; set; }
     public string StatusName { get; set; }
     public decimal Balance { get; set; }
     public Guid VatAccountId { get; set; }

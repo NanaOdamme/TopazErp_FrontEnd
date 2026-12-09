@@ -1,235 +1,456 @@
-﻿
-@{
+﻿@{
     ViewBag.Title = "Users";
     Layout = "~/Views/Shared/_adminTenantLayout.cshtml";
 }
 
+<style>
+    [v-cloak] { display: none; }
 
-<div class="app-content content">
-    <div class="content-wrapper">
-        <div class="content-header row">
-            <div class="content-header-left col-md-6 col-12 mb-2">
-                <h3 class="content-header-title"> Users </h3>
-                <div class="row breadcrumbs-top">
-                    <div class="breadcrumb-wrapper col-12">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item">
-                                <a href="#"> Manage </a>
-                            </li>
+    .usr-avatar {
+        width: 34px; height: 34px; flex: 0 0 auto; display: inline-flex;
+        align-items: center; justify-content: center; border-radius: 999px;
+        background: #e0f2fe; color: #0369a1; font-size: 12px; font-weight: 700;
+        letter-spacing: .02em;
+    }
+    .usr-chip {
+        display: inline-flex; align-items: center; gap: 4px; margin: 1px 3px 1px 0;
+        padding: 2px 8px; font-size: 11.5px; font-weight: 600; border-radius: 999px;
+        background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; white-space: nowrap;
+    }
+    .usr-chip--muted { background: #fff; color: #94a3b8; border-style: dashed; }
+    .usr-badge {
+        display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px;
+        font-size: 11.5px; font-weight: 600; border-radius: 999px;
+    }
+    .usr-badge::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+    .usr-badge--active { background: #ecfdf5; color: #047857; }
+    .usr-badge--inactive { background: #fef2f2; color: #b91c1c; }
+    .usr-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: #475569; }
 
-                            <li class="breadcrumb-item active">
-                                Users
-                            </li>
-                        </ol>
-                    </div>
-                </div>
-            </div>
+    .usr-toolbar {
+        display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+        padding: 14px; border-bottom: 1px solid #e5e7eb; background: #f8fafc;
+    }
+    @@media (min-width: 768px) {
+        .usr-toolbar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    }
+    .usr-search { position: relative; display: flex; align-items: center; }
+    .usr-search i { position: absolute; left: 11px; color: #94a3b8; font-size: 13px; pointer-events: none; }
+    .usr-search input {
+        width: 100%; padding: 8px 34px 8px 32px; font-size: 14px; color: #1f2937;
+        background: #fff; border: 1px solid #d1d5db; border-radius: 9px; outline: none;
+    }
+    .usr-search input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, .15); }
+    .usr-search button {
+        position: absolute; right: 6px; width: 24px; height: 24px; display: flex;
+        align-items: center; justify-content: center; color: #64748b;
+        border: 0; border-radius: 6px; background: transparent;
+    }
+    .usr-search button:hover { background: #e2e8f0; color: #0f172a; }
 
+    .usr-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: #eef2f7; border-radius: 9px; }
+    .usr-seg button {
+        padding: 5px 11px; font-size: 12.5px; font-weight: 600; color: #475569;
+        background: transparent; border: 0; border-radius: 7px; white-space: nowrap;
+    }
+    .usr-seg button:hover { color: #0f172a; }
+    .usr-seg button.is-active { background: #fff; color: #0369a1; box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
+
+    /* modal: the body is the only scroll container */
+    .usr-modal-backdrop {
+        position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center;
+        justify-content: center; padding: 16px; background: rgba(15, 23, 42, .65);
+        overscroll-behavior: contain;
+    }
+    .usr-modal {
+        display: flex; flex-direction: column; width: min(720px, 100%);
+        max-height: calc(100dvh - 32px); overflow: hidden; border-radius: 16px;
+        background: #fff; box-shadow: 0 25px 60px rgba(15, 23, 42, .32);
+    }
+    .usr-modal__head, .usr-modal__foot { flex: 0 0 auto; }
+    .usr-modal form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+    .usr-modal-body {
+        flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px;
+        overscroll-behavior: contain; scrollbar-gutter: stable;
+    }
+    .usr-role-list { max-height: 190px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 10px; }
+    .usr-role-row { display: flex; align-items: center; gap: 9px; padding: 7px 11px; cursor: pointer; }
+    .usr-role-row:hover { background: #f8fafc; }
+    .usr-role-row input { width: 15px; height: 15px; accent-color: #0284c7; margin: 0; flex: 0 0 auto; }
+    .usr-role-row span { font-size: 13.5px; color: #334155; }
+    .usr-role-row code { font-size: 11px; color: #94a3b8; }
+    .usr-view-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px 16px; align-items: baseline; }
+    .usr-view-grid dt { font-size: 12.5px; font-weight: 600; color: #64748b; }
+    .usr-view-grid dd { margin: 0; font-size: 14px; color: #1f2937; overflow-wrap: anywhere; }
+    @@media (max-width: 640px) { .usr-view-grid { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
+        .usr-view-grid dd { margin-bottom: 10px; } }
+    .usr-warn {
+        display: flex; gap: 9px; padding: 10px 12px; border-radius: 10px;
+        background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 12.5px;
+    }
+    .usr-pw-toggle {
+        position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+        font-size: 12px; font-weight: 600; color: #0369a1; background: transparent; border: 0;
+    }
+</style>
+
+<div class="content">
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
+            <span>Manage</span>
+            <i class="bi bi-chevron-right text-xs" aria-hidden="true"></i>
+            <span class="text-blue-600 font-medium">Users</span>
         </div>
-        <div class="content-body">
-            <!-- Basic Tables start -->
-            <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 my-2">
-                <div class="col-12">
-                    <div class="card">
-                        <div class="card-header">
-                            <h4 class="card-title"> Users  </h4>
-                            <a class="heading-elements-toggle"><i class="la la-ellipsis-v font-medium-3"></i></a>
-                            <div class="heading-elements">
-                                <ul class="list-inline mb-0">
-                                    <li><a data-action="expand"><i class="ft-maximize"></i></a></li>
-                                    <li><a data-action="close"><i class="ft-x"></i></a></li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="card-content collapse show">
-                            <div class="card-body" id="app">
+        <div class="page-title">
+            <h2 class="text-lg font-semibold text-gray-800">Users Management</h2>
+        </div>
+    </div>
 
-                                <div class="row d-flex justify-content-between mb-3">
+    <div id="app" class="space-y-5" v-cloak>
+        <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-sky-50 flex items-center justify-center text-sky-600">
+                        <i class="bi bi-people" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-800">Users</h1>
+                        <p class="text-sm text-gray-500 mt-1">
+                            <span v-if="totalCount">{{ totalCount }} user<span v-if="totalCount !== 1">s</span> · </span>
+                            Manage accounts and the roles assigned to them.
+                        </p>
+                    </div>
+                </div>
+                <button type="button" @@click="openCreate()" :disabled="!canCreate"
+                        class="inline-flex justify-center items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg disabled:opacity-50">
+                    <i class="bi bi-person-plus" aria-hidden="true"></i> Add User
+                </button>
+            </div>
+        </div>
 
-                                    <h6 class="d-flex justify-content-start">   </h6>
+        <div v-if="usersError" role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            Unable to retrieve users.
+            <button type="button" @@click="getUsers()" class="ml-2 font-semibold underline">Try again</button>
+        </div>
 
-                                    <button class="inline-flex items-center justify-center gap-2 rounded-lg
-                                       px-6 py-2.5 text-sm font-semibold text-white shadow-sm
-                                       transition disabled:cursor-not-allowed disabled:opacity-60 bg-blue-500 hover:bg-blue-700"  v-on:click="resetModal()" type="button" data-target="#user-modal" data-toggle="modal"> Create New User</button>
+        <div v-if="rolesError" role="alert" class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            Roles could not be loaded, so role names are shown as ids and new users cannot be given roles.
+            <button type="button" @@click="getRoles()" class="ml-2 font-semibold underline">Try again</button>
+        </div>
 
-                                </div>
-
-                                <div class="element-box-tp">
-
-                                    <div class="table-responsive">
-                                        <table class="table table-padded">
-                                            <thead>
-                                                <tr>
-
-                                                    <th>First Name</th>
-                                                    <th>Last Name</th>
-                                                    <th>Username</th>
-                                                    <th>Email Address</th>
-                                                    <th> Status </th>
-                                                    <th> Actions </th>
-
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-
-                                                <tr v-for="(user,index) in userList" :key="user.id">
-                                                    <td>
-                                                        <div class="">  {{user.name}} </div>
-                                                    </td>
-
-                                                    <td>
-                                                        <div class=""> {{user.surname}} </div>
-                                                    </td>
-
-                                                    <td>
-                                                        <div class=""> {{user.userName}} </div>
-                                                    </td>
-
-                                                    <td>
-                                                        <div class=""> {{user.emailAddress}} </div>
-                                                    </td>
-
-                                                    <td v-if="user.isActive"> Active </td>
-
-                                                    <td v-else> Inactive </td>
-
-                                                    <td class="row-actions">
-
-                                                        <button type="button" v-on:click="viewUserDetails(user)" class="inline-flex items-center justify-center gap-2 rounded-lg
-                                       px-6 py-2.5 text-sm font-semibold text-white shadow-sm
-                                       transition disabled:cursor-not-allowed disabled:opacity-60 bg-blue-500 hover:bg-blue-700"  aria-expanded="false"> View Details </button>
-
-                                                        <button type="button" v-on:click="deleteUser(user)" v-if="user.isActive" class="inline-flex items-center justify-center gap-2 rounded-lg
-                                       px-6 py-2.5 text-sm font-semibold text-white shadow-sm
-                                       transition disabled:cursor-not-allowed disabled:opacity-60 bg-blue-500 hover:bg-blue-700"  aria-expanded="false"> Delete </button>
-
-                                                    </td>
-                                                </tr>
-
-                                            </tbody>
-                                        </table>
-
-                                    </div>
-
-                                    <div class="row justify-content-between" v-if="userList.length">
-
-                                        <div class="col-sm-12 col-md-5">
-                                            <div class="dataTables_info" id="dataTable1_info" role="status" aria-live="polite"> Showing {{lowerBound}} - {{upperBound}} of {{totalCount}} records </div>
-                                        </div>
-
-                                        <div class="col-sm-12 col-md-7">
-
-                                            <div class="dataTables_paginate paging_simple_numbers">
-
-                                                <ul class="pagination justify-content-end">
-
-                                                    <li class="paginate_button page-item" :class="{active: pageNo === page}" v-for="page in pageList" :key="page"><a href="#" aria-controls="dataTable1" data-dt-idx="1" tabindex="0" class="page-link" @@click.prevent="onPageChanged(page)"> {{ page }} </a></li>
-
-                                                </ul>
-
-                                            </div>
-                                        </div>
-
-                                    </div>
-
-
-                                    <div aria-hidden="true" aria-labelledby="exampleModalLabel" class="modal fade" id="user-modal" role="dialog" tabindex="-1">
-                                        <div class="modal-dialog" role="document">
-                                            <div class="modal-content">
-                                                <div class="modal-header">
-                                                    <h5 class="modal-title" id="exampleModalLabel"> {{modalTitle}} </h5>
-                                                    <button aria-label="Close" class="close" data-dismiss="modal" type="button"><span aria-hidden="true"> &times;</span></button>
-                                                </div>
-                                                <div class="modal-body">
-
-                                                    <div class="">
-                                                        <label> <strong>First Name:</strong> </label>
-                                                        <input type="text" class="input-control" v-model="name" ref="name" placeholder="First Name">
-                                                        <span class="text-red-500" v-if="!$v.name.required && $v.name.$dirty"> First name field is required </span>
-
-                                                    </div>
-
-                                                    <div class="">
-                                                        <label> <strong>Last Name:</strong> </label>
-                                                        <input type="text" class="input-control" v-model="surname" ref="surname" placeholder="Last Name">
-                                                        <span class="text-red-500" v-if="!$v.surname.required && $v.userName.$dirty"> Last name field is required </span>
-
-                                                    </div>
-
-                                                    <div class="">
-                                                        <label> <strong> Username:</strong> </label>
-                                                        <input type="text" class="input-control" v-model="userName" ref="userName" placeholder="Username">
-                                                        <span class="text-red-500" v-if="!$v.userName.required && $v.userName.$dirty"> Username field is required </span>
-
-                                                    </div>
-
-                                                    <div class="">
-                                                        <label> <strong> Email :</strong> </label>
-
-                                                        <input type="text" class="input-control" v-model="emailAddress" ref="emailAddress" placeholder="Email">
-                                                        <span class="text-red-500" v-if="!$v.emailAddress.required && $v.emailAddress.$dirty"> Email field is required </span>
-
-                                                    </div>
-
-                                                    <div class="" v-if="id == null">
-                                                        <label> <strong> Password :</strong> </label>
-                                                        <input type="password" class="input-control" ref="password" v-model="password" placeholder="*******">
-
-                                                    </div>
-
-                                                    <div class="" v-if="id == null">
-                                                        <label> <strong> Conform Password :</strong> </label>
-                                                        <input type="password" class="input-control" ref="passwordConfirm" v-model="passwordConfirm" placeholder="*******">
-
-                                                    </div>
-
-                                                    <div class="">
-                                                        <label> <strong> Role :</strong> </label>
-
-                                                        <select class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 mb-3" v-model="selectedRole">
-                                                            <option value="">Select Role</option>
-                                                            <option :value="role.normalizedName" v-for="role in roleList"> {{role.name}} </option>
-                                                        </select>
-                                                        <span class="text-red-500" v-if="!$v.selectedRole.required && $v.selectedRole.$dirty"> Role field is required </span>
-
-                                                    </div>
-
-                                                </div>
-
-                                                <div class="modal-footer">
-                                                    <button class="inline-flex items-center justify-center gap-2 rounded-lg
-                                       px-6 py-2.5 text-sm font-semibold text-white shadow-sm
-                                       transition disabled:cursor-not-allowed disabled:opacity-60 bg-blue-500 hover:bg-blue-700"  data-dismiss="modal" type="button"> Close </button>
-                                                    <button class="inline-flex items-center justify-center gap-2 rounded-lg
-                                       px-6 py-2.5 text-sm font-semibold text-white shadow-sm
-                                       transition disabled:cursor-not-allowed disabled:opacity-60 bg-blue-500 hover:bg-blue-700"  :disabled="isLoading" type="button" v-on:click="saveUser()">
-
-                                                        Save changes
-
-                                                        <i class="la la-circle-o-notch spinner" v-if="isLoading"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div class="usr-toolbar">
+                <div class="usr-search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" v-model="search" placeholder="Filter by name, username, email or role…"
+                           aria-label="Filter users on this page" />
+                    <button v-if="search" type="button" @@click="search = ''" aria-label="Clear filter">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="usr-seg" role="group" aria-label="Filter by status">
+                        <button type="button" @@click="statusFilter = 'all'"
+                                :class="{ 'is-active': statusFilter === 'all' }" :aria-pressed="statusFilter === 'all' ? 'true' : 'false'">All</button>
+                        <button type="button" @@click="statusFilter = 'active'"
+                                :class="{ 'is-active': statusFilter === 'active' }" :aria-pressed="statusFilter === 'active' ? 'true' : 'false'">Active</button>
+                        <button type="button" @@click="statusFilter === 'inactive' ? statusFilter = 'all' : statusFilter = 'inactive'"
+                                :class="{ 'is-active': statusFilter === 'inactive' }" :aria-pressed="statusFilter === 'inactive' ? 'true' : 'false'">Inactive</button>
                     </div>
                 </div>
             </div>
 
+            <div v-if="isShimmerLoading" class="p-12 text-center" role="status">
+                <i class="bi bi-arrow-repeat animate-spin text-3xl text-sky-600" aria-hidden="true"></i>
+                <p class="text-sm text-gray-500 mt-3">Loading users…</p>
+            </div>
 
+            <div v-else-if="!userList.length" class="p-12 text-center">
+                <i class="bi bi-person-x text-3xl text-gray-300" aria-hidden="true"></i>
+                <p class="text-sm text-gray-500 mt-3">No users found.</p>
+                <button type="button" @@click="openCreate()" :disabled="!canCreate"
+                        class="mt-4 text-sm font-semibold text-sky-600 underline disabled:opacity-50">Add the first user</button>
+            </div>
+
+            <div v-else-if="!filteredUsers.length" class="p-12 text-center">
+                <i class="bi bi-funnel text-3xl text-gray-300" aria-hidden="true"></i>
+                <p class="text-sm text-gray-500 mt-3">No user on this page matches the filter.</p>
+                <button type="button" @@click="resetFilters()" class="mt-4 text-sm font-semibold text-sky-600 underline">Clear filters</button>
+            </div>
+
+            <div v-else class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+                        <tr>
+                            <th scope="col" class="px-5 py-3">User</th>
+                            <th scope="col" class="px-5 py-3">Username</th>
+                            <th scope="col" class="px-5 py-3">Roles</th>
+                            <th scope="col" class="px-5 py-3">Status</th>
+                            <th scope="col" class="px-5 py-3">Created</th>
+                            <th scope="col" class="px-5 py-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        <tr v-for="user in filteredUsers" :key="user.id" class="hover:bg-gray-50">
+                            <td class="px-5 py-3">
+                                <div class="flex items-center gap-3">
+                                    <span class="usr-avatar" aria-hidden="true">{{ initials(user) }}</span>
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-gray-800 truncate">{{ fullName(user) }}</p>
+                                        <p class="text-xs text-gray-500 truncate">{{ user.emailAddress || '—' }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-5 py-3"><span class="usr-mono">{{ user.userName || '—' }}</span></td>
+                            <td class="px-5 py-3">
+                                <template v-if="userRoles(user).length">
+                                    <span v-for="role in userRoles(user).slice(0, 3)" :key="role" class="usr-chip">{{ role }}</span>
+                                    <span v-if="userRoles(user).length > 3" class="usr-chip">+{{ userRoles(user).length - 3 }}</span>
+                                </template>
+                                <span v-else class="usr-chip usr-chip--muted">No roles</span>
+                            </td>
+                            <td class="px-5 py-3">
+                                <span class="usr-badge" :class="user.isActive ? 'usr-badge--active' : 'usr-badge--inactive'">
+                                    {{ user.isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-3 text-gray-600 whitespace-nowrap">{{ formatDate(user.creationTime) }}</td>
+                            <td class="px-5 py-3">
+                                <div class="flex items-center justify-end gap-2">
+                                    <button type="button" @@click="openView(user)"
+                                            :aria-label="'View ' + (user.userName || fullName(user))"
+                                            class="px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200">
+                                        <i class="bi bi-eye" aria-hidden="true"></i> View
+                                    </button>
+                                    <button type="button" @@click="openEdit(user)" :disabled="!rolesLoaded || deletingId !== null"
+                                            :aria-label="'Edit ' + (user.userName || fullName(user))"
+                                            class="px-3 py-2 text-xs font-semibold text-sky-700 bg-sky-50 rounded-lg hover:bg-sky-100 disabled:opacity-50">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i> Edit
+                                    </button>
+                                    <button type="button" @@click="confirmDelete(user)" :disabled="deletingId !== null"
+                                            :aria-label="'Delete ' + (user.userName || fullName(user))"
+                                            class="px-3 py-2 text-xs font-semibold text-red-700 bg-red-50 rounded-lg hover:bg-red-100 disabled:opacity-50">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                        {{ deletingId === user.id ? 'Deleting…' : 'Delete' }}
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-t border-gray-100">
+                <p class="text-sm text-gray-500">
+                    <template v-if="totalCount">
+                        Showing {{ lowerBound }}–{{ upperBound }} of {{ totalCount }}
+                        <span v-if="isFiltering">· {{ filteredUsers.length }} match this page filter</span>
+                    </template>
+                    <template v-else>No users</template>
+                </p>
+                <nav aria-label="Users pagination" class="flex items-center gap-2">
+                    <button type="button" @@click="changePage(pageNo - 1)" :disabled="pageNo <= 1 || isShimmerLoading"
+                            class="px-3 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50">Previous</button>
+                    <span class="text-sm text-gray-500">Page {{ pageNo }} of {{ totalPages || 1 }}</span>
+                    <button type="button" @@click="changePage(pageNo + 1)" :disabled="pageNo >= totalPages || isShimmerLoading"
+                            class="px-3 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50">Next</button>
+                </nav>
+            </div>
+        </div>
+
+        <div v-if="modalOpen" class="usr-modal-backdrop" @@click.self="closeModal()">
+            <div class="usr-modal" role="dialog" aria-modal="true" aria-labelledby="usr-modal-title">
+                <div class="usr-modal__head flex items-center justify-between gap-4 px-5 py-4 border-b border-gray-200">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center flex-none">
+                            <i class="bi" :class="isCreate ? 'bi-person-plus' : (isView ? 'bi-person-badge' : 'bi-pencil-square')" aria-hidden="true"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 id="usr-modal-title" class="text-base font-semibold text-gray-800 truncate">{{ modalTitle }}</h2>
+                            <p class="text-xs text-gray-500 mt-0.5">{{ modalSubtitle }}</p>
+                        </div>
+                    </div>
+                    <button type="button" @@click="closeModal()" :disabled="isLoading"
+                            class="w-8 h-8 flex-none inline-flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                            aria-label="Close">
+                        <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <!-- ============================ VIEW ============================ -->
+                <div v-if="isView" class="usr-modal-body">
+                    <div class="flex items-center gap-4">
+                        <span class="usr-avatar !w-14 !h-14 !text-lg" aria-hidden="true">{{ initials(form) }}</span>
+                        <div class="min-w-0">
+                            <p class="text-base font-semibold text-gray-800 truncate">{{ form.name }} {{ form.surname }}</p>
+                            <p class="text-sm text-gray-500 truncate">{{ form.emailAddress }}</p>
+                            <span class="usr-badge mt-1" :class="form.isActive ? 'usr-badge--active' : 'usr-badge--inactive'">
+                                {{ form.isActive ? 'Active' : 'Inactive' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <dl class="usr-view-grid mt-6">
+                        <dt>Username</dt><dd class="usr-mono">{{ form.userName || '—' }}</dd>
+                        <dt>First name</dt><dd>{{ form.name || '—' }}</dd>
+                        <dt>Last name</dt><dd>{{ form.surname || '—' }}</dd>
+                        <dt>Email</dt><dd>{{ form.emailAddress || '—' }}</dd>
+                        <dt>Roles</dt>
+                        <dd>
+                            <template v-if="form.roleNames.length">
+                                <span v-for="name in form.roleNames" :key="name" class="usr-chip">{{ name }}</span>
+                            </template>
+                            <span v-else class="usr-chip usr-chip--muted">No roles</span>
+                        </dd>
+                    </dl>
+                </div>
+
+                <form v-else>
+                    <div class="usr-modal-body">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="usrName" class="block text-sm font-semibold text-gray-700">First name <span class="text-red-500">*</span></label>
+                                <input id="usrName" ref="firstField" v-model="form.name" :disabled="isLoading" :maxlength="limits.name"
+                                       :aria-invalid="errors.name ? 'true' : 'false'" class="input-control" autocomplete="given-name" />
+                                <p v-if="errors.name" class="text-xs text-red-600 mt-1">{{ errors.name }}</p>
+                            </div>
+                            <div>
+                                <label for="usrSurname" class="block text-sm font-semibold text-gray-700">Last name <span class="text-red-500">*</span></label>
+                                <input id="usrSurname" v-model="form.surname" :disabled="isLoading" :maxlength="limits.surname"
+                                       :aria-invalid="errors.surname ? 'true' : 'false'" class="input-control" autocomplete="family-name" />
+                                <p v-if="errors.surname" class="text-xs text-red-600 mt-1">{{ errors.surname }}</p>
+                            </div>
+                            <div>
+                                <label for="usrUserName" class="block text-sm font-semibold text-gray-700">Username <span class="text-red-500">*</span></label>
+                                <input id="usrUserName" v-model="form.userName" :disabled="isLoading" autocapitalize="none" spellcheck="false"
+                                       :maxlength="limits.userName" :aria-invalid="errors.userName ? 'true' : 'false'" class="input-control" autocomplete="username" />
+                                <p v-if="errors.userName" class="text-xs text-red-600 mt-1">{{ errors.userName }}</p>
+                            </div>
+                            <div>
+                                <label for="usrEmail" class="block text-sm font-semibold text-gray-700">Email <span class="text-red-500">*</span></label>
+                                <input id="usrEmail" type="email" v-model="form.emailAddress" :disabled="isLoading" :maxlength="limits.emailAddress"
+                                       :aria-invalid="errors.emailAddress ? 'true' : 'false'" class="input-control" autocomplete="email" />
+                                <p v-if="errors.emailAddress" class="text-xs text-red-600 mt-1">{{ errors.emailAddress }}</p>
+                            </div>
+
+                            <template v-if="isCreate">
+                                <div>
+                                    <label for="usrPassword" class="block text-sm font-semibold text-gray-700">Password <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <input id="usrPassword" :type="showPassword ? 'text' : 'password'" v-model="form.password" :disabled="isLoading"
+                                               :aria-invalid="errors.password ? 'true' : 'false'" class="input-control pr-16" autocomplete="new-password" />
+                                        <button type="button" class="usr-pw-toggle" @@click="showPassword = !showPassword"
+                                                :aria-label="showPassword ? 'Hide password' : 'Show password'">
+                                            {{ showPassword ? 'Hide' : 'Show' }}
+                                        </button>
+                                    </div>
+                                    <p v-if="errors.password" class="text-xs text-red-600 mt-1">{{ errors.password }}</p>
+                                    <p v-else class="text-xs text-gray-500 mt-1">
+                                        At least {{ minPasswordLength }} characters.
+                                        <button type="button" class="font-semibold text-sky-600 underline" @@click="suggestPassword()">Suggest one</button>
+                                    </p>
+                                </div>
+                                <div>
+                                    <label for="usrConfirm" class="block text-sm font-semibold text-gray-700">Confirm password <span class="text-red-500">*</span></label>
+                                    <input id="usrConfirm" :type="showPassword ? 'text' : 'password'" v-model="form.confirmPassword" :disabled="isLoading"
+                                           :aria-invalid="errors.confirmPassword ? 'true' : 'false'" class="input-control" autocomplete="new-password" />
+                                    <p v-if="errors.confirmPassword" class="text-xs text-red-600 mt-1">{{ errors.confirmPassword }}</p>
+                                </div>
+                            </template>
+
+                            <div v-else class="sm:col-span-2">
+                                <p class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600">
+                                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                    Passwords are not changed here — Use the update-password menu for that.
+                                </p>
+                            </div>
+                        </div>
+
+                        <label class="mt-4 flex items-center gap-3 text-sm text-gray-700 select-none">
+                            <input type="checkbox" v-model="form.isActive" :disabled="isLoading" class="w-4 h-4 accent-sky-600" />
+                            <span>Account is active</span>
+                            <span class="text-xs text-gray-500">— inactive users cannot sign in.</span>
+                        </label>
+
+                        <div class="mt-6 border-t border-gray-100 pt-5">
+                            <div class="flex items-center justify-between gap-3 mb-2">
+                                <div>
+                                    <h3 class="text-sm font-bold text-gray-800">Roles</h3>
+                                    <p class="text-xs text-gray-500 mt-0.5">
+                                        {{ form.roleNames.length }} selected<span v-if="isEdit"> — the saved set replaces the current roles</span>
+                                    </p>
+                                </div>
+                                <div v-if="roleOptions.length > 6" class="w-40">
+                                    <input type="search" v-model="roleSearch" placeholder="Filter roles…"
+                                           aria-label="Filter roles" class="input-control !py-1.5 !text-xs" />
+                                </div>
+                            </div>
+
+                            <!-- A role held by the record but missing from the lookup would be
+                                 silently revoked by UpdateUser, so make it explicit. -->
+                            <div v-if="isEdit && unknownRoleIds.length" class="usr-warn mb-2">
+                                <i class="bi bi-exclamation-triangle-fill mt-0.5" aria-hidden="true"></i>
+                                <div>
+                                    <p>
+                                        This user has {{ unknownRoleIds.length }} role(s) that the role list does not
+                                        resolve: <span v-for="name in unknownRoleIds" :key="name" class="usr-chip usr-chip--muted">{{ name }}</span>
+                                    </p>
+                                    <p class="mt-1">Saving will remove them, because the saved role set replaces the current one.</p>
+                                    <label class="mt-2 flex items-center gap-2 font-semibold">
+                                        <input type="checkbox" v-model="allowUnknownRoleDrop" class="w-4 h-4 accent-amber-600" />
+                                        I understand — remove {{ unknownRoleIds.length }} unresolved role(s)
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div v-if="!roleOptions.length" class="rounded-lg border border-gray-200 p-4 text-sm text-gray-500">
+                                No roles available to assign.
+                            </div>
+                            <div v-else class="usr-role-list">
+                                <label v-for="role in visibleRoles" :key="role.id" class="usr-role-row">
+                                    <input type="checkbox" :value="role.name" v-model="form.roleNames" :disabled="isLoading" />
+                                    <span>{{ role.displayName || role.name }}</span>
+                                    <code v-if="role.name && role.displayName">{{ role.name }}</code>
+                                </label>
+                                <p v-if="!visibleRoles.length" class="p-3 text-sm text-gray-400">No role matches that filter.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="usr-modal__foot flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-t border-gray-200 bg-gray-50">
+                        <p class="text-xs text-gray-500">
+                            <i class="bi bi-shield-check text-sky-600" aria-hidden="true"></i>
+                            {{ form.roleNames.length }} role{{ form.roleNames.length === 1 ? '' : 's' }} will be set
+                        </p>
+                        <div class="flex justify-end gap-3">
+                            <button type="button" @@click="closeModal()" :disabled="isLoading"
+                                    class="px-4 py-2 text-sm border border-gray-300 rounded-lg bg-white disabled:opacity-50">Cancel</button>
+                            <button type="button" @@click="saveUser()" :disabled="!canSubmit"
+                                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg disabled:opacity-50">
+                                <i v-if="isLoading" class="bi bi-arrow-repeat animate-spin" aria-hidden="true"></i>
+                                {{ isLoading ? 'Saving…' : (isEdit ? 'Save changes' : 'Create user') }}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- view mode footer -->
+                <div v-if="isView" class="usr-modal__foot flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-t border-gray-200 bg-gray-50">
+                    <p class="text-xs text-gray-500">
+                        <i class="bi bi-clock-history text-slate-400" aria-hidden="true"></i> Read-only
+                    </p>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" @@click="closeModal()"
+                                class="px-4 py-2 text-sm border border-gray-300 rounded-lg bg-white">Close</button>
+                        <button type="button" @@click="switchToEdit()" :disabled="!rolesLoaded"
+                                class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg disabled:opacity-50">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i> Edit user
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
-
-
- 
-<script src="~/libs/vuelidate/vuelidate.min.js"></script>
-<script src="~/libs/vuelidate/validators.min.js"></script>
 
 <script src="~/js/manage/users.js" asp-append-version="true"></script>

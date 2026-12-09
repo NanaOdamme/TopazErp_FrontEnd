@@ -1,336 +1,172 @@
-﻿const vue = Vue.createApp({
+﻿(() => {
+    'use strict';
 
-    data() {
-        return {
+    const errorMessage = value => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return '';
 
-            isShimmerLoading: false,
-            isLoading: false,
-
-            payload: {},
-
-            id: null,
-            tenantId: null,
-
-            currentPassword: '',
-            newPassword: '',
-            confirmNewPassword: '',
-
-            passwordRegex: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()\-_=+{};:,<.>]).{10,}$/,
-
-            errors: {
-                currentPassword: '',
-                newPassword: '',
-                confirmNewPassword: ''
+        if (value.success === false || value.Success === false) {
+            const error = value.error ?? value.Error ?? value.message ?? value.Message;
+            if (error && typeof error === 'object') {
+                return String(error.message ?? error.Message ?? 'Unable to change password.');
             }
-
-        };
-    },
-
-
-    computed: {
-
-        newPasswordIsValid() {
-            return this.passwordRegex.test(this.newPassword);
-        },
-
-        confirmPasswordIsValid() {
-            return this.passwordRegex.test(this.confirmNewPassword);
-        },
-
-        passwordsMatch() {
-            return this.newPassword === this.confirmNewPassword;
+            return String(error || 'Unable to change password.');
         }
 
-    },
+        for (const field of ['result', 'Result', 'data', 'Data']) {
+            const message = errorMessage(value[field]);
+            if (message) return message;
+        }
+        return '';
+    };
 
+    const confirmedSuccess = response => {
+        if (!response || typeof response !== 'object' || Array.isArray(response)) return false;
+        if (response.success !== true && response.Success !== true) return false;
+        if (response.result === false || response.Result === false) return false;
+        return !errorMessage(response);
+    };
 
-    methods: {
-
-        validateForm() {
-
-            this.errors = {
+    const app = Vue.createApp({
+        data() {
+            return {
                 currentPassword: '',
                 newPassword: '',
-                confirmNewPassword: ''
-            };
-
-
-            let isValid = true;
-
-
-            // Current password
-            if (!this.currentPassword.trim()) {
-
-                this.errors.currentPassword = 'Current Password is required.';
-
-                isValid = false;
-            }
-
-
-            // New password
-            if (!this.newPassword.trim()) {
-
-                this.errors.newPassword = 'New Password is required.';
-
-                isValid = false;
-
-            } else if (!this.passwordRegex.test(this.newPassword)) {
-
-                this.errors.newPassword =
-                    'Password must be at least 10 characters and contain uppercase, lowercase, number and special character.';
-
-                isValid = false;
-            }
-
-
-            // Confirm password
-            if (!this.confirmNewPassword.trim()) {
-
-                this.errors.confirmNewPassword =
-                    'Confirm New Password is required.';
-
-                isValid = false;
-
-            } else if (!this.passwordRegex.test(this.confirmNewPassword)) {
-
-                this.errors.confirmNewPassword =
-                    'Password confirmation must be at least 10 characters and contain uppercase, lowercase, number and special character.';
-
-                isValid = false;
-
-            } else if (this.confirmNewPassword !== this.newPassword) {
-
-                this.errors.confirmNewPassword =
-                    'Password confirmation does not match the new password.';
-
-                isValid = false;
-            }
-
-
-            return isValid;
-        },
-
-
-        async updatePassword() {
-
-            // Validate form
-            if (!this.validateForm()) {
-
-                this.focusFirstError();
-
-                return;
-            }
-
-
-            this.payload = {
-
-                currentPassword: this.currentPassword,
-
-                newPassword: this.newPassword
-
-            };
-
-
-            this.isLoading = true;
-
-
-            try {
-
-                await axios.post(
-                    '/Manage/ChangePassword',
-                    this.payload
-                );
-
-
-                this.isLoading = false;
-
-
-                this.toastHandler(
-                    'success',
-                    'Password updated successfully.'
-                );
-
-
-                // Clear password fields
-                this.currentPassword = '';
-                this.newPassword = '';
-                this.confirmNewPassword = '';
-
-
-                this.errors = {
+                confirmPassword: '',
+                showCurrent: false,
+                showNew: false,
+                showConfirm: false,
+                saving: false,
+                error: '',
+                success: '',
+                errors: {
                     currentPassword: '',
                     newPassword: '',
-                    confirmNewPassword: ''
-                };
-
-
-            } catch (error) {
-
-                this.isLoading = false;
-
-                console.error(error);
-
-
-                let message = 'Unable to update password.';
-
-
-                if (
-                    error.response &&
-                    error.response.data
-                ) {
-
-                    if (typeof error.response.data === 'string') {
-
-                        message = error.response.data;
-
-                    } else if (error.response.data.message) {
-
-                        message = error.response.data.message;
-
-                    }
-
+                    confirmPassword: ''
+                }
+            };
+        },
+        computed: {
+            passwordRequirements() {
+                return [
+                    { key: 'length', label: 'At least 10 characters', met: this.newPassword.length >= 10 },
+                    { key: 'lowercase', label: 'Lowercase letter', met: /[a-z]/.test(this.newPassword) },
+                    { key: 'uppercase', label: 'Uppercase letter', met: /[A-Z]/.test(this.newPassword) },
+                    { key: 'number', label: 'Number', met: /\d/.test(this.newPassword) },
+                    { key: 'special', label: 'Special character', met: /[!@#$%^&*()\-_=+{};:,<.>]/.test(this.newPassword) }
+                ];
+            }
+        },
+        methods: {
+            toastHandler(type, message) {
+                if (typeof Swal === 'undefined') {
+                    return Promise.resolve();
                 }
 
-
-                this.toastHandler(
-                    'error',
-                    message
-                );
-
-            }
-
-        },
-
-
-        focusFirstError() {
-
-            if (this.errors.currentPassword) {
-
-                this.$refs.currentPassword?.focus();
-
-                return;
-            }
-
-
-            if (this.errors.newPassword) {
-
-                this.$refs.newPassword?.focus();
-
-                return;
-            }
-
-
-            if (this.errors.confirmNewPassword) {
-
-                this.$refs.confirmNewPassword?.focus();
-
-            }
-
-        },
-
-
-        clearError(field) {
-
-            this.errors[field] = '';
-
-        },
-
-
-        validateNewPassword() {
-
-            if (!this.newPassword.trim()) {
-
-                this.errors.newPassword =
-                    'New Password is required.';
-
-                return;
-
-            }
-
-
-            if (!this.passwordRegex.test(this.newPassword)) {
-
-                this.errors.newPassword =
-                    'Password must be at least 10 characters and contain uppercase, lowercase, number and special character.';
-
-                return;
-
-            }
-
-
-            this.errors.newPassword = '';
-
-
-            // Revalidate confirmation if user changes new password
-            if (this.confirmNewPassword) {
-
+                return Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: type,
+                    title: message,
+                    showConfirmButton: false,
+                    timer: 2000,
+                    timerProgressBar: true
+                });
+            },
+            clearError(field) {
+                this.errors[field] = '';
+                this.error = '';
+                this.success = '';
+            },
+            validateNewPassword() {
+                this.clearError('newPassword');
+                if (!this.newPassword) {
+                    this.errors.newPassword = 'New password is required.';
+                } else if (!this.passwordRequirements.every(requirement => requirement.met)) {
+                    this.errors.newPassword = 'Your password must meet all the requirements below.';
+                }
+                if (this.confirmPassword) this.validateConfirmPassword();
+            },
+            validateConfirmPassword() {
+                this.clearError('confirmPassword');
+                if (!this.confirmPassword) {
+                    this.errors.confirmPassword = 'Please confirm your new password.';
+                } else if (this.confirmPassword !== this.newPassword) {
+                    this.errors.confirmPassword = 'The new passwords do not match.';
+                }
+            },
+            validateForm() {
+                this.errors.currentPassword = this.currentPassword ? '' : 'Current password is required.';
+                this.validateNewPassword();
                 this.validateConfirmPassword();
 
-            }
+                const firstInvalid = ['currentPassword', 'newPassword', 'confirmPassword']
+                    .find(field => this.errors[field]);
+                if (firstInvalid) {
+                    this.$nextTick(() => this.$refs[firstInvalid]?.focus());
+                    return false;
+                }
+                return true;
+            },
+            async changePassword() {
+                if (this.saving) return;
 
+                this.error = '';
+                this.success = '';
+
+                if (!this.validateForm()) {
+                    this.toastHandler('warning', 'Please correct the highlighted fields.');
+                    return;
+                }
+
+                this.saving = true;
+                try {
+                    // MVC's ordinary complex-model binding reads form fields without
+                    // requiring a [FromBody] change to the supplied controller action.
+                    const form = new URLSearchParams();
+                    form.append('CurrentPassword', this.currentPassword);
+                    form.append('NewPassword', this.newPassword);
+
+                    const token = this.$refs.passwordForm?.querySelector('input[name="__RequestVerificationToken"]');
+                    if (token?.value) form.append('__RequestVerificationToken', token.value);
+
+                    const response = await axios.post('/Manage/ChangePassword', form, {
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }
+                    });
+
+                    const message = errorMessage(response.data);
+                    if (message) throw new Error(message);
+                    if (!confirmedSuccess(response.data)) {
+                        throw new Error('The server did not confirm the password was changed. Check your account before retrying.');
+                    }
+
+                    this.currentPassword = '';
+                    this.newPassword = '';
+                    this.confirmPassword = '';
+                    this.showCurrent = false;
+                    this.showNew = false;
+                    this.showConfirm = false;
+                    this.success = 'Your password was changed successfully. Redirecting to login...';
+                    await this.toastHandler('success', this.success);
+                    window.location.assign('/Account/Login');
+                } catch (error) {
+                    const response = error.response?.data;
+                    this.error = errorMessage(response)
+                        || response?.error?.message
+                        || response?.message
+                        || error.message
+                        || 'Unable to change password.';
+                    this.toastHandler('error', this.error);
+                } finally {
+                    this.saving = false;
+                }
+            }
         },
-
-
-        validateConfirmPassword() {
-
-            if (!this.confirmNewPassword.trim()) {
-
-                this.errors.confirmNewPassword =
-                    'Confirm New Password is required.';
-
-                return;
-
-            }
-
-
-            if (!this.passwordRegex.test(this.confirmNewPassword)) {
-
-                this.errors.confirmNewPassword =
-                    'Password confirmation must be at least 10 characters and contain uppercase, lowercase, number and special character.';
-
-                return;
-
-            }
-
-
-            if (
-                this.confirmNewPassword !==
-                this.newPassword
-            ) {
-
-                this.errors.confirmNewPassword =
-                    'Password confirmation does not match the new password.';
-
-                return;
-
-            }
-
-
-            this.errors.confirmNewPassword = '';
-
-        },
-
-
-        toastHandler(type, message = 'An unexpected error occurred.') {
-            if (typeof Swal === 'undefined') {
-                console.log(message);
-                return;
-            }
-            Swal.fire({
-                toast: true,
-                position: 'top-end',
-                icon: type === 'error' ? 'error' : type === 'warning' ? 'warning' : 'success',
-                title: message,
-                showConfirmButton: false,
-                timer: 4000,
-                timerProgressBar: true
-            });
-
+        beforeUnmount() {
+            this.currentPassword = '';
+            this.newPassword = '';
+            this.confirmPassword = '';
         }
+    });
 
-    }
-
-});
-
-
-vue.mount('#app');
+    app.mount('#app');
+})();

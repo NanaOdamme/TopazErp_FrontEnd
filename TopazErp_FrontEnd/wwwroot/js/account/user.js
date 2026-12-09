@@ -1,84 +1,86 @@
-document.addEventListener('DOMContentLoaded', async function () {
-    try {
-        // Mock API response
-        const response = {
-            data: {
-                result: {
-                    user: {
-                        id: 'user-001',
-                        name: 'Akosua',
-                        surname: 'Odamme Addae',
-                        userName: 'akosua.odamme',
-                        emailAddress: 'akosua.odamme@example.com'
-                    },
-                    tenant: {
-                        id: 'tenant-001',
-                        name: 'SISCO Ghana'
-                    }
-                }
-            }
-        };
 
-        const info = response.data.result;
-        const user = info?.user;
-        const tenant = info?.tenant;
+(() => {
+    'use strict';
 
-        if (!user) {
-            document.getElementById('userFullName').textContent =
-                'Not signed in';
+    const elements = {
+        initials: document.getElementById('userInitials'),
+        initialsLg: document.getElementById('userInitialsLg'),
+        fullName: document.getElementById('userFullName'),
+        fullNameLg: document.getElementById('userFullNameLg'),
+        email: document.getElementById('userEmail'),
+        role: document.getElementById('userRole'),
+        sideBaInitials: document.getElementById('initials'),
+        sideBarName: document.getElementById('name'),
+    };
 
-            document.getElementById('userTenantName').textContent = '';
-            return;
+    const getInitials = (name) => {
+        return String(name || 'User')
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map(part => part.charAt(0).toUpperCase())
+            .join('');
+    };
+
+    const setText = (element, value) => {
+        if (element) {
+            element.textContent = value || '';
         }
+    };
 
-        const name = [user.name]
-            .filter(Boolean)
-            .join(' ')
-            .trim() || user.userName || 'User';
+    const loadCurrentUser = async () => {
+        try {
+            const response = await axios.get('/Manage/GetCurrentUser');
 
-        const fullName = [user.surname, user.name]
-            .filter(Boolean)
-            .join(' ')
-            .trim() || user.userName || 'User';
+            if (!response.data?.success) {
+                throw new Error(
+                    response.data?.error?.message || 'Unable to retrieve user.'
+                );
+            }
 
-        const initials = name
-            .split(/[\s._-]+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map(part => part.charAt(0).toUpperCase())
-            .join('');
+            const result = response.data.result;
 
-        const initialsLg = fullName
-            .split(/[\s._-]+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map(part => part.charAt(0).toUpperCase())
-            .join('');
+            if (!result) {
+                throw new Error('User information was not returned.');
+            }
 
-        const tenantName = tenant?.name || 'Topaz ERP';
+            const fullName = result.fullName
+                || `${result.name || ''} ${result.surname || ''}`.trim()
+                || result.userName
+                || 'User';
 
-        document.getElementById('userFullName').textContent =
-            `${tenantName} / ${name}`;
+            const initials = getInitials(fullName);
 
-        document.getElementById('userInitials').textContent = initials;
-        document.getElementById('userInitialsLg').textContent = initialsLg;
-        document.getElementById('userFullNameLg').textContent = fullName;
+            setText(elements.initials, initials);
+            setText(elements.initialsLg, initials);
 
-        document.getElementById('userEmail').textContent =
-            user.emailAddress || '';
+            setText(elements.fullName, fullName);
+            setText(elements.fullNameLg, fullName);
+            setText(elements.sideBaInitials, initials);
+            setText(elements.sideBarName, fullName);
 
-        document.getElementById('initials').textContent = initials;
-        document.getElementById('name').textContent = fullName;
+            setText(elements.email, result.emailAddress || 'No email address');
 
-    } catch (error) {
-        console.error(
-            'Unable to load current user information:',
-            error.response?.data || error.message
-        );
+            // The current-user endpoint returns roleNames as an array.
+            const roles = result.roleNames || [];
+            setText(elements.role, Array.isArray(roles) && roles.length
+                ? roles.join(', ')
+                : 'No assigned role');
 
-        document.getElementById('userFullName').textContent =
-            'Unable to load profile';
+        } catch (error) {
+            console.error('Failed to load current user:', error);
 
-        document.getElementById('userTenantName').textContent = '';
-    }
-});
+            setText(elements.fullName, 'User');
+            setText(elements.fullNameLg, 'User');
+            setText(elements.initials, 'U');
+            setText(elements.initialsLg, 'U');
+            setText(elements.email, '');
+            setText(elements.role, '');
+            setText(elements.sideBaInitials, 'U');
+            setText(elements.sideBarName, 'User');
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', loadCurrentUser);
+})();

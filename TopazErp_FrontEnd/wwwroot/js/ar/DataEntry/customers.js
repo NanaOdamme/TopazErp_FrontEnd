@@ -121,9 +121,9 @@
                 accounts: [],
 
                 statusList: [
-                    { id: 'a3b4c2f9-8e4d-4e79-b6b9-2d8c6b80b5fc', name: 'Active' },
-                    { id: '6d1d2b1e-6c5e-4f31-9c3d-945d7f6e2a34', name: 'Inactive' },
-                    { id: 'f28e71d1-63c9-4070-b7cb-2e5ce2cbe4a1', name: 'Dormant' }
+                    { id: 1, name: 'Active' },
+                    { id: 2, name: 'Inactive' },
+                    { id: 3, name: 'Dormant' }
                 ],
 
                 customerId: '',
@@ -154,7 +154,7 @@
                     { key: 'currencyCode', label: 'Currency', type: 'text', width: 100, searchable: true },
                     { key: 'balance', label: 'Balance', type: 'number', width: 130, decimals: 2 },
                     { key: 'creditLimit', label: 'Credit Limit', type: 'number', width: 130, decimals: 2 },
-                    { key: 'statusName', label: 'Status', type: 'text', width: 110, searchable: true },
+                    { key: 'status', label: 'Status', type: 'select', width: 110, searchable: true, options: this.statusList, display: 'name', value: 'id' },
                     { key: 'tenantId', label: 'Tenant', type: 'number', hidden: true, width: 100 }
                 ];
             }
@@ -332,7 +332,7 @@
             getStatus() {
                 this.statusList = [...this.statusList].sort((a, b) => a.name.localeCompare(b.name));
 
-                const defaultStatus = this.statusList.find((s) => s.name.toLowerCase() === 'active');
+                const defaultStatus = this.statusList.find((s) => s.id === 1 || s.name.toLowerCase() === 'active');
                 if (defaultStatus) this.defaultStatusId = defaultStatus.id;
             },
 
@@ -433,7 +433,7 @@
                         accountNumber: record.accountNumber ?? '',
                         name: record.name ?? '',
                         customerGroupId: record.customerGroupId ?? '',
-                        statusId: record.statusId || this.defaultStatusId || '',
+                        statusId: record.status || this.defaultStatusId || '',
                         address: record.address ?? '',
                         tinNumber: record.tinNumber ?? '',
                         vatNumber: record.vatNumber ?? '',
@@ -511,11 +511,9 @@
                     ['name', 'Customer name'],
                     ['statusId', 'Customer status'],
                     ['address', 'Customer address'],
-                    ['tinNumber', 'TIN number'],
                     ['phoneNo', 'Contact number'],
                     ['currencyId', 'Default currency'],
                     ['email', 'Email address'],
-                    ['debitAccountId', 'Debit G/L'],
                     ['creditAccountId', 'Credit G/L'],
                     ['vatAccountId', 'VAT G/L'],
                     ['irsAccountId', 'IRS G/L']
@@ -639,7 +637,8 @@
                         isResident: Boolean(this.form.isResident),
                         contactPerson: asText(this.form.contactPerson).trim(),
                         contactPersonPhone: asText(this.form.contactPersonPhone).trim(),
-                        contactPersonEmail: asText(this.form.contactPersonEmail).trim()
+                        contactPersonEmail: asText(this.form.contactPersonEmail).trim(),
+                        status: this.form.statusId || this.defaultStatusId || ''
                     };
 
                     // Currency
@@ -669,15 +668,7 @@
                     this.mapGlAccount(this.form.vatAccountId, 'vatAccountId', 'vatAccountName', payload);
                     this.mapGlAccount(this.form.irsAccountId, 'irsAccountId', 'irsAccountName', payload);
 
-                    // Status
-                    const statusInfo =
-                        this.getStatusDetails(this.form.statusId) ||
-                        this.getStatusDetails(this.defaultStatusId);
-
-                    if (statusInfo) {
-                        payload.statusId = statusInfo.id;
-                        payload.status = statusInfo.name;
-                    }
+                   
 
                     this.sanitizeCustomerPayload(payload);
 

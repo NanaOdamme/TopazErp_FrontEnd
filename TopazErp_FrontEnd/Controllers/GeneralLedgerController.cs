@@ -396,7 +396,7 @@ public class GeneralLedgerController : Controller
             payables = new
             {
                 supplierCount = suppliers.Count,
-                activeSupplierCount = suppliers.Count(s => string.Equals(s.StatusName ?? s.StatusId, "Active", StringComparison.OrdinalIgnoreCase)),
+                activeSupplierCount = suppliers.Count(s => s.Status == 1),
                 totalBalance = suppliers.Sum(s => s.Balance),
                 topSuppliers = suppliers
                     .OrderByDescending(s => s.Balance)

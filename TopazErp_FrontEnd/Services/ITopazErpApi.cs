@@ -11,6 +11,25 @@ public interface ITopazErpApi
     Task<VerifyOtpResponse> VerifyOtp(string otp, string authToken);
     Task<SubscriptionInfoResponse> GetSubscriptionInfo();
 
+    //user management
+    Task<AllUsersResponse> GetAllUsers(int pageNo, int pageSize);
+    Task<BaseApiResponse> CreateUser(object input);
+    Task<BaseApiResponse> DeleteUser(long id);
+    
+    
+    
+    Task<UserResponse> GetCurrentUser();
+    Task<BaseApiResponse> UpdateUser(object dto);
+    Task<ChangePasswordResponse> ChangePassword(ChangePasswordDto dto);
+    Task<RolesResponse> GetRoles();
+
+    Task<RolePermissionsResponse> GetAllRoles(int pageNo, int pageSize);
+    Task<PermissionsResponse> GetAllPermissionsForRole(string roleName);
+    Task<PermissionsResponse> GetPermissions();
+    Task<BaseApiResponse> CreateRole(object dto);
+    Task<BaseApiResponse> UpdateRole(object dto);
+    Task<BaseApiResponse> DeleteRole(int id);
+
     // auditlogs
     Task<AuditLogResponse> GetAuditLogs(DateTime startDate, DateTime endDate);
         

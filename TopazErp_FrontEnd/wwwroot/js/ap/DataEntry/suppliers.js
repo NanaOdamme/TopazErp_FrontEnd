@@ -120,9 +120,9 @@
                 accounts: [],
 
                 statusList: [
-                    { id: 'a3b4c2f9-8e4d-4e79-b6b9-2d8c6b80b5fc', name: 'Active' },
-                    { id: '6d1d2b1e-6c5e-4f31-9c3d-945d7f6e2a34', name: 'Inactive' },
-                    { id: 'f28e71d1-63c9-4070-b7cb-2e5ce2cbe4a1', name: 'Dormant' }
+                    { id: 1, name: 'Active' },
+                    { id: 2, name: 'Inactive' },
+                    { id: 3, name: 'Dormant' }
                 ],
 
                 supplierId: '',
@@ -190,7 +190,7 @@
             },
 
             getStatusName(supplier) {
-                const status = this.statusList.find((item) => sameId(item.id, supplier.statusId));
+                const status = this.statusList.find((item) => sameId(item.id, supplier.status));
                 return supplier.statusName || supplier.status || status?.name || 'Unknown';
             },
 
@@ -321,7 +321,7 @@
             getStatus() {
                 this.statusList = [...this.statusList].sort((a, b) => a.name.localeCompare(b.name));
 
-                const defaultStatus = this.statusList.find((s) => s.name.toLowerCase() === 'active');
+                const defaultStatus = this.statusList.find((s) => s.name.toLowerCase() === 'active' && (s.id === 1 || s.id === '1'));
                 if (defaultStatus) this.defaultStatusId = defaultStatus.id;
             },
 
@@ -423,7 +423,7 @@
                         accountNumber: record.accountNumber ?? '',
                         name: record.name ?? '',
                         supplierGroupId: record.supplierGroupId ?? '',
-                        statusId: record.statusId || this.defaultStatusId || '',
+                        statusId: record.status || this.defaultStatusId || '',
                         address: record.address ?? '',
                         tinNumber: record.tinNumber ?? '',
                         vatNumber: record.vatNumber ?? '',
@@ -676,8 +676,8 @@
                         this.getStatusDetails(this.defaultStatusId);
 
                     if (statusInfo) {
-                        payload.statusId = statusInfo.id;
-                        payload.status = statusInfo.name;
+                        payload.status = statusInfo.id;
+                        payload.statusName = statusInfo.name;
                     }
 
                     this.sanitizeSupplierPayload(payload);

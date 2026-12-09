@@ -92,6 +92,18 @@
 
     const today = isoDate(new Date());
 
+    /**
+     * A credit limit of 0 (or blank/null) means "no limit". Only a positive
+     * number is enforced, so existing customers with 0 keep working.
+     */
+    const hasCreditLimit = (value) => {
+        if (value === null || value === undefined || value === '') return false;
+        const n = Number(value);
+        return Number.isFinite(n) && n > 0;
+    };
+
+    const normalizeLimit = (value) => (hasCreditLimit(value) ? roundMoney(value) : 0);
+
     const app = Vue.createApp({
         data() {
             return {
@@ -157,7 +169,15 @@
                 defaultGlSetup: null,
                 creditAccountId: EMPTY_GUID,
                 taxRowIdMap: {},
-                isShimmerLoading:false
+                isShimmerLoading:false,
+
+                // ---- credit limit -------------------------------------------
+                // Captured when the customer is picked. Drives the warning and
+                // the hard block in saveInvoice().
+                creditLimitInfo: null,
+                // True once we have warned about this customer, so editing a row
+                // does not fire a toast on every keystroke.
+                creditLimitWarned: false
 
             };
         },
@@ -344,7 +364,7 @@
                     accountName: a.accountName || a.name
                 }));
 
-                
+
                 this.customers = rawCustomers.map(s => ({
                     ...s,
                     name: (s.name || '').trim()
@@ -428,6 +448,89 @@
                 const customer = this.customers.find((item) => item.id === this.customerId);
                 this.customerName = customer ? customer.name : '';
                 this.accountNumber = customer ? customer.accountNumber || '' : '';
+
+                // Reset the warning latch whenever the customer changes.
+                this.creditLimitWarned = false;
+                this.creditLimitInfo = customer ? this.buildCreditLimitInfo(customer) : null;
+
+                if (this.creditLimitInfo) {
+                    this.$nextTick(() => this.notifyIfOverLimit());
+                }
+            },
+
+            // ================================================================
+            // CREDIT LIMIT
+            // ================================================================
+            /**
+             * Builds the snapshot the UI and saveInvoice() work from:
+             *   limit        - the customer's credit limit (0 = unlimited)
+             *   newInvoice   - this invoice's total, derived AFTER any existing
+             *                  invoice value is excluded from `used`
+             *   used         - what the customer already owes WITHOUT this invoice
+             *   exposure     - used + newInvoice  (the number compared to limit)
+             * An edited invoice is counted once: its previous amount is subtracted
+             * from `used` before the new total is compared.
+             */
+            buildCreditLimitInfo(customer) {
+                const limit = normalizeLimit(customer && customer.creditLimit);
+                if (!limit) return null;
+
+                const excludedId = this.isEditing ? String(this.invoiceId || '') : '';
+
+                const used = (Array.isArray(this.invoiceList) ? this.invoiceList : [])
+                    // Only invoices belonging to the selected customer.
+                    .filter((inv) => inv && String(inv.customerId) === String(customer.id))
+                    // Exclude the invoice currently being edited.
+                    .filter((inv) => String(inv.id) !== excludedId)
+                    // Cancelled invoices do not consume the limit.
+                    .filter((inv) => !asBoolean(inv.isCanceled))
+                    .reduce((sum, inv) => sum + toNumber(inv.balance), 0);
+
+                const newInvoice = roundMoney(this.totalInvoiceAmount);
+                const exposure = roundMoney(used + newInvoice);
+
+                return {
+                    customerId: customer.id,
+                    name: customer.name || '',
+                    limit,
+                    used: roundMoney(used),
+                    newInvoice,
+                    exposure,
+                    remaining: roundMoney(limit - exposure),
+                    isOver: roundMoney(exposure - limit) > 0
+                };
+            },
+
+            refreshCreditLimitInfo() {
+                if (!this.creditLimitInfo) return null;
+
+                const customer = this.customers.find((item) => String(item.id) === String(this.creditLimitInfo.customerId));
+                if (!customer) return this.creditLimitInfo;
+
+                this.creditLimitInfo = this.buildCreditLimitInfo(customer);
+                return this.creditLimitInfo;
+            },
+
+            /** Toast ONCE per customer selection, not on every recalculation. */
+            notifyIfOverLimit() {
+                const info = this.creditLimitInfo;
+                if (!info || !info.isOver || this.creditLimitWarned) return false;
+
+                this.creditLimitWarned = true;
+
+                const over = roundMoney(info.exposure - info.limit);
+                this.toastHandler(
+                    'warning',
+                    `Credit limit exceeded. ${info.name || 'This customer'} has a credit limit of ` +
+                    `${this.formatMoney(info.limit)}. This invoice takes the total to ` +
+                    `${this.formatMoney(info.exposure)} — over by ${this.formatMoney(over)}. ` +
+                    `The invoice cannot be saved until it fits the limit.`
+                );
+
+                this.setMessage(
+                    `Credit limit exceeded by ${this.formatMoney(over)}.`, 'error');
+
+                return true;
             },
             onCurrencyChange() {
                 const currency = this.currencies.find((item) => item.id === this.currencyId);
@@ -593,7 +696,7 @@
                 const baseAmount = roundMoney(lineRows.reduce((sum, detail) => sum + toNumber(detail.subTotal), 0));
                 const taxRows = [];
                 const taxSummary = [];
-              
+
                 const taxReference = this.resolveInvoiceReference(lineRows);
 
                 if (!this.isVatInclusive) {
@@ -601,7 +704,7 @@
                     const seenTaxIds = new Set();
                     appliedTaxes.forEach((tax) => {
                         const taxKey = String(tax.id ?? tax.name);
-                        if (seenTaxIds.has(taxKey)) return; 
+                        if (seenTaxIds.has(taxKey)) return;
                         seenTaxIds.add(taxKey);
 
                         const rate = tax.type === 'vat' ? Math.max(0, toNumber(this.vatRate, tax.rate)) : Math.max(0, toNumber(tax.rate));
@@ -636,6 +739,11 @@
                 this.amount = this.totalInvoiceAmount;
                 const paid = Math.max(0, toNumber(this.paidAmount));
                 this.invoiceBalance = roundMoney(Math.max(0, this.totalInvoiceAmount - paid));
+
+                // Keep the limit snapshot in step with the new total.
+                this.refreshCreditLimitInfo();
+                this.notifyIfOverLimit();
+
                 return this.totalInvoiceAmount;
             },
             computeTotalTaxAmount() {
@@ -671,9 +779,10 @@
                 this.vatRate = 15; this.vatAmount = 0; this.isVatInclusive = false;
                 this.invoiceNumber = '';
                 this.setMessage('Creating a new invoice.', 'info');
-                this.taxRowIdMap = {}; 
+                this.taxRowIdMap = {};
                 this.taxLevyList = this.freshTaxLevies(); this.computedTaxLevies = []; this.detailsList = [];
                 this.totalInvoiceAmount = 0; this.amount = 0; this.paidAmount = 0; this.invoiceBalance = 0; this.withHeldAmount = 0;
+                this.creditLimitInfo = null; this.creditLimitWarned = false;
                 if (this.$refs.invoices && this.$refs.invoices.clearSelection) this.$refs.invoices.clearSelection();
                 this.scrollToAdd();
             },
@@ -786,10 +895,11 @@
                 // 3) keep only the real line items; tax rows are regenerated (once) below
                 this.detailsList = lines.map((detail) => ({ ...detail, isTax: false, taxId: '', lineType: 'line' }));
 
+                this.creditLimitWarned = false;
                 this.recalculateInvoice();
                 this.setMessage(`Editing ${this.invoiceNumber || 'selected invoice'}.`, 'info');
             },
-           
+
             buildDetailPayload(referenceFallback) {
                 return this.dedupeTaxRows(this.detailsList).map((detail) => {
                     const quantity = Math.max(0, toNumber(detail.quantity, 1));
@@ -856,6 +966,36 @@
                     return;
                 }
                 this.recalculateInvoice();
+
+                // ---- credit limit guard (hard block) -------------------------
+                const credit = this.refreshCreditLimitInfo();
+                if (credit && credit.isOver) {
+                    const over = roundMoney(credit.exposure - credit.limit);
+                    this.setMessage(
+                        `Credit limit exceeded by ${this.formatMoney(over)} — invoice not saved.`, 'error');
+                    this.creditLimitWarned = false;   // allow the toast again
+                    this.notifyIfOverLimit();
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Credit limit exceeded',
+                        html:
+                            `<p style="text-align:left">${credit.name || 'This customer'} has a credit limit of ` +
+                            `<strong>${this.formatMoney(credit.limit)}</strong>.</p>` +
+                            `<p style="text-align:left;margin-top:8px">Already owing: ` +
+                            `<strong>${this.formatMoney(credit.used)}</strong><br/>` +
+                            `This invoice: <strong>${this.formatMoney(credit.newInvoice)}</strong><br/>` +
+                            `Total would be: <strong>${this.formatMoney(credit.exposure)}</strong></p>` +
+                            `<p style="text-align:left;margin-top:8px">Reduce the invoice by ` +
+                            `<strong>${this.formatMoney(over)}</strong> before saving.</p>`,
+                        confirmButtonText: 'Understood',
+                        confirmButtonColor: '#dc2626'
+                    });
+
+                    this.isLoading = false;
+                    return;
+                }
+
                 const customer = this.customers.find((item) => item.id === this.customerId);
                 const currency = this.currencies.find((item) => item.id === this.currencyId);
                 const ou = this.organizationalUnits.find((item) => item.id === this.ouId);
@@ -1069,7 +1209,7 @@
 
                     const res = await axios.post(
                         '/Ar/ApproveInvoices',
-                        invoiceIds 
+                        invoiceIds
                     );
 
                     if (res.data && res.data.success === false) {
