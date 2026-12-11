@@ -43,10 +43,8 @@
         return out;
     };
 
-    // FIX #1: recursive PascalCase normalizer for NESTED objects (invoiceDetails,
-    // invoiceTaxLevies, ...). Before, only the top-level invoice row was normalized,
-    // so nested rows could still expose IsTax / TaxId / ReferenceNumber and every
-    // tax-row detection below silently failed.
+    // FIX #1: recursive PascalCase normalizer for NESTED objects (details,
+    // invoiceTaxLevies, ...).
     const deepNormalize = (value, depth = 0) => {
         if (!value || typeof value !== 'object' || depth > 6) return value;
         if (Array.isArray(value)) return value.map(v => deepNormalize(v, depth + 1));
@@ -69,7 +67,7 @@
         if (Array.isArray(raw.result)) return raw.result;
         // InitJournalEntry: { accounts: [...] }
         if (Array.isArray(raw.accounts)) return raw.accounts;
-        // fallback: first array property in object (covers suppliers/currencies wrapped once)
+        // fallback: first array property in object
         if (typeof raw === 'object') {
             const firstArr = Object.values(raw).find(v => Array.isArray(v));
             if (firstArr) return firstArr;
@@ -85,10 +83,19 @@
     // "NHIL", "NHIL 2.5%", "nhil (2.5)" -> "nhil"  |  "GETFund" -> "getfund"
     const taxNameKey = (value) => String(value ?? '').toLowerCase().replace(/[^a-z]/g, '');
     // FIX #7: the API deserializes detail ids as System.Guid, so anything that is not a
-    // real GUID ("det-...", "tax-...", "d1", "") makes the whole POST fail with
-    // "The JSON value could not be converted to System.Guid. Path: $.invoiceDetails[i].id".
+    // real GUID ("det-...", "tax-...", "d1", "") makes the whole POST fail.
     const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const isGuid = (value) => typeof value === 'string' && GUID_PATTERN.test(value.trim());
+
+    // ---- invoice number formatting (shared by the wand + the save fallback) ----
+    const INVOICE_NUMBER_PREFIX = 'INV';
+    const INVOICE_NUMBER_PAD = 3;
+    // "INV-2026-014" -> { prefix: 'INV-2026-', sequence: 14 }
+    const parseInvoiceNumber = (value) => {
+        const match = String(value ?? '').trim().match(/^(.*?)(\d+)$/);
+        if (!match) return null;
+        return { prefix: match[1], sequence: Number(match[2]), digits: match[2].length };
+    };
 
     const today = isoDate(new Date());
 
@@ -117,6 +124,9 @@
                 organizationalUnits: [],
                 taxCatalog: [],
                 taxLevyList: [],
+                // Every invoice the API returned, INCLUDING cancelled ones - only used
+                // to work out the next invoice number.
+                rawInvoiceList: [],
                 invoiceList: [],
                 detailsList: [],
                 isLoading: false,
@@ -217,6 +227,10 @@
             },
             invoiceDetailChild() {
                 return { key: 'details', title: 'Invoice Details', columns: this.detailColumns };
+            },
+            // true once the wand has put a number in the field
+            hasGeneratedInvoiceNumber() {
+                return !!String(this.invoiceNumber || '').trim();
             }
         },
         watch: {
@@ -226,6 +240,18 @@
                 // edited - the saved flags are re-derived in loadInvoice().
                 if (value && !this.isEditing) this.taxLevyList = this.taxLevyList.map((tax) => ({ ...tax, isApplied: false }));
                 this.recalculateInvoice();
+            },
+            invoiceDate(value) {
+                // The number embeds the year, so a generated number is re-suggested when
+                // the invoice date moves to another year. Manual/edit-mode values and
+                // batch numbers are never touched.
+                if (this.isEditing || !value) return;
+                const parsed = parseInvoiceNumber(this.invoiceNumber);
+                if (!parsed || !String(this.invoiceNumber).startsWith(`${INVOICE_NUMBER_PREFIX}-`)) return;
+                const year = String(value).slice(0, 4);
+                if (parsed.prefix !== `${INVOICE_NUMBER_PREFIX}-${year}-`) {
+                    this.invoiceNumber = this.peekInvoiceNumber();
+                }
             }
         },
         methods: {
@@ -257,7 +283,7 @@
                         ...tax,
                         isApplied: appliedIds.has(String(tax.id))
                     }));
-                    // if any levy is currently applied, recalc to fix debitAccountId on tax rows
+                    // if any levy is currently applied, recalc to fix creditAccountId on tax rows
                     if (appliedIds.size) this.recalculateInvoice();
                 }
             },
@@ -334,7 +360,7 @@
                     const response = await axios.get(url);
                     // Handle: raw array, {result: [...]}, {accounts:[...]}, {items:[...]}
                     const list = unwrapList(response.data, preferredKey);
-                    // FIX #1: deep-normalize so nested invoiceDetails / invoiceTaxLevies
+                    // FIX #1: deep-normalize so nested details / invoiceTaxLevies
                     // rows also come back as camelCase.
                     return list.map(item => deepNormalize((item && item.Id && !item.id) ? normalizeKeys(item) : item));
                 } catch (error) {
@@ -344,6 +370,8 @@
             },
             async getArInvoices() {
                 const invoiceList = await this.fetchList(ENDPOINTS.invoices, 'AR invoices');
+                // Keep the untouched payload: cancelled invoices still own their number.
+                this.rawInvoiceList = invoiceList;
                 this.invoiceList = invoiceList.filter(i => !i.isCanceled);
                 return this.invoiceList;
             },
@@ -378,6 +406,9 @@
                     buyRate: toNumber(c.buyRate, 1),
                     sellRate: toNumber(c.sellRate, 1)
                 }));
+
+                const defaultCurrency = this.currencies.find(c => c.isDefault);
+                this.currencyId = defaultCurrency.id;
 
                 // ---- OU HIERARCHY: Parent / Child ----
                 // e.g. ACAD -> ACAD / CES, ACAD / CES / Lab
@@ -551,15 +582,72 @@
                 const account = this.accounts.find((item) => item.id === this.accountId);
                 this.accountName = account ? account.accountIdentifier : '';
             },
-            nextInvoiceNumber() {
-                const year = (this.invoiceDate || today).slice(0, 4);
-                const prefix = `INV-${year}-`;
-                const next = this.invoiceList.reduce((max, invoice) => {
-                    if (!String(invoice.invoiceNumber || '').startsWith(prefix)) return max;
-                    return Math.max(max, Number(String(invoice.invoiceNumber).slice(prefix.length)) || 0);
-                }, 0) + 1;
-                return `${prefix}${String(next).padStart(3, '0')}`;
+
+            // -------------------- INVOICE NUMBER (wand) --------------------
+            // Every number already in use, cancelled invoices included. `rawInvoiceList`
+            // holds the untouched payload from /Ar/GetInvoices; `invoiceList` is merged in
+            // so locally-added rows (the optimistic splice in saveInvoice) are covered too,
+            // even before the refetch lands.
+            usedInvoiceNumbers() {
+                const used = new Set();
+                const add = (list) => {
+                    (Array.isArray(list) ? list : []).forEach((invoice) => {
+                        if (!invoice) return;
+                        if (this.invoiceId && String(invoice.id || '') === String(this.invoiceId)) return;
+                        const number = String(invoice.invoiceNumber ?? '').trim();
+                        if (number) used.add(number.toLowerCase());
+                    });
+                };
+                add(this.rawInvoiceList);
+                add(this.invoiceList);
+                return used;
             },
+            // Peek: "INV-<year>-###" that does not collide with ANY invoice already issued,
+            // cancelled ones included.
+            peekInvoiceNumber() {
+                const year = String(this.invoiceDate || today).slice(0, 4);
+                const prefix = `${INVOICE_NUMBER_PREFIX}-${year}-`;
+                const taken = this.usedInvoiceNumbers();
+
+                const highest = Array.from(taken).reduce((max, number) => {
+                    if (!number.startsWith(prefix.toLowerCase())) return max;
+                    const rest = number.slice(prefix.length);
+                    return /^\d+$/.test(rest) ? Math.max(max, Number(rest)) : max;
+                }, 0);
+
+                const format = (n) => `${prefix}${String(n).padStart(INVOICE_NUMBER_PAD, '0')}`;
+                let next = highest + 1;
+                let candidate = format(next);
+                // safety net: keep stepping while the candidate is already on file.
+                while (taken.has(candidate.toLowerCase()) && next < highest + 1000) {
+                    next += 1;
+                    candidate = format(next);
+                }
+                return candidate;
+            },
+            // Kept for the save fallback below.
+            nextInvoiceNumber() {
+                return this.peekInvoiceNumber();
+            },
+            // Magic-wand click: writes the suggested number into the field.
+            generateInvoiceNumber() {
+                if (this.isEditing) {
+                    this.toastHandler('warning', 'Invoice numbers cannot be regenerated on a saved invoice.');
+                    return;
+                }
+                const previous = this.invoiceNumber;
+                this.invoiceNumber = this.peekInvoiceNumber();
+                this.setMessage(
+                    `Invoice number ${this.invoiceNumber} generated${previous && previous !== this.invoiceNumber ? ` (was ${previous})` : ''}.`,
+                    'info'
+                );
+            },
+            clearInvoiceNumber() {
+                if (this.isEditing) return;
+                this.invoiceNumber = '';
+                this.setMessage('Invoice number cleared - one will be assigned on save.', 'info');
+            },
+
             lineSubtotal(detail) {
                 const quantity = Math.max(0, toNumber(detail.quantity, 0));
                 const unitPrice = Math.max(0, toNumber(detail.unitPrice, 0));
@@ -577,7 +665,7 @@
                 const rows = Array.isArray(this.detailsList) ? this.detailsList : [];
                 for (const row of rows) {
                     if (!row || this.isLegacyTaxRow(row)) continue;
-                    const ref = String(row.referenceNumber ?? '').trim();
+                    const ref = String(row.referenceNo ?? '').trim();
                     if (ref) return ref;
                 }
                 return '';
@@ -601,12 +689,12 @@
                     // FIX #7: never keep a non-GUID id on a detail row - the API validates
                     // System.Guid and rejects the entire invoice otherwise.
                     id: isGuid(row.id) ? row.id.trim() : this.uuid(),
-                    // NOTE: ApInvoiceDetail has no InvoiceId - the child rows are owned
-                    // by the aggregate, so nothing invoice-scoped belongs on the row.
+                    // NOTE: no invoice id belongs on the row - the child rows are owned
+                    // by the aggregate.
                     referenceNo: String(row.referenceNo ?? '').trim() || this.firstDetailReference() || this.referenceNumber || this.invoiceNumber || '',
                     description: String(row.description || '').trim(),
                     creditAccountId: row.creditAccountId || '',
-                    creditAccountName: account ? account.accountIdentifier : (row.debitAccountName || ''),
+                    creditAccountName: account ? account.accountIdentifier : (row.creditAccountName || ''),
                     quantity: Math.max(0, toNumber(row.quantity, 1)),
                     unitPrice: Math.max(0, toNumber(row.unitPrice, 0)),
                     discountAsPercentage: asBoolean(row.discountAsPercentage),
@@ -618,12 +706,8 @@
                 };
             },
 
-            // ================= TAX-ROW DETECTION (the actual bug) =================
-            // A row is a tax row if ANY of these is true. Before we only looked at
-            // `isTax` / `lineType` / `taxId`, which the API can drop, so saved tax
-            // rows survived the filter and recalculateInvoice() appended a fresh set
-            // -> duplicated levies, the copies carrying the invoice number as their
-            // reference number (see recalculateInvoice below).
+            // ================= TAX-ROW DETECTION =================
+            // A row is a tax row if ANY of these is true.
             isTaxRow(detail) {
                 if (!detail) return false;
                 if (asBoolean(detail.isTax)) return true;
@@ -777,7 +861,6 @@
                 this.isMultiCurrency = false; this.isVatWithheld = false;
                 this.applyNewInvoiceDefaults();
                 this.vatRate = 15; this.vatAmount = 0; this.isVatInclusive = false;
-                this.invoiceNumber = '';
                 this.setMessage('Creating a new invoice.', 'info');
                 this.taxRowIdMap = {};
                 this.taxLevyList = this.freshTaxLevies(); this.computedTaxLevies = []; this.detailsList = [];
@@ -846,14 +929,11 @@
                 const sourceDetails = Array.isArray(invoice.details) ? invoice.details : [];
 
                 // 1) strip EVERY persisted tax line out of the details collection.
-                //    The entity has no isTax/taxId column, so levy names coming back in
-                //    invoiceTaxLevies are used as an extra fingerprint.
                 const savedLevyNameKeys = new Set(savedTaxes.map((tax) => taxNameKey(tax.name)).filter(Boolean));
                 const { lines, taxRows } = this.splitTaxRows(sourceDetails, savedLevyNameKeys);
 
                 // FIX #7b: remember the id the DB already assigned to each levy row so the
-                // regenerated row keeps it (otherwise /Ap/UpdateInvoice would insert a new
-                // detail row every time the invoice is opened and saved).
+                // regenerated row keeps it.
                 taxRows.forEach((row) => {
                     if (!isGuid(row.id)) return;
                     const catalogTax = !isBlankGuid(row.taxId) ? this.taxCatalog.find(t => String(t.id) === String(row.taxId)) : this.findTaxByName(row.description);
@@ -862,8 +942,7 @@
                     }
                 });
 
-                // 2) work out which levies were applied, using (in order of trust):
-                //    the stripped tax rows -> invoice.invoiceTaxLevies -> nothing
+                // 2) work out which levies were applied
                 const appliedTaxIds = new Set();
                 const markApplied = (value) => {
                     if (value === null || value === undefined || value === '') return;
@@ -882,8 +961,6 @@
                     markApplied(tax.taxId);
                     markApplied(tax.id);
                     markApplied(tax.name);
-                    // InvoiceTaxLevies.IsApplied (only trusted when true: older rows were
-                    // saved before the client started sending the flag).
                     if (tax.isApplied === true) markApplied(tax.id ?? tax.name);
                 });
 
@@ -940,6 +1017,7 @@
                 return applied.find(t => t.type === 'vat') || applied.find(t => taxNameKey(t.name) === 'vat') || null;
             },
             saveInvoice() {
+                this.isLoading = true;
                 this.setMessage('', 'info');
                 if (!this.customerId) { this.setMessage('Choose a customer before saving.', 'error'); this.scrollToAdd(); return; }
                 if (!this.currencyId) { this.setMessage('Choose a currency before saving.', 'error'); this.scrollToAdd(); return; }
@@ -1000,12 +1078,13 @@
                 const currency = this.currencies.find((item) => item.id === this.currencyId);
                 const ou = this.organizationalUnits.find((item) => item.id === this.ouId);
                 const account = this.accounts.find((item) => item.id === this.accountId);
-                const invoiceNumber = this.invoiceNumber || this.nextInvoiceNumber();
+                // The wand sets this.invoiceNumber; if the user never used it we still fall
+                // back to the same generator, so nothing is silently invented elsewhere.
+                if (!this.invoiceNumber) this.invoiceNumber = this.peekInvoiceNumber();
+                const invoiceNumber = this.invoiceNumber;
                 const batchNumber = this.batchNumber || `BATCH-${invoiceNumber.split('-').pop()}`;
                 const invoiceReference = this.referenceNumber || invoiceNumber;
-                // FIX #5: single, de-duplicated detail set with explicit tax markers so the
-                // stored rows can always be recognised on the next edit.
-                // FIX #7: every detail id is forced to a real GUID right before the POST.
+                // FIX #5 + #7: de-duplicated detail set, every id forced to a real GUID.
                 this.detailsList = this.dedupeTaxRows(this.detailsList).map((detail) => {
                     const isTax = this.isLegacyTaxRow(detail);
                     return {
@@ -1044,7 +1123,7 @@
                     ouName: ou ? ou.name : this.ouName,
                     isPosted: this.isPosted, isApproved: this.isApproved, isCanceled: this.isCanceled,
                     accountId: isGuid(this.accountId) ? String(this.accountId).trim() : EMPTY_GUID,
-                    accountName: account ? account .accountIdentifier : this.accountName,
+                    accountName: account ? account.accountIdentifier : this.accountName,
                     isMultiCurrency: this.isMultiCurrency, isVatInclusive: this.isVatInclusive,
                     invoiceTaxLevies: this.buildTaxLevyPayload(),
                     details: this.buildDetailPayload(invoiceReference)
@@ -1164,6 +1243,14 @@
                     const invoiceIds = selected.map(invoice => invoice.id);
 
                     const res = await axios.post('/Ar/CancelInvoices', invoiceIds);
+
+                    if (res.data && res.data.success === false) {
+                        this.toastHandler(
+                            'error',
+                            res.data.message || 'Unable to cancel selected invoices.'
+                        );
+                        return;
+                    }
 
                     if (grid.clearSelection) {
                         grid.clearSelection();

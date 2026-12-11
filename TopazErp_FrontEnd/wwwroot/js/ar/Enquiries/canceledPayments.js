@@ -474,9 +474,11 @@
 
         },
         async mounted() {
+            this.isLoading = true;
             await this.loadLookups();
             await this.getArInvoices();
             await this.getPayments();
+            this.isLoading = false;
         }
     });
 

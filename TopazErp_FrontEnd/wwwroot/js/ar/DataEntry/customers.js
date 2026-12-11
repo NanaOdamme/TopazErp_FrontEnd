@@ -370,27 +370,49 @@
             },
 
             async generateAccountNumber() {
-                this.isLoadingAccountNo = true;
                 if (this.isEditing) {
                     this.toastHandler('warning', 'Account number generation is available for new customers.');
                     return this.form.accountNumber;
                 }
 
-                await this.getSystemNumbers();
+                this.isLoadingAccountNo = true;
 
-                if (this.currentSystemNumber) {
-                    this.form.accountNumber =
-                        `${this.currentSystemNumber.prefix ?? ''}` +
-                        `${this.currentSystemNumber.lastNo ?? ''}` +
-                        `${this.currentSystemNumber.suffix ?? ''}`;
-                }
+                try {
+                    const systemResponse = await axios.get('/SharedResource/GetSystemNumbers');
+                    const systemNumbers = systemResponse.data || [];
 
-                if (!this.form.accountNumber) {
+                    const systemNumber = systemNumbers.find(
+                        sn => sn.Key === 'customer-account-id'
+                    );
+
+                    this.currentSystemNumber = systemNumber || null;
+
+                    if (systemNumber) {
+                        // Use system number details
+                        this.form.accountNumber =
+                            `${systemNumber.prefix ?? ''}` +
+                            `${systemNumber.lastNo ?? ''}` +
+                            `${systemNumber.suffix ?? ''}`;
+                    } else {
+                        // Generate random account number
+                        const randomNum = Math.floor(100000 + Math.random() * 900000);
+                        this.form.accountNumber = `ACC-${randomNum}/AR`;
+                    }
+
+                    return this.form.accountNumber;
+
+                } catch (error) {
+                    console.error('Error generating account number:', error);
+
+                    // Generate random number if fetching system numbers fails
                     const randomNum = Math.floor(100000 + Math.random() * 900000);
                     this.form.accountNumber = `ACC-${randomNum}/AR`;
+
+                    return this.form.accountNumber;
+
+                } finally {
+                    this.isLoadingAccountNo = false;
                 }
-                this.isLoadingAccountNo = false;
-                return this.form.accountNumber;
             },
 
             // ================================================================

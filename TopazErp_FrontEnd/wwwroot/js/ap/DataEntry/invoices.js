@@ -90,6 +90,16 @@
     const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const isGuid = (value) => typeof value === 'string' && GUID_PATTERN.test(value.trim());
 
+    // ---- invoice number formatting (shared by the wand + the save fallback) ----
+    const INVOICE_NUMBER_PREFIX = 'INV';
+    const INVOICE_NUMBER_PAD = 3;
+    // "INV-2026-014" -> { prefix: 'INV-2026-', sequence: 14 }
+    const parseInvoiceNumber = (value) => {
+        const match = String(value ?? '').trim().match(/^(.*?)(\d+)$/);
+        if (!match) return null;
+        return { prefix: match[1], sequence: Number(match[2]), digits: match[2].length };
+    };
+
     const today = isoDate(new Date());
 
     const app = Vue.createApp({
@@ -105,6 +115,7 @@
                 organizationalUnits: [],
                 taxCatalog: [],
                 taxLevyList: [],
+                rawInvoiceList: [],
                 invoiceList: [],
                 detailsList: [],
                 isLoading: false,
@@ -198,6 +209,10 @@
             },
             invoiceDetailChild() {
                 return { key: 'invoiceDetails', title: 'Invoice Details', columns: this.detailColumns };
+            },
+            // true once the wand has put a number in the field (save can then keep it as-is)
+            hasGeneratedInvoiceNumber() {
+                return !!String(this.invoiceNumber || '').trim();
             }
         },
         watch: {
@@ -207,6 +222,18 @@
                 // edited - the saved flags are re-derived in loadInvoice().
                 if (value && !this.isEditing) this.taxLevyList = this.taxLevyList.map((tax) => ({ ...tax, isApplied: false }));
                 this.recalculateInvoice();
+            },
+            invoiceDate(value) {
+                // The number embeds the year, so a generated number is re-suggested when
+                // the invoice date moves to another year. Manual/edit-mode values and
+                // batch numbers are never touched.
+                if (this.isEditing || !value) return;
+                const parsed = parseInvoiceNumber(this.invoiceNumber);
+                if (!parsed || !String(this.invoiceNumber).startsWith(`${INVOICE_NUMBER_PREFIX}-`)) return;
+                const year = String(value).slice(0, 4);
+                if (parsed.prefix !== `${INVOICE_NUMBER_PREFIX}-${year}-`) {
+                    this.invoiceNumber = this.peekInvoiceNumber();
+                }
             }
         },
         methods: {
@@ -326,6 +353,8 @@
             async getApInvoices() {
                 const invoiceList = await this.fetchList(ENDPOINTS.invoices, 'AP invoices');
                 this.invoiceList = invoiceList.filter(i => !i.isCanceled);
+                // for invoice number generation, we need the raw list (including canceled) to avoid collisions
+                this.rawInvoiceList = invoiceList;
                 return this.invoiceList;
             },
             async loadLookups() {
@@ -359,7 +388,8 @@
                     buyRate: toNumber(c.buyRate, 1),
                     sellRate: toNumber(c.sellRate, 1)
                 }));
-
+                const defaultCurrency = this.currencies.find(c => c.isDefault);
+                this.currencyId = defaultCurrency.id;
                 // ---- OU HIERARCHY: Parent / Child ----
                 // e.g. ACAD -> ACAD / CES, ACAD / CES / Lab
                 const byId = new Map(rawUnits.map(u => [String(u.id), u]));
@@ -449,15 +479,59 @@
                 const account = this.accounts.find((item) => item.id === this.liabilityAccountId);
                 this.liabilityAccountName = account ? account.accountIdentifier : '';
             },
-            nextInvoiceNumber() {
-                const year = (this.invoiceDate || today).slice(0, 4);
-                const prefix = `INV-${year}-`;
-                const next = this.invoiceList.reduce((max, invoice) => {
-                    if (!String(invoice.invoiceNumber || '').startsWith(prefix)) return max;
-                    return Math.max(max, Number(String(invoice.invoiceNumber).slice(prefix.length)) || 0);
-                }, 0) + 1;
-                return `${prefix}${String(next).padStart(3, '0')}`;
+
+            // -------------------- INVOICE NUMBER (wand) --------------------
+            // Peek: "INV-<year>-###" that does not collide with any invoice already
+            // loaded, nor with the invoice currently open for editing.
+            peekInvoiceNumber() {
+                const year = String(this.invoiceDate || today).slice(0, 4);
+                const prefix = `${INVOICE_NUMBER_PREFIX}-${year}-`;
+
+                const taken = new Set(
+                    (Array.isArray(this.rawInvoiceList) ? this.rawInvoiceList : [])
+                        .filter((invoice) => String(invoice.id || '') !== String(this.invoiceId || ''))
+                        .map((invoice) => String(invoice.invoiceNumber || '').trim().toLowerCase())
+                        .filter(Boolean)
+                );
+
+                const highest = Array.from(taken).reduce((max, number) => {
+                    if (!number.startsWith(prefix.toLowerCase())) return max;
+                    const rest = number.slice(prefix.length);
+                    return /^\d+$/.test(rest) ? Math.max(max, Number(rest)) : max;
+                }, 0);
+
+                let next = highest + 1;
+                let candidate = `${prefix}${String(next).padStart(INVOICE_NUMBER_PAD, '0')}`;
+                // safety net: skip anything already used (gaps caused by cancelled numbers, etc.)
+                while (taken.has(candidate.toLowerCase()) && next < highest + 1000) {
+                    next += 1;
+                    candidate = `${prefix}${String(next).padStart(INVOICE_NUMBER_PAD, '0')}`;
+                }
+                return candidate;
             },
+            // Kept for the save fallback below.
+            nextInvoiceNumber() {
+                return this.peekInvoiceNumber();
+            },
+            // Magic-wand click: writes the suggested number into the field.
+            generateInvoiceNumber() {
+                if (this.isEditing) {
+                    this.toastHandler('warning', 'Invoice numbers cannot be regenerated on a saved invoice.');
+                    return;
+                }
+                const previous = this.invoiceNumber;
+                this.invoiceNumber = this.peekInvoiceNumber();
+                this.setMessage(
+                    `Invoice number ${this.invoiceNumber} generated${previous && previous !== this.invoiceNumber ? ` (was ${previous})` : ''}.`,
+                    'info'
+                );
+            },
+            clearInvoiceNumber() {
+                if (this.isEditing) return;
+                this.invoiceNumber = '';
+                this.setMessage('Invoice number cleared - one will be assigned on save.', 'info');
+            },
+
             lineSubtotal(detail) {
                 const quantity = Math.max(0, toNumber(detail.quantity, 0));
                 const unitPrice = Math.max(0, toNumber(detail.unitPrice, 0));
@@ -679,7 +753,6 @@
                 this.isMultiCurrency = false; this.isVatWithheld = false;
                 this.applyNewInvoiceDefaults();
                 this.vatRate = 15; this.vatAmount = 0; this.isVatInclusive = false;
-                this.invoiceNumber = '';
                 this.setMessage('Creating a new invoice.', 'info');
                 this.taxRowIdMap = {}; // FIX #7b: fresh ids for a new document
                 this.taxLevyList = this.freshTaxLevies(); this.computedTaxLevies = []; this.detailsList = [];
@@ -844,6 +917,7 @@
                 return applied.find(t => t.type === 'vat') || applied.find(t => taxNameKey(t.name) === 'vat') || null;
             },
             saveInvoice() {
+                this.isLoading = true;
                 this.setMessage('', 'info');
                 if (!this.supplierId) { this.setMessage('Choose a supplier before saving.', 'error'); this.scrollToAdd(); return; }
                 if (!this.currencyId) { this.setMessage('Choose a currency before saving.', 'error'); this.scrollToAdd(); return; }
@@ -874,7 +948,10 @@
                 const currency = this.currencies.find((item) => item.id === this.currencyId);
                 const ou = this.organizationalUnits.find((item) => item.id === this.ouId);
                 const liability = this.accounts.find((item) => item.id === this.liabilityAccountId);
-                const invoiceNumber = this.invoiceNumber || this.nextInvoiceNumber();
+                // The wand sets this.invoiceNumber; if the user never used it we still fall
+                // back to the same generator, so nothing is silently invented elsewhere.
+                if (!this.invoiceNumber) this.invoiceNumber = this.peekInvoiceNumber();
+                const invoiceNumber = this.invoiceNumber;
                 const batchNumber = this.batchNumber || `BATCH-${invoiceNumber.split('-').pop()}`;
                 const invoiceReference = this.referenceNumber || invoiceNumber;
                 // FIX #5: single, de-duplicated detail set with explicit tax markers so the
@@ -1091,7 +1168,7 @@
 
                     const res = await axios.post(
                         '/Ap/ApproveInvoices',
-                        invoiceIds 
+                        invoiceIds
                     );
 
                     if (res.data && res.data.success === false) {

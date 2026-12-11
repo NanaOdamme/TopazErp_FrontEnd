@@ -109,8 +109,30 @@
             <input v-model="isMultiCurrency" type="checkbox" disabled class="input-control rounded-lg"> Is multi-currency
           </label>
 
-          <label  class="label block text-sm font-medium text-slate-700 dark:text-white">Invoice No.
-            <input v-model="invoiceNumber" type="text" readonly placeholder="Assigned on save" class="input-control rounded-lg">
+          <label class="label block text-sm font-medium text-slate-700 dark:text-white">Invoice No.
+            <div class="mt-1 flex items-stretch gap-2">
+              <input
+                v-model.trim="invoiceNumber"
+                type="text"
+                readonly
+                placeholder="Generated on save if system number is set"
+                class="input-control rounded-lg min-w-0 flex-1"
+                title="Generated on save if system number is set"
+              >
+              <button
+                v-if="!isEditing"
+                type="button"
+                @@click="generateInvoiceNumber"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 text-sky-700 hover:bg-sky-100 px-3 py-2 text-sm  transition   disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="isLoading"
+                title="Generate the next invoice number"
+                aria-label="Generate invoice number"
+              >
+                <i class="bi bi-magic text-base"></i>
+            
+              </button>
+            </div>
+         
           </label>
          <label  class="label block text-sm font-medium text-slate-700 dark:text-white">Invoice date <span class="text-rose-500">*</span>
             <input v-model="invoiceDate" type="date" required class="input-control rounded-lg">
@@ -235,7 +257,8 @@
 
         <div class="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
           <button type="button" @@click="createNewInvoice" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Clear / New</button>
-          <button type="button" @@click="saveInvoice" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700"><i class="bi bi-check-lg mr-1"></i>Save invoice</button>
+          <button type="button" @@click="saveInvoice" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">  <i class="bi" :class="isLoading ? 'bi-arrow-repeat animate-spin' : 'bi-save'"></i>
+            <span>{{ isLoading ? 'Saving…' : ' Save Invoice' }}</span></button>
         </div>
       </section>
                     </div>

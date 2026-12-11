@@ -158,7 +158,7 @@
                     { key: 'chequeDate', label: 'Cheque Date', type: 'date', disabled: (row, mode, column, values) => String(values.modeOfPayment).toLowerCase() === 'cash'},
                     { key: 'ouId', label: 'OU / Cost Center', type: 'select', width: 300, options: this.ouList, display: 'name', value: 'id', help: 'Select if needed' },
                     { key: 'liabilityGlId', label: 'Liability G/L Account', type: 'select', options: this.accounts, display: 'accountIdentifier', value: 'id', width: 300, defaultValue: this.liabilityGlId }, // FIXED: was Debit G/L Account with debitGlId -> now Liability
-                    { key: 'isInvoiceDebit', label: 'Applied', type: 'boolean', width: 110, searchable: true,},
+                    { key: 'isInvoiceDebit', label: 'Applied', type: 'boolean', width: 110, searchable: true, disabled: true, help: 'Indicates if the credit memo has been applied to an invoice' }
                 ]
             },
             amountToApply() {
@@ -468,7 +468,8 @@
                     buyRate: c.buyRate,
                     sellRate: c.sellRate
                 }));
-
+                const defaultCurrency = this.currencies.find(c => c.isDefault);
+                this.currencyId = defaultCurrency.id;
                 const byId = new Map(rawCostCenters.map(c => [String(c.id), c]));
                 const getPath = (unit, visited = new Set()) => {
                     const names = [];

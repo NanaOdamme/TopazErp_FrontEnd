@@ -166,10 +166,10 @@
                 { key: 'ouId', label: 'OU / Cost Center', type: 'select', width: 300, options: this.ouList, display: 'name', value: 'id', help: 'Select if needed' },
                 { key: 'debitGlId', label: 'Debit G/L Account', type: 'select', options: this.accounts, display: 'accountIdentifier', value: 'id', width: 300, defaultValue: this.debitGlId },
                 { key: 'creditGlId', label: 'Credit G/L Account', type: 'select', options: this.accounts, display: 'accountIdentifier', value: 'id', width: 300, defaultValue: this.creditGlId },
-                { key: 'isInvoiceDebit', label: 'Applied', type: 'boolean', width: 110, searchable: true,},
+                { key: 'isInvoiceDebit', label: 'Applied', type: 'boolean', width: 110, searchable: true, disabled: true, help: 'Indicates if the debit memo has been applied to an invoice' }
             ]
         },
-        //convert memo amount to invoice currency amount
+        //convert memo amount to invoice currency amountS
         amountToApply() {
             const invoiceBuyRate = parseFloat(this.invoiceBuyRate) || 0;
             const memoBuyRate = parseFloat(this.buyRate) || 0;
@@ -280,7 +280,7 @@
                     record
                 );
 
-                if (res.result?.code === 200) {
+                if (res.data.result.code === 200) {
                     this.toastHandler(
                         'success',
                         res.data.result.message || 'Debit memo created successfully.'
@@ -489,8 +489,9 @@
                 buyRate: c.buyRate,
                 sellRate: c.sellRate
             }));
-            
-            
+
+            const defaultCurrency = this.currencies.find(c => c.isDefault);
+            this.currencyId = defaultCurrency.id;
 
             // ---- OU HIERARCHY: Parent / Child ----
             // e.g. ACAD -> ACAD / CES, ACAD / CES / Lab
