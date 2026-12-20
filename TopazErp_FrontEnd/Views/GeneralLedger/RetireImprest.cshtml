@@ -1,0 +1,773 @@
+@{
+    ViewBag.Title = "Imprest Retirement";
+    Layout = "~/Views/Shared/_adminLedgerLayout.cshtml";
+    var imprestId = ViewBag.ImprestId as Guid?;
+    var hasImprestId = imprestId.HasValue && imprestId.Value != Guid.Empty;
+    var retirementId = ViewBag.RetirementId as Guid?;
+    var hasRetirementId = retirementId.HasValue && retirementId.Value != Guid.Empty;
+}
+
+<div class="content"
+     id="app"
+     v-cloak
+     data-imprest-id="@(hasImprestId ? imprestId.Value.ToString() : "")"
+     data-retirement-id="@(hasRetirementId ? retirementId.Value.ToString() : "")">
+
+    <!-- ── Live Screen-Reader Error Announcer ─────────────────────────────── -->
+    <div id="form-error-announcer" aria-live="polite" class="visually-hidden"></div>
+
+    <!-- ── Page Header & Breadcrumbs ──────────────────────────────────────── -->
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2 dark:text-gray-400">
+            <span>GL - Accountable Imprest</span>
+            <i class="bi bi-chevron-right text-xs" aria-hidden="true"></i>
+            <a href="/GeneralLedger/Imprests" class="hover:text-blue-600 transition">Imprests</a>
+            <i class="bi bi-chevron-right text-xs" aria-hidden="true"></i>
+            <span class="text-blue-600 font-medium dark:text-blue-400">{{ isEditing ? 'Edit Imprest Retirement' : 'Retire Imprest' }}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="page-title">
+                <h2 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                    {{ isEditing ? 'Edit Imprest Retirement' : 'Imprest Retirement' }}
+                </h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    <span v-if="isShimmerLoading">{{ isEditing ? 'Loading retirement details…' : 'Loading imprest details…' }}</span>
+                    <span v-else-if="imprestDetails">
+                        Retiring <strong class="text-blue-600 dark:text-blue-400">{{ imprestDetails.imprestNo || 'Imprest' }}</strong>
+                        for <strong class="text-gray-800 dark:text-gray-200">{{ imprestDetails.employeeName || 'Employee' }}</strong>
+                    </span>
+                    <span v-else>Review imprest disbursement details and itemize receipts to retire the advance.</span>
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <a href="/GeneralLedger/Imprests"
+                   class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Back to Imprests</span>
+                </a>
+
+                <button v-if="isEditing && entryForm.imprestId"
+                        type="button"
+                        @@click="newRetirement()"
+                        class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 shadow-sm hover:bg-blue-100 transition dark:border-blue-900/40 dark:bg-slate-800 dark:text-blue-400">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>New Retirement</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Loading Overlay ────────────────────────────────────────────────── -->
+    <div v-if="isShimmerLoading" class="card flex flex-col items-center justify-center py-24 bg-white rounded-xl border border-gray-200 mb-4 shadow-xs gap-4 dark:bg-slate-800 dark:border-slate-700">
+        <div class="relative flex items-center justify-center" style="width:56px;height:56px">
+            <svg class="animate-spin" style="width:56px;height:56px" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="28" cy="28" r="22" stroke="#E5E7EB" stroke-width="5" />
+                <circle cx="28" cy="28" r="22"
+                        stroke="#2563EB"
+                        stroke-width="5"
+                        stroke-linecap="round"
+                        stroke-dasharray="100 38.8"
+                        stroke-dashoffset="0"
+                        transform="rotate(-90 28 28)" />
+            </svg>
+            <span class="absolute inline-block rounded-full bg-blue-600" style="width:8px;height:8px"></span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+            <span class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ isEditing ? 'Loading retirement details…' : 'Fetching imprest details…' }}</span>
+            <span class="text-xs text-gray-400">Please wait</span>
+        </div>
+    </div>
+
+    <!-- ── Missing Imprest Empty State ────────────────────────────────────── -->
+    <div v-else-if="!imprestDetails" class="card p-12 text-center bg-white rounded-xl border border-gray-200 dark:bg-slate-800 dark:border-slate-700">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
+            <i class="bi bi-wallet2 text-2xl" aria-hidden="true"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-900 dark:text-white">No Imprest Selected</h3>
+        <p class="mx-auto mt-1 max-w-md text-sm text-gray-500 dark:text-gray-400">
+            Select an imprest disbursement from the Imprests list and choose <strong>Retire</strong> from its Actions menu to load its details here.
+        </p>
+        <a href="/GeneralLedger/Imprests?tab=disbursements"
+           class="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Go to Imprest Disbursements</span>
+        </a>
+    </div>
+
+    <!-- ── Main Content ───────────────────────────────────────────────────── -->
+    <template v-else>
+        <form ref="retirementForm" id="retireImprestForm" method="POST" action="/GeneralLedger/CreateImprestRetirement" novalidate @@submit.prevent="saveRetirement">
+
+            <!-- ── 1. Foundational Imprest Summary Card (Labels) ──────────── -->
+            <div class="card mb-5 overflow-hidden border border-gray-200/90 dark:border-slate-700">
+                <!-- Header Strip -->
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 bg-gradient-to-r from-blue-50 via-indigo-50/50 to-white px-6 py-4 dark:border-slate-700 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900">
+                    <div class="flex items-center gap-3.5">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                            <i class="bi bi-wallet2 text-lg" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="text-base font-bold text-gray-900 dark:text-white">
+                                    {{ imprestDetails.employeeName || 'Employee' }}
+                                </h3>
+                                <span v-if="imprestDetails.employeeIdentifier"
+                                      class="rounded-md bg-white px-2 py-0.5 font-mono text-xs font-semibold text-gray-600 border border-gray-200 dark:bg-slate-700 dark:text-gray-300 dark:border-slate-600">
+                                    {{ imprestDetails.employeeIdentifier }}
+                                </span>
+                                <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                      :class="imprestDetails.postedToGL
+                                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'">
+                                    <i class="bi" :class="imprestDetails.postedToGL ? 'bi-check-circle-fill' : 'bi-clock-history'" aria-hidden="true"></i>
+                                    {{ imprestDetails.postedToGL ? 'Disbursement Posted' : 'Disbursement Draft' }}
+                                </span>
+                            </div>
+                            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                Foundational details of the imprest advance guiding this retirement
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span v-if="imprestDetails.imprestNo"
+                              class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-xs border border-blue-200 dark:bg-slate-700 dark:text-blue-300 dark:border-slate-600">
+                            {{ imprestDetails.imprestNo }}
+                        </span>
+
+                        <span v-if="isEditing && entryForm.postedToGL"
+                              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i> Retirement Posted
+                        </span>
+
+                        <button v-if="isEditing && entryForm.id && !entryForm.postedToGL"
+                                type="button"
+                                @@click="postRetirement()"
+                                :disabled="isLoading || isFetching"
+                                class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition disabled:opacity-50">
+                            <i class="bi bi-send-check" aria-hidden="true"></i>
+                            <span>Post to GL</span>
+                        </button>
+
+                        <button v-if="isEditing && entryForm.id && !entryForm.postedToGL"
+                                type="button"
+                                @@click="deleteRetirement()"
+                                :disabled="isLoading || isFetching"
+                                class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-600 shadow-sm hover:bg-red-50 transition disabled:opacity-50 dark:border-red-900/40 dark:bg-slate-800 dark:text-red-400">
+                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                            <span>Delete</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Financial Metrics Row -->
+                <div class="grid grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-100 border-b border-gray-100 bg-slate-50/60 dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/40 lg:grid-cols-4">
+                    <div class="px-6 py-4">
+                        <span class="meta-label">Amount Disbursed</span>
+                        <p class="mt-1 font-mono text-lg font-bold text-gray-900 dark:text-white">
+                            {{ imprestCurrencyCode }} {{ formatNumber(imprestDetails.amount) }}
+                        </p>
+                    </div>
+
+                    <div class="px-6 py-4">
+                        <span class="meta-label">Current Outstanding</span>
+                        <p class="mt-1 font-mono text-lg font-bold text-amber-600 dark:text-amber-400">
+                            {{ imprestCurrencyCode }} {{ formatNumber(imprestOutstanding) }}
+                        </p>
+                    </div>
+
+                    <div class="px-6 py-4">
+                        <span class="meta-label">This Retirement</span>
+                        <p class="mt-1 font-mono text-lg font-bold text-blue-600 dark:text-blue-400">
+                            {{ entryForm.currencyCode || imprestCurrencyCode }} {{ formatNumber(totalSplitAmount) }}
+                        </p>
+                    </div>
+
+                    <div class="px-6 py-4">
+                        <span class="meta-label">Balance After Retirement</span>
+                        <p class="mt-1 font-mono text-lg font-bold"
+                           :class="exceedsOutstanding ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'">
+                            {{ imprestCurrencyCode }} {{ formatNumber(remainingBalance) }}
+                        </p>
+                        <span v-if="exceedsOutstanding" class="mt-0.5 block text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            Exceeds available balance
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Foundational Metadata Labels Grid -->
+                <div class="grid grid-cols-1 gap-x-6 gap-y-4 px-6 py-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div class="meta-item">
+                        <span class="meta-label">Imprest Category</span>
+                        <span class="meta-value">{{ imprestDetails.imprestCategoryName || '—' }}</span>
+                    </div>
+
+                    <div class="meta-item">
+                        <span class="meta-label">Disbursement Date</span>
+                        <span class="meta-value">{{ formatDisplayDate(imprestDetails.disbursementDate) }}</span>
+                    </div>
+
+                    <div class="meta-item">
+                        <span class="meta-label">Expected Retirement Date</span>
+                        <span class="meta-value">{{ formatDisplayDate(imprestDetails.expectedRetirementDate) }}</span>
+                    </div>
+
+                    <div class="meta-item">
+                        <span class="meta-label">Payment Method &amp; Ref</span>
+                        <span class="meta-value">
+                            {{ imprestDetails.paymentMethod || 'Cash' }}
+                            <template v-if="imprestDetails.chequeNo"> &middot; Cheque #{{ imprestDetails.chequeNo }}</template>
+                            <template v-if="imprestDetails.referenceNo"> &middot; Ref {{ imprestDetails.referenceNo }}</template>
+                        </span>
+                    </div>
+
+                    <div class="meta-item">
+                        <span class="meta-label">Imprest G/L (Debit Account)</span>
+                        <span class="meta-value">{{ imprestDetails.debitAccountName || '—' }}</span>
+                    </div>
+
+                    <div class="meta-item">
+                        <span class="meta-label">Bank G/L (Credit Account)</span>
+                        <span class="meta-value">{{ imprestDetails.creditAccountName || '—' }}</span>
+                    </div>
+
+                    <div class="meta-item">
+                        <span class="meta-label">Org. Unit</span>
+                        <span class="meta-value">{{ imprestDetails.ouName || '—' }}</span>
+                    </div>
+
+                    <div class="meta-item">
+                        <span class="meta-label">Currency &amp; Rate</span>
+                        <span class="meta-value">
+                            {{ imprestDetails.currencyName || imprestCurrencyCode }} ({{ imprestCurrencyCode }})
+                            &middot; Rate {{ Number(imprestDetails.buyRate || 1).toFixed(4) }}
+                        </span>
+                    </div>
+
+                    <div v-if="imprestDetails.description" class="meta-item sm:col-span-2 lg:col-span-4 pt-2 border-t border-gray-100 dark:border-slate-800">
+                        <span class="meta-label">Disbursement Narration</span>
+                        <span class="meta-value font-normal text-gray-600 dark:text-gray-300">{{ imprestDetails.description }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── 2. Retirement Info ─────────────────────────────────────── -->
+            <div class="card mb-5 p-6">
+                <div class="mb-5 flex items-center justify-between gap-3 border-b border-gray-100 pb-3.5 dark:border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-slate-800 dark:text-emerald-400">
+                            <i class="bi bi-calendar-check text-base" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 dark:text-white">Retirement Info</h4>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Set the retirement date, currency rate, and officer submitting this retirement</p>
+                        </div>
+                    </div>
+                    <span class="text-xs text-gray-400">Fields marked <span class="text-red-500">*</span> are required</span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <!-- Retirement Date -->
+                    <div class="gl-field">
+                        <label for="retirementDate">
+                            Retirement Date <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <input id="retirementDate"
+                               name="retirementDate"
+                               type="date"
+                               v-model="entryForm.retirementDate"
+                               required
+                               :disabled="isReadOnly"
+                               data-error="retirementDate-error"
+                               class="gl-input font-medium" />
+                        <div id="retirementDate-error" class="field-error-msg">
+                            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                            <span>Please select a retirement date.</span>
+                        </div>
+                    </div>
+
+                    <!-- Currency -->
+                    <div class="gl-field">
+                        <label for="currencyId">
+                            Currency <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <w-select id="currencyId"
+                                  name="currencyId"
+                                  v-model="entryForm.currencyId"
+                                  :options="currencyList"
+                                  display-key="displayName"
+                                  value-key="id"
+                                  :search-keys="['currencyCode', 'currencyName']"
+                                  placeholder="Select Currency…"
+                                  search-placeholder="Search currencies…"
+                                  :disabled="isReadOnly"
+                                  :required="true"
+                                  :error="fieldErrors.currencyId"
+                                  size="sm"
+                                  @@change="onCurrencyChange">
+                        </w-select>
+                    </div>
+
+                    <!-- Rate -->
+                    <div class="gl-field">
+                        <label for="rate">Rate</label>
+                        <input id="rate"
+                               name="rate"
+                               type="number"
+                               step="0.0001"
+                               min="0.0001"
+                               v-model.number="entryForm.rate"
+                               :readonly="isReadOnly"
+                               class="gl-input text-right font-mono bg-gray-50 dark:bg-slate-800" />
+                    </div>
+
+                    <!-- Retired By -->
+                    <div class="gl-field">
+                        <label for="retiredBy">
+                            Retired By <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <input id="retiredBy"
+                               name="retiredBy"
+                               type="text"
+                               v-model.trim="entryForm.retiredBy"
+                               required
+                               :readonly="isReadOnly"
+                               placeholder="Officer / Employee name"
+                               data-error="retiredBy-error"
+                               class="gl-input" />
+                        <div id="retiredBy-error" class="field-error-msg">
+                            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                            <span>Please enter who retired the imprest.</span>
+                        </div>
+                    </div>
+
+                    <!-- Edit Existing Retirement (shown when prior retirements exist for this imprest) -->
+                    <div v-if="imprestRetirementsForSelected.length" class="gl-field sm:col-span-2 lg:col-span-2">
+                        <label for="existingRetirementSelect">Existing Retirements for This Imprest</label>
+                        <select id="existingRetirementSelect"
+                                v-model="selectedExistingRetirementId"
+                                @@change="onSelectExistingRetirement"
+                                class="gl-select">
+                            <option value="">— Create New Retirement —</option>
+                            <option v-for="ret in imprestRetirementsForSelected" :key="ret.id" :value="ret.id">
+                                {{ ret.retirementDate || 'No date' }} · {{ entryForm.currencyCode || imprestCurrencyCode }} {{ formatNumber(ret.amountRetired) }} ({{ ret.postedToGL ? 'Posted' : 'Draft' }})
+                            </option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── 3. Retirement Details Grid ─────────────────────────────── -->
+            <div class="card mb-5 p-6">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3 dark:border-slate-800">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-gray-900 dark:text-white">Retirement Details</h4>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300">
+                                {{ entryForm.details.length }} line{{ entryForm.details.length === 1 ? '' : 's' }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-0.5 dark:text-gray-400">
+                            Itemize receipts and allocate each split amount to its Debit G/L (expense) and Credit G/L (imprest advance) accounts.
+                        </p>
+                    </div>
+
+                    <button v-if="!isReadOnly"
+                            type="button"
+                            @@click="addDetailLine()"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        <span>Add Receipt Line</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-slate-700">
+                    <table class="voucher-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px" class="text-center">#</th>
+                                <th style="min-width: 135px">Receipt Date <span class="text-red-500">*</span></th>
+                                <th style="min-width: 120px">Receipt No.</th>
+                                <th style="min-width: 220px">Description <span class="text-red-500">*</span></th>
+                                <th style="min-width: 135px" class="text-right">Split Amount ({{ entryForm.currencyCode || imprestCurrencyCode }}) <span class="text-red-500">*</span></th>
+                                <th style="min-width: 230px">Debit G/L <span class="text-red-500">*</span></th>
+                                <th style="min-width: 230px">Credit G/L <span class="text-red-500">*</span></th>
+                                <th style="min-width: 185px">Org. Unit</th>
+                                <th v-if="!isReadOnly" style="width: 72px" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-if="!entryForm.details.length">
+                                <td :colspan="isReadOnly ? 8 : 9" class="text-center py-8 text-gray-400 dark:text-slate-500">
+                                    <i class="bi bi-inbox text-3xl block mb-2 opacity-50" aria-hidden="true"></i>
+                                    <span>No receipt lines added yet. Click <strong>Add Receipt Line</strong> to start.</span>
+                                </td>
+                            </tr>
+                            <tr v-for="(line, idx) in entryForm.details" :key="line.uid || idx">
+                                <td class="text-center text-xs font-mono text-gray-400 dark:text-slate-500">
+                                    {{ idx + 1 }}
+                                </td>
+
+                                <!-- Receipt Date -->
+                                <td>
+                                    <input type="date"
+                                           v-model="line.receiptDate"
+                                           required
+                                           :disabled="isReadOnly"
+                                           class="tbl-input text-xs" />
+                                </td>
+
+                                <!-- Receipt No. -->
+                                <td>
+                                    <input type="text"
+                                           v-model.trim="line.receiptNo"
+                                           :readonly="isReadOnly"
+                                           placeholder="e.g. RCT-001"
+                                           class="tbl-input font-mono text-xs" />
+                                </td>
+
+                                <!-- Description -->
+                                <td>
+                                    <input type="text"
+                                           v-model.trim="line.description"
+                                           required
+                                           :readonly="isReadOnly"
+                                           placeholder="Expense / receipt narration"
+                                           class="tbl-input text-xs" />
+                                </td>
+
+                                <!-- Split Amount -->
+                                <td>
+                                    <input type="number"
+                                           v-model.number="line.amount"
+                                           min="0.01"
+                                           step="0.01"
+                                           required
+                                           :readonly="isReadOnly"
+                                           placeholder="0.00"
+                                           class="tbl-input font-mono text-xs text-right font-semibold text-slate-800 dark:text-slate-200" />
+                                </td>
+
+                                <!-- Debit G/L -->
+                                <td>
+                                    <select v-model="line.debitAccountId"
+                                            @@change="onLineDebitAccountChange(line)"
+                                            required
+                                            :disabled="isReadOnly"
+                                            class="tbl-select text-xs font-medium">
+                                        <option value="" disabled>Select Debit G/L…</option>
+                                        <option v-if="line.debitAccountId && !findById(accountsList, line.debitAccountId)"
+                                                :value="line.debitAccountId">
+                                            {{ line.debitAccountName || line.debitAccountId }}
+                                        </option>
+                                        <optgroup label="Expense Accounts" v-if="expenseAccountsList.length">
+                                            <option v-for="acc in expenseAccountsList" :key="acc.id" :value="acc.id">
+                                                {{ acc.accountIdentifier }}
+                                            </option>
+                                        </optgroup>
+                                        <optgroup label="All Accounts">
+                                            <option v-for="acc in accountsList" :key="acc.id" :value="acc.id">
+                                                {{ acc.accountIdentifier }}
+                                            </option>
+                                        </optgroup>
+                                    </select>
+                                </td>
+
+                                <!-- Credit G/L -->
+                                <td>
+                                    <select v-model="line.creditAccountId"
+                                            @@change="onLineCreditAccountChange(line)"
+                                            required
+                                            :disabled="isReadOnly"
+                                            class="tbl-select text-xs font-medium">
+                                        <option value="" disabled>Select Credit G/L…</option>
+                                        <option v-if="line.creditAccountId && !findById(accountsList, line.creditAccountId)"
+                                                :value="line.creditAccountId">
+                                            {{ line.creditAccountName || line.creditAccountId }}
+                                        </option>
+                                        <optgroup label="Imprest / Asset Accounts" v-if="imprestAssetAccounts.length">
+                                            <option v-for="acc in imprestAssetAccounts" :key="acc.id" :value="acc.id">
+                                                {{ acc.accountIdentifier }}
+                                            </option>
+                                        </optgroup>
+                                        <optgroup label="All Accounts">
+                                            <option v-for="acc in accountsList" :key="acc.id" :value="acc.id">
+                                                {{ acc.accountIdentifier }}
+                                            </option>
+                                        </optgroup>
+                                    </select>
+                                </td>
+
+                                <!-- Org. Unit -->
+                                <td>
+                                    <select v-model="line.ouId"
+                                            @@change="onLineOuChange(line)"
+                                            :disabled="isReadOnly"
+                                            class="tbl-select text-xs">
+                                        <option value="">Select Org. Unit…</option>
+                                        <option v-if="line.ouId && !findById(costCenterHierarchyList, line.ouId)"
+                                                :value="line.ouId">
+                                            {{ line.ouName || line.ouId }}
+                                        </option>
+                                        <option v-for="cc in costCenterHierarchyList" :key="cc.id" :value="cc.id">
+                                            {{ cc.name }}
+                                        </option>
+                                    </select>
+                                </td>
+
+                                <!-- Actions -->
+                                <td v-if="!isReadOnly" class="text-center">
+                                    <div class="flex items-center justify-center gap-1">
+                                        <button type="button"
+                                                @@click="duplicateDetailLine(idx)"
+                                                title="Duplicate row"
+                                                class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-500 hover:bg-gray-100 hover:text-blue-600 transition dark:border-slate-700 dark:bg-slate-800 dark:text-gray-400">
+                                            <i class="bi bi-copy text-xs" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button"
+                                                @@click="removeDetailLine(idx)"
+                                                title="Remove row"
+                                                class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-100 bg-red-50 text-red-600 hover:bg-red-100 transition dark:border-red-900/40 dark:bg-slate-800 dark:text-red-400">
+                                            <i class="bi bi-trash3 text-xs" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-slate-50 font-bold border-t-2 border-slate-200 dark:bg-slate-800/80 dark:border-slate-700">
+                                <td colspan="4" class="py-3 px-4 text-right text-xs uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                                    &Sigma; Total Split Amount:
+                                </td>
+                                <td class="py-3 px-3 text-right font-mono text-sm font-bold text-blue-700 dark:text-blue-400">
+                                    {{ formatNumber(totalSplitAmount) }}
+                                </td>
+                                <td :colspan="isReadOnly ? 3 : 4" class="py-3 px-4 text-xs text-gray-500 dark:text-gray-400">
+                                    <span>Outstanding: {{ imprestCurrencyCode }} {{ formatNumber(imprestOutstanding) }}</span>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── 4. Proposed Journal Entries ────────────────────────────── -->
+            <div class="card mb-6 p-6 rounded-xl border border-gray-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-800">
+                <div class="flex items-start justify-between pb-4 border-b border-gray-100 dark:border-slate-700">
+                    <div class="flex items-start gap-3">
+                        <div class="mt-0.5 text-gray-600 text-lg dark:text-gray-300">
+                            <i class="bi bi-calculator" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Proposed journal entry</h3>
+                            <p class="text-xs text-gray-500 mt-0.5 dark:text-gray-400">
+                                Debits each receipt's Debit G/L account and credits its Credit G/L (Imprest advance) account.
+                            </p>
+                        </div>
+                    </div>
+                    <div>
+                        <span v-if="proposedJournalTotals.isBalanced"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200/80 shadow-sm dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                            <i class="bi bi-check2 text-emerald-600" aria-hidden="true"></i> Balanced
+                        </span>
+                        <span v-else
+                              class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 border border-amber-200/80 shadow-sm dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                            <i class="bi bi-exclamation-triangle text-amber-600" aria-hidden="true"></i> Incomplete
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto mt-2">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-100 dark:border-slate-700">
+                                <th class="py-3 px-3 text-left font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Account</th>
+                                <th class="py-3 px-3 text-left font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Description</th>
+                                <th class="py-3 px-3 text-left font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Org. Unit</th>
+                                <th class="py-3 px-3 text-right font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Debit &middot; {{ currencyCode }}</th>
+                                <th class="py-3 px-3 text-right font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Credit &middot; {{ currencyCode }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50 dark:divide-slate-700/50">
+                            <tr v-for="(row, idx) in proposedJournalEntries" :key="idx" class="hover:bg-gray-50/50 transition-colors dark:hover:bg-slate-700/30">
+                                <td class="py-3 px-3 text-sm text-gray-800 font-normal dark:text-gray-200">{{ row.accountDisplay }}</td>
+                                <td class="py-3 px-3 text-sm text-gray-500 font-normal dark:text-gray-400">{{ row.description || '—' }}</td>
+                                <td class="py-3 px-3 text-sm text-gray-500 font-normal dark:text-gray-400">{{ row.ouName || '—' }}</td>
+                                <td class="py-3 px-3 text-sm text-right font-semibold text-gray-800 whitespace-nowrap dark:text-gray-200">
+                                    {{ row.debitAmount ? (currencySymbol + fmtNum(row.debitAmount)) : '—' }}
+                                </td>
+                                <td class="py-3 px-3 text-sm text-right font-semibold text-gray-800 whitespace-nowrap dark:text-gray-200">
+                                    {{ row.creditAmount ? (currencySymbol + fmtNum(row.creditAmount)) : '—' }}
+                                </td>
+                            </tr>
+                            <tr v-if="!proposedJournalEntries.length">
+                                <td colspan="5" class="py-8 text-center text-sm text-gray-400 dark:text-slate-500">
+                                    Add retirement detail lines above to preview journal entries.
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot v-if="proposedJournalEntries.length" class="border-t border-gray-100 dark:border-slate-700">
+                            <tr>
+                                <td colspan="3" class="py-3 px-3 text-right text-sm font-semibold text-gray-600 dark:text-gray-300">Totals</td>
+                                <td class="py-3 px-3 text-right text-sm font-bold text-gray-900 whitespace-nowrap dark:text-white">
+                                    {{ currencySymbol }}{{ fmtNum(proposedJournalTotals.debit) }}
+                                </td>
+                                <td class="py-3 px-3 text-right text-sm font-bold text-gray-900 whitespace-nowrap dark:text-white">
+                                    {{ currencySymbol }}{{ fmtNum(proposedJournalTotals.credit) }}
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── 5. Bottom Action Toolbar ───────────────────────────────── -->
+            <div class="flex flex-col-reverse gap-3 border-t border-gray-200 bg-white p-4 rounded-xl shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-800">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button"
+                            @@click="goToListing()"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Cancel / Return</span>
+                    </button>
+
+                    <button v-if="!isReadOnly"
+                            type="button"
+                            @@click="revertForm()"
+                            :disabled="isLoading || isFetching"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-300">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        <span>{{ isEditing ? 'Revert Changes' : 'Clear Form' }}</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button v-if="isEditing && entryForm.id && !entryForm.postedToGL"
+                            type="button"
+                            @@click="deleteRetirement()"
+                            :disabled="isLoading || isFetching"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-5 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:bg-slate-800 dark:text-red-400">
+                        <i class="bi bi-trash3" aria-hidden="true"></i>
+                        <span>Delete</span>
+                    </button>
+
+                    <button v-if="isEditing && entryForm.id && !entryForm.postedToGL"
+                            type="button"
+                            @@click="postRetirement()"
+                            :disabled="isLoading || isFetching"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition disabled:cursor-not-allowed disabled:opacity-60">
+                        <i class="bi bi-send-check" aria-hidden="true"></i>
+                        <span>Post to GL</span>
+                    </button>
+
+                    <button v-if="!isReadOnly"
+                            type="submit"
+                            :disabled="isLoading || isFetching || !entryForm.details.length"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition disabled:cursor-not-allowed disabled:opacity-60">
+                        <i v-if="isLoading || isFetching" class="bi bi-arrow-repeat animate-spin" aria-hidden="true"></i>
+                        <i v-else :class="isEditing ? 'bi bi-check2-circle' : 'bi bi-floppy-fill'" aria-hidden="true"></i>
+                        <span>{{ isLoading ? 'Saving Retirement…' : (isEditing ? 'Update Retirement' : 'Save Retirement') }}</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </template>
+</div>
+
+<style>
+    .visually-hidden:where(:not(:focus-within, :active)) {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    .meta-item { display: flex; flex-direction: column; gap: .2rem; }
+    .meta-label {
+        font-size: .6875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: #6b7280;
+    }
+    .dark .meta-label { color: #94a3b8; }
+    .meta-value {
+        font-size: .8125rem;
+        font-weight: 600;
+        color: #111827;
+        word-break: break-word;
+    }
+    .dark .meta-value { color: #f1f5f9; }
+
+    .gl-field { display: flex; flex-direction: column; }
+    .gl-field > label { font-size: .75rem; font-weight: 600; color: #4b5563; margin-bottom: .35rem; }
+    .dark .gl-field > label { color: #cbd5e1; }
+
+    .gl-input, .gl-select {
+        width: 100%; border-radius: .5rem; border: 1px solid #d1d5db;
+        padding: .5rem .75rem; font-size: .8125rem; color: #111827;
+        background: #fff; outline: none; transition: border-color .15s, box-shadow .15s;
+        min-height: 2.25rem;
+    }
+    .dark .gl-input, .dark .gl-select {
+        border-color: #475569;
+        background: #0f172a;
+        color: #f1f5f9;
+    }
+    .gl-input:focus, .gl-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, .12); }
+    .gl-input:focus-visible, .gl-select:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+
+    .voucher-table { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+    .voucher-table thead tr { background: #f8fafc; }
+    .dark .voucher-table thead tr { background: #0f172a; }
+    .voucher-table th { padding: .65rem .75rem; text-align: left; font-weight: 600; color: #374151; border-bottom: 2px solid #e5e7eb; white-space: nowrap; font-size: .75rem; text-transform: uppercase; letter-spacing: .025em; }
+    .dark .voucher-table th { color: #cbd5e1; border-bottom-color: #334155; }
+    .voucher-table td { padding: .45rem .65rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .dark .voucher-table td { border-bottom-color: #1e293b; }
+    .voucher-table tbody tr:hover { background: #fafbfc; }
+    .dark .voucher-table tbody tr:hover { background: rgba(30, 41, 59, .5); }
+
+    .tbl-input, .tbl-select {
+        width: 100%; border: 1px solid #e5e7eb; border-radius: .375rem;
+        padding: .4rem .55rem; font-size: .8125rem; color: #111827;
+        background: #fff; outline: none; transition: border-color .15s;
+    }
+    .dark .tbl-input, .dark .tbl-select {
+        border-color: #475569;
+        background: #0f172a;
+        color: #f1f5f9;
+    }
+    .tbl-input:focus, .tbl-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, .1); }
+
+    .field-error-msg {
+        display: none;
+        align-items: center;
+        gap: .35rem;
+        color: #dc2626;
+        font-size: .75rem;
+        font-weight: 500;
+        margin-top: .3rem;
+    }
+
+    :is(.gl-input:user-invalid, .gl-input.user-invalid-fallback) {
+        border-color: #dc2626;
+        background-color: #fef2f2;
+    }
+    .dark :is(.gl-input:user-invalid, .gl-input.user-invalid-fallback) {
+        border-color: #ef4444;
+        background-color: rgba(127, 29, 29, .2);
+    }
+
+    :is(.gl-input:user-invalid, .gl-input.user-invalid-fallback) + .field-error-msg {
+        display: flex;
+    }
+</style>
+
+<script src="~/js/gl/retire-imprest.js" asp-append-version="true"></script>

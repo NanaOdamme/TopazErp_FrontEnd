@@ -145,7 +145,7 @@ public partial class TopazErpApi : ITopazErpApi
 
         return new AuditLogResponse();
     }
-    
+
     //company profile
     public async Task<BaseApiResponse> CreateCompanyProfile(object dto)
     {
@@ -3270,29 +3270,25 @@ public partial class TopazErpApi : ITopazErpApi
     }
 
     // budgets
-    public async Task<BudgetResponse> GetBudgets(int pageNo, int pageSize, string query)
+    public async Task<BudgetResponse> GetBudgets()
     {
         var authToken = _claimsHelper.GetAuthToken();
 
-        string url = $"{_apiBaseUrl}Budget/GetAll?pageNo={pageNo}&pageSize={pageSize}";
-
-        if (!string.IsNullOrEmpty(query))
-        {
-            url += $"&query={query}";
-        }
+        string url = $"{_apiBaseUrl}Budget/ListAll";
 
         var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("Authorization", $"Bearer {authToken}");
 
         var response = await _httpClient.SendAsync(request);
+        string json = await response.Content.ReadAsStringAsync();
 
         if (response.IsSuccessStatusCode)
         {
-            string json = await response.Content.ReadAsStringAsync();
-            return JsonConvert.DeserializeObject<BudgetResponse>(json);
+            return JsonConvert.DeserializeObject<BudgetResponse>(json) ?? new BudgetResponse { Success = true, Result = new List<Budget>() };
         }
 
-        return new BudgetResponse { };
+        return JsonConvert.DeserializeObject<BudgetResponse>(json)
+               ?? new BudgetResponse { Success = false, Error = json, Result = new List<Budget>() };
     }
 
     public async Task<BaseApiResponse> CreateBudget(object dto)
@@ -3305,34 +3301,36 @@ public partial class TopazErpApi : ITopazErpApi
         request.Content = JsonContent.Create(dto);
 
         var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
 
         if (response.IsSuccessStatusCode)
         {
-            string responseData = await response.Content.ReadAsStringAsync();
-            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData);
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
         }
 
-        return new BaseApiResponse { };
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
     }
 
-    public async Task<BaseApiResponse> UpdateBudget(object dto)
+    public async Task<BaseApiResponse> UpdateBudget(object dto, Guid id)
     {
         var authToken = _claimsHelper.GetAuthToken();
-        string url = $"{_apiBaseUrl}Budget/Update";
+        string url = $"{_apiBaseUrl}Budget/Update?id={id}";
 
-        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        var request = new HttpRequestMessage(HttpMethod.Put, url);
         request.Headers.Add("Authorization", $"Bearer {authToken}");
         request.Content = JsonContent.Create(dto);
 
         var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
 
         if (response.IsSuccessStatusCode)
         {
-            string responseData = await response.Content.ReadAsStringAsync();
-            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData);
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
         }
 
-        return new BaseApiResponse { };
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
     }
 
     public async Task<BaseApiResponse> DeleteBudget(Guid id)
@@ -3343,14 +3341,15 @@ public partial class TopazErpApi : ITopazErpApi
         var request = new HttpRequestMessage(HttpMethod.Delete, url);
         request.Headers.Add("Authorization", $"Bearer {authToken}");
         var response = await _httpClient.SendAsync(request);
+        string json = await response.Content.ReadAsStringAsync();
 
         if (response.IsSuccessStatusCode)
         {
-            string json = await response.Content.ReadAsStringAsync();
-            return JsonConvert.DeserializeObject<BaseApiResponse>(json);
+            return JsonConvert.DeserializeObject<BaseApiResponse>(json) ?? new BaseApiResponse { Success = true };
         }
 
-        return new BaseApiResponse { };
+        return JsonConvert.DeserializeObject<BaseApiResponse>(json)
+               ?? new BaseApiResponse { Success = false, Error = json };
     }
 
     //petty cash recipients
@@ -3712,6 +3711,63 @@ public partial class TopazErpApi : ITopazErpApi
         return new ImprestResponse { };
     }
 
+    public async Task<ImprestDetailResponse> GetImprestDetails(Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}Imprest/GetDetails?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<ImprestDetailResponse>(json) ?? new ImprestDetailResponse { };
+        }
+
+        return new ImprestDetailResponse { Success = false };
+    }
+
+    public async Task<EmployeeBioDataResponse> GetEmployeesWithImprest()
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}Imprest/GetEmployeesWithImprest";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<EmployeeBioDataResponse>(json) ?? new EmployeeBioDataResponse { };
+        }
+
+        return new EmployeeBioDataResponse { Success = false };
+    }
+
+    public async Task<BaseApiResponse> GetEmployeeImprests(Guid employeeId)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}Imprest/GetEmployeeImprests?employeeId={employeeId}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<BaseApiResponse>(json) ?? new BaseApiResponse { };
+        }
+
+        return new BaseApiResponse { Success = false };
+    }
+
     public async Task<BaseApiResponse> CreateImprest(object dto)
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -3722,34 +3778,36 @@ public partial class TopazErpApi : ITopazErpApi
         request.Content = JsonContent.Create(dto);
 
         var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
 
         if (response.IsSuccessStatusCode)
         {
-            string responseData = await response.Content.ReadAsStringAsync();
-            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData);
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
         }
 
-        return new BaseApiResponse { };
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
     }
 
-    public async Task<BaseApiResponse> UpdateImprest(object dto)
+    public async Task<BaseApiResponse> UpdateImprest(object dto, Guid id)
     {
         var authToken = _claimsHelper.GetAuthToken();
-        string url = $"{_apiBaseUrl}Imprest/Update";
+        string url = $"{_apiBaseUrl}Imprest/Update?id={id}";
 
-        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        var request = new HttpRequestMessage(HttpMethod.Put, url);
         request.Headers.Add("Authorization", $"Bearer {authToken}");
         request.Content = JsonContent.Create(dto);
 
         var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
 
         if (response.IsSuccessStatusCode)
         {
-            string responseData = await response.Content.ReadAsStringAsync();
-            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData);
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
         }
 
-        return new BaseApiResponse { };
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
     }
 
     public async Task<BaseApiResponse> DeleteImprest(Guid id)
@@ -3760,14 +3818,45 @@ public partial class TopazErpApi : ITopazErpApi
         var request = new HttpRequestMessage(HttpMethod.Delete, url);
         request.Headers.Add("Authorization", $"Bearer {authToken}");
         var response = await _httpClient.SendAsync(request);
+        string json = await response.Content.ReadAsStringAsync();
 
         if (response.IsSuccessStatusCode)
         {
-            string json = await response.Content.ReadAsStringAsync();
-            return JsonConvert.DeserializeObject<BaseApiResponse>(json);
+            return JsonConvert.DeserializeObject<BaseApiResponse>(json) ?? new BaseApiResponse { Success = true };
         }
 
-        return new BaseApiResponse { };
+        return JsonConvert.DeserializeObject<BaseApiResponse>(json)
+               ?? new BaseApiResponse { Success = false, Error = json };
+    }
+
+    public async Task<BaseApiResponse> PostImprest(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}Imprest/Post";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        try
+        {
+            var errObj = JsonConvert.DeserializeObject<BaseApiResponse>(responseData);
+            if (errObj != null) return errObj;
+        }
+        catch
+        {
+            // ignore
+        }
+
+        return new BaseApiResponse { Success = false, Error = responseData };
     }
 
     // Default GL Numbers
@@ -4366,6 +4455,565 @@ public partial class TopazErpApi : ITopazErpApi
         return new BaseApiResponse { Success = false, Error = errorData };
     }
 
+    public async Task<ImprestDisbursementResponse> GetImprestDisbursements(DateTime startDate, DateTime endDate, string query)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+
+        string url =
+            $"{_apiBaseUrl}Imprest/ListAll?startDate={startDate.Date:yyyy-MM-dd}&endDate={endDate.Date:yyyy-MM-dd}";
+
+        if (!string.IsNullOrEmpty(query))
+        {
+            url += $"&query={query}";
+        }
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<ImprestDisbursementResponse>(json);
+        }
+
+        return new ImprestDisbursementResponse { };
+    }
+
+    public async Task<ImprestRetirementResponse> GetImprestRetirements(DateTime startDate, DateTime endDate)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+
+        string url =
+            $"{_apiBaseUrl}ImprestRetirement/ListAll?startDate={startDate.Date:yyyy-MM-dd}&endDate={endDate.Date:yyyy-MM-dd}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            
+            return JsonConvert.DeserializeObject<ImprestRetirementResponse>(json);
+        }
+
+        return new ImprestRetirementResponse { };
+    }
+
+    public async Task<ImprestRetirementDetailResponse> GetImprestRetirementDetails(Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRetirement/GetDetails?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<ImprestRetirementDetailResponse>(json) ?? new ImprestRetirementDetailResponse { };
+        }
+
+        return new ImprestRetirementDetailResponse { Success = false };
+    }
+
+    public async Task<ImprestRefundDetailResponse> GetImprestRefundDetails(Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRefund/GetDetails?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<ImprestRefundDetailResponse>(json) ?? new ImprestRefundDetailResponse { };
+        }
+
+        return new ImprestRefundDetailResponse { Success = false };
+    }
+
+    public async Task<ImprestWriteOffDetailResponse> GetImprestWriteOffDetails(Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestWriteoff/GetDetails?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<ImprestWriteOffDetailResponse>(json) ?? new ImprestWriteOffDetailResponse { };
+        }
+
+        return new ImprestWriteOffDetailResponse { Success = false };
+    }
+
+    private static readonly JsonSerializerSettings _camelCaseSettings = new()
+    {
+        ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver()
+    };
+
+    private static HttpContent BuildImprestJsonContent(object dto)
+    {
+        var jsonPayload = dto is System.Text.Json.JsonElement je
+            ? je.GetRawText()
+            : JsonConvert.SerializeObject(dto, _camelCaseSettings);
+        return new StringContent(jsonPayload, System.Text.Encoding.UTF8, "application/json");
+    }
+
+    public async Task<BaseApiResponse> CreateImprestRetirement(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRetirement/Create";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = BuildImprestJsonContent(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<BaseApiResponse> UpdateImprestRetirement(object dto, Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRetirement/Update?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Put, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = BuildImprestJsonContent(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<BaseApiResponse> DeleteImprestRetirement(Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRetirement/Delete?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        var response = await _httpClient.SendAsync(request);
+        string json = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(json) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(json)
+               ?? new BaseApiResponse { Success = false, Error = json };
+    }
+
+    public async Task<BaseApiResponse> PostImprestRetirement(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRetirement/Post";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        return new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<ImprestRefundResponse> GetImprestRefunds(DateTime startDate, DateTime endDate)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+
+        string url =
+            $"{_apiBaseUrl}ImprestRefund/ListAll?startDate={startDate.Date:yyyy-MM-dd}&endDate={endDate.Date:yyyy-MM-dd}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<ImprestRefundResponse>(json);
+        }
+
+        return new ImprestRefundResponse { };
+    }
+
+
+    public async Task<BaseApiResponse> CreateImprestRefund(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRefund/Create";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = BuildImprestJsonContent(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<BaseApiResponse> UpdateImprestRefund(object dto, Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRefund/Update?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Put, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = BuildImprestJsonContent(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<BaseApiResponse> DeleteImprestRefund(Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRefund/Delete?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        var response = await _httpClient.SendAsync(request);
+        string json = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(json) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(json)
+               ?? new BaseApiResponse { Success = false, Error = json };
+    }
+
+    public async Task<BaseApiResponse> PostImprestRefund(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestRefund/Post";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        try
+        {
+            var errObj = JsonConvert.DeserializeObject<BaseApiResponse>(responseData);
+            if (errObj != null) return errObj;
+        }
+        catch
+        {
+            // ignore
+        }
+
+        return new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+
+    public async Task<ImprestWriteOffResponse> GetImprestWriteOffs(DateTime startDate, DateTime endDate)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+
+        string url =
+            $"{_apiBaseUrl}ImprestWriteoff/ListAll?startDate={startDate.Date:yyyy-MM-dd}&endDate={endDate.Date:yyyy-MM-dd}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonConvert.DeserializeObject<ImprestWriteOffResponse>(json);
+        }
+
+        return new ImprestWriteOffResponse { };
+    }
+
+
+    public async Task<BaseApiResponse> CreateImprestWriteOffs(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestWriteoff/Create";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = BuildImprestJsonContent(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<BaseApiResponse> UpdateImprestWriteOffs(object dto, Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestWriteoff/Update?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Put, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = BuildImprestJsonContent(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<BaseApiResponse> DeleteImprestWriteOffs(Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestWriteoff/Delete?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        var response = await _httpClient.SendAsync(request);
+        string json = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(json) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(json)
+               ?? new BaseApiResponse { Success = false, Error = json };
+    }
+
+    public async Task<BaseApiResponse> PostImprestWriteOff(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestWriteoff/Post";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        try
+        {
+            var errObj = JsonConvert.DeserializeObject<BaseApiResponse>(responseData);
+            if (errObj != null) return errObj;
+        }
+        catch
+        {
+            // ignore
+        }
+
+        return new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<ImprestPayrollLoanResponse> GetImprestPayrollLoans(DateTime startDate, DateTime endDate)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url =
+            $"{_apiBaseUrl}ImprestPayrollLoan/ListAll?startDate={startDate.Date:yyyy-MM-dd}&endDate={endDate.Date:yyyy-MM-dd}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<ImprestPayrollLoanResponse>(json) ?? new ImprestPayrollLoanResponse { };
+        }
+
+        return new ImprestPayrollLoanResponse { };
+    }
+
+    public async Task<ImprestPayrollLoanDetailResponse> GetImprestPayrollLoanDetails(Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestPayrollLoan/GetDetails?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            string json = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<ImprestPayrollLoanDetailResponse>(json) ?? new ImprestPayrollLoanDetailResponse { };
+        }
+
+        return new ImprestPayrollLoanDetailResponse { Success = false };
+    }
+
+    public async Task<BaseApiResponse> CreateImprestPayrollLoan(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestPayrollLoan/Create";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<BaseApiResponse> UpdateImprestPayrollLoan(object dto, Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestPayrollLoan/Update?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Put, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(responseData)
+               ?? new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+    public async Task<BaseApiResponse> DeleteImprestPayrollLoan(Guid id)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestPayrollLoan/Delete?id={id}";
+
+        var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+
+        var response = await _httpClient.SendAsync(request);
+        string json = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(json) ?? new BaseApiResponse { Success = true };
+        }
+
+        return JsonConvert.DeserializeObject<BaseApiResponse>(json)
+               ?? new BaseApiResponse { Success = false, Error = json };
+    }
+
+    public async Task<BaseApiResponse> PostImprestPayrollLoan(object dto)
+    {
+        var authToken = _claimsHelper.GetAuthToken();
+        string url = $"{_apiBaseUrl}ImprestPayrollLoan/Post";
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add("Authorization", $"Bearer {authToken}");
+        request.Content = JsonContent.Create(dto);
+
+        var response = await _httpClient.SendAsync(request);
+        string responseData = await response.Content.ReadAsStringAsync();
+
+        if (response.IsSuccessStatusCode)
+        {
+            return JsonConvert.DeserializeObject<BaseApiResponse>(responseData) ?? new BaseApiResponse { Success = true };
+        }
+
+        try
+        {
+            var errObj = JsonConvert.DeserializeObject<BaseApiResponse>(responseData);
+            if (errObj != null) return errObj;
+        }
+        catch
+        {
+            // ignore
+        }
+
+        return new BaseApiResponse { Success = false, Error = responseData };
+    }
+
+
     public async Task<TrialBalanceReportResponse> GetTrialBalance(object dto)
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -4384,19 +5032,19 @@ public partial class TopazErpApi : ITopazErpApi
         }
 
         return new TrialBalanceReportResponse { };
-        
+
     }
 
 
-  
-
- 
 
 
 
 
 
-       
+
+
+
+
     //AR
     //Balance
     public async Task<ArOpeningBalanceResponse> GetArOpeningBalances(int pageNo, int pageSize, string query)
@@ -4799,7 +5447,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The AP payment cancellation API returned an empty or invalid response.");
     }
 
-//debit memo
+    //debit memo
     public async Task<CreditMemoResponse> GetCreditMemos(
         int pageNo,
         int pageSize,
@@ -4924,7 +5572,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Credit memo Apply API returned an empty or invalid response.");
     }
 
-//Quotation
+    //Quotation
     public async Task<QuotationResponse> GetQuotations(int pageNo, int pageSize, string query)
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -6083,7 +6731,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The AP payment cancellation API returned an empty or invalid response.");
     }
 
-//debit memo
+    //debit memo
     public async Task<DebitMemoResponse> GetDebitMemos(
         int pageNo,
         int pageSize,
@@ -6208,7 +6856,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The debit memo Apply API returned an empty or invalid response.");
     }
 
-//ApVouchers
+    //ApVouchers
     public async Task<ApVoucherResponse> GetApVouchers(int pageNo, int pageSize, string query)
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -7165,8 +7813,8 @@ public partial class TopazErpApi : ITopazErpApi
         return new ApGlTransactionResponse();
     }
 
-//School Manager
-//academic years
+    //School Manager
+    //academic years
     public async Task<AcademicYearResponse> GetAcademicYears()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -7627,7 +8275,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The class Delete API returned an empty or invalid response.");
     }
 
-// Level Classes
+    // Level Classes
     public async Task<LevelResponse> GetLevels()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -7806,7 +8454,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The level class Delete API returned an empty or invalid response.");
     }
 
-// CutOff
+    // CutOff
     public async Task<ConductCutOfResponse> GetCutOffs()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -7895,7 +8543,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The CutOff Delete API returned an empty or invalid response.");
     }
 
-// DisciplinaryAction
+    // DisciplinaryAction
     public async Task<DisciplinaryActionResponse> GetDisciplinaryActions()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -7984,7 +8632,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The DisciplinaryAction Delete API returned an empty or invalid response.");
     }
 
-// StudentDisciplinaryAction
+    // StudentDisciplinaryAction
     public async Task<StudentDisciplinaryActionResponse> GetStDisciplinaryActions()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -8073,7 +8721,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StudentDisciplinaryAction Delete API returned an empty or invalid response.");
     }
 
-// Offence
+    // Offence
     public async Task<SmSimpleInputResponse> GetOffences()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -8162,7 +8810,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Offence Delete API returned an empty or invalid response.");
     }
 
-// NurseryGrading
+    // NurseryGrading
     public async Task<SmSimpleInputResponse> GetNurseryGradings()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -8251,7 +8899,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The NurseryGrading Delete API returned an empty or invalid response.");
     }
 
-// PerformanceArea
+    // PerformanceArea
     public async Task<SmSimpleInputResponse> GetPerformanceAreas()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -8340,7 +8988,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The PerformanceArea Delete API returned an empty or invalid response.");
     }
 
-// PerformanceSkill
+    // PerformanceSkill
     public async Task<PerformanceSkillResponse> GetPerformanceSkills()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -8429,7 +9077,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The PerformanceSkill Delete API returned an empty or invalid response.");
     }
 
-// StudentPerformanceSkill
+    // StudentPerformanceSkill
     public async Task<StudentPerformanceSkillResponse> GetStPerformanceSkills()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -8518,7 +9166,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StudentPerformanceSkill Delete API returned an empty or invalid response.");
     }
 
-// Result
+    // Result
     public async Task<ClassAssignmentResponse> GetResults()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -8607,7 +9255,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Result Delete API returned an empty or invalid response.");
     }
 
-// ResultPeriod
+    // ResultPeriod
     public async Task<ResultPeriodResponse> GetResultPeriods()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -8696,7 +9344,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The ResultPeriod Delete API returned an empty or invalid response.");
     }
 
-// AssignedSubject
+    // AssignedSubject
     public async Task<AssignedSubjectResponse> GetAssignedSubjects()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -8785,7 +9433,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The AssignedSubject Delete API returned an empty or invalid response.");
     }
 
-// AwardAndPrize
+    // AwardAndPrize
     public async Task<SmSimpleInputResponse> GetAwardTypes()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9050,7 +9698,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The AwardAndPrize DeletePrizeAward API returned an empty or invalid response.");
     }
 
-// BehavioralAssessment
+    // BehavioralAssessment
     public async Task<BehavioralAssessmentResponse> GetBehavioralAssessments()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9139,7 +9787,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The BehavioralAssessment Delete API returned an empty or invalid response.");
     }
 
-// BillFooter
+    // BillFooter
     public async Task<BillFooterResponse> GetBillFooters()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9228,7 +9876,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The BillFooter Delete API returned an empty or invalid response.");
     }
 
-// CategoryPercentage
+    // CategoryPercentage
     public async Task<CategoryPercentageResponse> GetCategoryPercentages()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9317,7 +9965,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The CategoryPercentage Delete API returned an empty or invalid response.");
     }
 
-// Certificate
+    // Certificate
     public async Task<SmSimpleInputResponse> GetCertificates()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9406,7 +10054,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Certificate Delete API returned an empty or invalid response.");
     }
 
-// ChangeStudentStatus
+    // ChangeStudentStatus
     public async Task<BaseApiResponse> CreateStudentStatus(object dto)
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9451,7 +10099,7 @@ public partial class TopazErpApi : ITopazErpApi
         return new BaseApiResponse { };
     }
 
-// Attendance
+    // Attendance
     public async Task<AttendanceResponse> GetAttendances()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9628,7 +10276,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Attendance DeleteCumulativeAttendance API returned an empty or invalid response.");
     }
 
-// ClassLevelPercentage
+    // ClassLevelPercentage
     public async Task<ClassLevelPercentageResponse> GetClassLevelPercentages()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9717,7 +10365,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The ClassLevelPercentage Delete API returned an empty or invalid response.");
     }
 
-// ClassPromotion
+    // ClassPromotion
     public async Task<ClassPromotionResponse> GetClassPromotions()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9784,7 +10432,7 @@ public partial class TopazErpApi : ITopazErpApi
         return new BaseApiResponse { };
     }
 
-// ClassRoom
+    // ClassRoom
     public async Task<SmSimpleInputResponse> GetClassRooms()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9873,7 +10521,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The ClassRoom Delete API returned an empty or invalid response.");
     }
 
-// SmCreditMemo
+    // SmCreditMemo
     public async Task<SchCreditMemoResponse> GetSchCreditMemos()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -9963,7 +10611,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The SmCreditMemo Cancel API returned an empty or invalid response.");
     }
 
-// DistanceGroup
+    // DistanceGroup
     public async Task<DistanceGroupResponse> GetDistanceGroups()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -10052,7 +10700,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The DistanceGroup Delete API returned an empty or invalid response.");
     }
 
-// Excursion
+    // Excursion
     public async Task<ExcursionResponse> GetExcursions()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -10141,7 +10789,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Excursion Delete API returned an empty or invalid response.");
     }
 
-// FeesDescription
+    // FeesDescription
     public async Task<FeesDescriptionResponse> GetFeesDescriptions()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -10230,7 +10878,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The FeesDescription Delete API returned an empty or invalid response.");
     }
 
-// FeeSetUp
+    // FeeSetUp
     public async Task<FeeSetUpResponse> GetFees()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -10495,7 +11143,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The FeeSetUp DeleteBoardingFee API returned an empty or invalid response.");
     }
 
-// Health
+    // Health
     public async Task<SmSimpleInputResponse> GetHealths()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -10584,7 +11232,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Health Delete API returned an empty or invalid response.");
     }
 
-// Hostel
+    // Hostel
     public async Task<HostelResponse> GetHostels()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -10673,7 +11321,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Hostel Delete API returned an empty or invalid response.");
     }
 
-// House
+    // House
     public async Task<SmSimpleInputResponse> GetHouses()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -10762,7 +11410,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The House Delete API returned an empty or invalid response.");
     }
 
-// Location
+    // Location
     public async Task<SmSimpleInputResponse> GetLocations()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -10851,7 +11499,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Location Delete API returned an empty or invalid response.");
     }
 
-// MidTermAssessment
+    // MidTermAssessment
     public async Task<AssessmentRemarkHeaderResponse> GetAssessmentRemarkHeaders()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11028,7 +11676,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The MidTermAssessment Delete API returned an empty or invalid response.");
     }
 
-// SmOpeningBalance
+    // SmOpeningBalance
     public async Task<StudentOpeningBalanceResponse> GetSmOpeningBalances()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11140,7 +11788,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The SmOpeningBalance Post API returned an empty or invalid response.");
     }
 
-// ParentProfession
+    // ParentProfession
     public async Task<SmSimpleInputResponse> GetParentProfessions()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11229,7 +11877,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The ParentProfession Delete API returned an empty or invalid response.");
     }
 
-// SmPayment
+    // SmPayment
     public async Task<SchPaymentResponse> GetSchPayments()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11342,7 +11990,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The SmPayment Cancel API returned an empty or invalid response.");
     }
 
-// PostToGl
+    // PostToGl
     public async Task<BaseApiResponse> PostBills(List<Guid> billIds)
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11412,7 +12060,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The PostToGl PostSchCreditMemos API returned an empty or invalid response.");
     }
 
-// ProcessBill
+    // ProcessBill
     public async Task<BillResponse> GetBills()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11569,7 +12217,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The ProcessBill GetExistingBill API returned an empty or invalid response.");
     }
 
-// PtaExecutive
+    // PtaExecutive
     public async Task<PtaExecutiveResponse> GetPtaExecutives()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11658,7 +12306,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The PtaExecutive Delete API returned an empty or invalid response.");
     }
 
-// PtaPosition
+    // PtaPosition
     public async Task<SmSimpleInputResponse> GetPtaPositions()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11748,7 +12396,7 @@ public partial class TopazErpApi : ITopazErpApi
     }
 
 
-// RegisterClass
+    // RegisterClass
     public async Task<RegisteredClassResponse> GetRegisteredClasses()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11837,7 +12485,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The RegisterClass Delete API returned an empty or invalid response.");
     }
 
-// RemarkByTeacher
+    // RemarkByTeacher
     public async Task<RemarksByTeacherResponse> GetRemarksByTeachers()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -11904,7 +12552,7 @@ public partial class TopazErpApi : ITopazErpApi
         return new BaseApiResponse { };
     }
 
-// SchGlAccounts
+    // SchGlAccounts
     public async Task<SchBillAccountResponse> GetSchBillAccounts()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12169,7 +12817,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The SchGlAccounts DeleteSchCreditMemoAccount API returned an empty or invalid response.");
     }
 
-// SchoolGroup
+    // SchoolGroup
     public async Task<SchoolGroupResponse> GetSchoolGroups()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12258,7 +12906,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The SchoolGroup Delete API returned an empty or invalid response.");
     }
 
-// SchoolProfile
+    // SchoolProfile
     public async Task<SchoolProfileResponse> GetSchoolProfile()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12325,7 +12973,7 @@ public partial class TopazErpApi : ITopazErpApi
         return new BaseApiResponse { };
     }
 
-// StaffBio
+    // StaffBio
     public async Task<StaffBioResponse> GetStaffBios()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12414,7 +13062,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StaffBio Delete API returned an empty or invalid response.");
     }
 
-// StaffDesignation
+    // StaffDesignation
     public async Task<SmSimpleInputResponse> GetStaffDesignations()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12503,7 +13151,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StaffDesignation Delete API returned an empty or invalid response.");
     }
 
-// StaffGrade
+    // StaffGrade
     public async Task<SmSimpleInputResponse> GetStaffGrades()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12592,7 +13240,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StaffGrade Delete API returned an empty or invalid response.");
     }
 
-// StaffPastEmployment
+    // StaffPastEmployment
     public async Task<StaffPastEmploymentResponse> GetStaffPastEmployments()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12681,7 +13329,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StaffPastEmployment Delete API returned an empty or invalid response.");
     }
 
-// StaffPastPosition
+    // StaffPastPosition
     public async Task<StaffPastPositionResponse> GetStaffPastPositions()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12770,7 +13418,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StaffPastPosition Delete API returned an empty or invalid response.");
     }
 
-// StaffQualification
+    // StaffQualification
     public async Task<StaffQualificationResponse> GetStaffQualifications()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12859,7 +13507,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StaffQualification Delete API returned an empty or invalid response.");
     }
 
-// StaffRelationship
+    // StaffRelationship
     public async Task<StaffRelationshipResponse> GetStaffRelationships()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -12948,7 +13596,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StaffRelationship Delete API returned an empty or invalid response.");
     }
 
-// StContactRelationship
+    // StContactRelationship
     public async Task<StContactRelationshipResponse> GetStContactRelationships()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -13037,7 +13685,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StContactRelationship Delete API returned an empty or invalid response.");
     }
 
-// StudentAllergy
+    // StudentAllergy
     public async Task<SmSimpleInputResponse> GetAllergyTypes()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -13214,7 +13862,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StudentAllergy Delete API returned an empty or invalid response.");
     }
 
-// StudentBio
+    // StudentBio
     public async Task<StudentInfoResponse> GetStudentBios()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -13303,7 +13951,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StudentBio Delete API returned an empty or invalid response.");
     }
 
-// StudentDisability
+    // StudentDisability
     public async Task<SmSimpleInputResponse> GetDisabilityTypes()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -13480,7 +14128,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StudentDisability Delete API returned an empty or invalid response.");
     }
 
-// StudentImmunization
+    // StudentImmunization
     public async Task<SmSimpleInputResponse> GetImmunizationTypes()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -13657,7 +14305,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StudentImmunization Delete API returned an empty or invalid response.");
     }
 
-// StudentMedical
+    // StudentMedical
     public async Task<StudentMedicalResponse> GetStudentMedicals(Guid studentId)
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -13746,7 +14394,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StudentMedical Delete API returned an empty or invalid response.");
     }
 
-// StudentPosition
+    // StudentPosition
     public async Task<SmSimpleInputResponse> GetPositionTypes()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -13945,7 +14593,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The StudentPosition ListAll API returned an empty or invalid response.");
     }
 
-// StudentPromotion
+    // StudentPromotion
     public async Task<StudentPromotionResponse> GetStudentPromotions()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -14078,7 +14726,7 @@ public partial class TopazErpApi : ITopazErpApi
         return new BaseApiResponse { };
     }
 
-// SubjectRemark
+    // SubjectRemark
     public async Task<SubjectRemarkResponse> GetSubjectRemarks()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -14167,7 +14815,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The SubjectRemark Delete API returned an empty or invalid response.");
     }
 
-// Subject
+    // Subject
     public async Task<SubjectResponse> GetSubjects()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -14256,7 +14904,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The Subject Delete API returned an empty or invalid response.");
     }
 
-// SupplementaryItem
+    // SupplementaryItem
     public async Task<SupplementaryItemResponse> GetSupplementaryItems()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -14345,7 +14993,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The SupplementaryItem Delete API returned an empty or invalid response.");
     }
 
-// TeacherClass
+    // TeacherClass
     public async Task<TeacherClassResponse> GetTeacherClasses()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -14434,7 +15082,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The TeacherClass Delete API returned an empty or invalid response.");
     }
 
-// TeacherSubject
+    // TeacherSubject
     public async Task<TeacherSubjectResponse> GetTeacherSubjects()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -14523,7 +15171,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The TeacherSubject Delete API returned an empty or invalid response.");
     }
 
-// TimeTable
+    // TimeTable
     public async Task<TimeTableResponse> GetTimeTables()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -14612,7 +15260,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The TimeTable Delete API returned an empty or invalid response.");
     }
 
-// TransportationLocation
+    // TransportationLocation
     public async Task<TransportationLocationResponse> GetTransportationLocations()
     {
         var authToken = _claimsHelper.GetAuthToken();
@@ -14701,7 +15349,7 @@ public partial class TopazErpApi : ITopazErpApi
                    "The TransportationLocation Delete API returned an empty or invalid response.");
     }
 
-// TransportationUnit
+    // TransportationUnit
     public async Task<TransportationUnitResponse> GetTransportationUnits()
     {
         var authToken = _claimsHelper.GetAuthToken();

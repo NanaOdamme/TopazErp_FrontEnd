@@ -81,12 +81,23 @@ public class CoaDetail: AuditedEntity<Guid>
 public class Budget : AuditedEntity<Guid>
 {
     public Guid AccountId { get; set; }
-    public string AccountName { get; set; }
+    public string AccountName { get; set; } = string.Empty;
     public Guid OuId { get; set; }
-    public string OuName { get; set; }
+    public string OuName { get; set; } = string.Empty;
     public DateTime BeginDate { get; set; }
     public DateTime EndDate { get; set; }
-    public List<BudgetDetail> BudgetDetails { get; set; }
+    public List<BudgetDetail> BudgetDetails { get; set; } = new();
+}
+
+public class BudgetDto
+{
+    public Guid AccountId { get; set; }
+    public string AccountName { get; set; } = string.Empty;
+    public Guid OuId { get; set; }
+    public string OuName { get; set; } = string.Empty;
+    public DateTime BeginDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public List<BudgetDetail> BudgetDetails { get; set; } = new();
 }
 
 public class PettyCashRecipient : AuditedEntity<Guid>
@@ -181,12 +192,11 @@ public class DefaultGLNumbers : AuditedEntity<Guid>
 
 public class BudgetDetail
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public int Month { get; set; }
     public int Year { get; set; }
     public decimal BudgetAmount { get; set; }
     public decimal RevisedAmount { get; set; }
-    
 }
 
 public class Voucher: AuditedEntity<Guid>
@@ -252,6 +262,157 @@ public class Voucher: AuditedEntity<Guid>
     public ProposedJournalEntry ProposedJournalEntries { get; set; }
     
 }
+
+
+public class ImprestDisbursement : AuditedEntity<Guid>
+{
+    public Guid EmployeeId { get; set; }
+    public string EmployeeIdentifier { get; set; }
+    public string EmployeeName { get; set; }
+    public Guid ImprestCategoryId { get; set; }
+    public string ImprestCategoryName { get; set; }
+    public decimal Amount { get; set; }
+    public decimal Balance { get; set; }
+    public DateTime DisbursementDate { get; set; }
+    public DateTime ExpectedRetirementDate { get; set; }
+    public Guid CreditAccountId { get; set; }
+    public string CreditAccountName { get; set; }
+    public string PaymentMethod { get; set; }
+    public string ChequeNo { get; set; }
+    public string ImprestNo { get; set; }
+    public Guid DebitAccountId { get; set; }
+    public string DebitAccountName { get; set; }
+    public string ReferenceNo { get; set; }
+    public string Description { get; set; }
+    public Guid OuId { get; set; }
+    public string OuName { get; set; }
+    public Guid CurrencyId { get; set; }
+    public string CurrencyName { get; set; }
+    public string CurrencyCode { get; set; }
+    public decimal BuyRate { get; set; }
+    public decimal SellRate { get; set; }
+    public bool PostedToGL { get; set; }
+    public ProposedJournalEntry ProposedJournalEntries { get; set; }
+}
+
+public class ImprestRetirement : AuditedEntity<Guid>
+{
+    public Guid ImprestId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public string EmployeeName { get; set; }
+    public string ImprestNo { get; set; }
+    public DateTime RetirementDate { get; set; }
+    public decimal AmountRetired { get; set; }
+    public Guid CurrencyId { get; set; }
+    public string CurrencyCode { get; set; }
+    public string CurrencyName { get; set; }
+    public decimal Rate { get; set; }
+    public string RetiredBy { get; set; }
+    public bool PostedToGL { get; set; }
+    public List<ImprestRetirementDetail> Details { get; set; }
+    public ProposedJournalEntry ProposedJournalEntries { get; set; }
+}
+
+public class ImprestRetirementDetail
+{
+    public Guid Id { get; set; }
+    public Guid ImprestRetirementId { get; set; }
+    public DateTime ReceiptDate { get; set; }
+    public string ReceiptNo { get; set; }
+    public string Description { get; set; }
+    public decimal Amount { get; set; }
+    public Guid DebitAccountId { get; set; }
+    public string DebitAccountName { get; set; }
+    public Guid CreditAccountId { get; set; }
+    public string CreditAccountName { get; set; }
+    public Guid OuId { get; set; }
+    public string OuName { get; set; }
+}
+
+public class ImprestRefund : AuditedEntity<Guid>
+{
+    public Guid ImprestId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public string EmployeeName { get; set; }
+    public string ImprestNo { get; set; }
+    public DateTime RefundDate { get; set; }
+    public decimal Amount { get; set; }
+    public Guid CurrencyId { get; set; }
+    public string CurrencyCode { get; set; }
+    public string CurrencyName { get; set; }
+    public decimal Rate { get; set; }
+    public Guid? AuthorizedBy { get; set; }
+    public string AuthorizedByName { get; set; }
+    public string RefundType { get; set; }
+    public DateTime ReceiptDate { get; set; }
+    public string ReceiptNo { get; set; }
+    public string RefundReceivedBy { get; set; }
+    public Guid DebitAccountId { get; set; }
+    public string DebitAccountName { get; set; }
+    public Guid CreditAccountId { get; set; }
+    public string CreditAccountName { get; set; }
+    public string Notes { get; set; }
+    public bool PostedToGL { get; set; }
+    public ProposedJournalEntry ProposedJournalEntries { get; set; }
+}
+
+public class ImprestWriteOff : AuditedEntity<Guid>
+{
+    public Guid ImprestId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public string EmployeeName { get; set; }
+    public string ImprestNo { get; set; }
+    public DateTime WriteOffDate { get; set; }
+    public decimal Amount { get; set; }
+    public Guid CurrencyId { get; set; }
+    public string CurrencyCode { get; set; }
+    public string CurrencyName { get; set; }
+    public decimal Rate { get; set; }
+    public Guid? AuthorizedBy { get; set; }
+    public string AuthorizedByName { get; set; }
+    public string WrittenOffBy { get; set; }
+    public Guid DebitAccountId { get; set; }
+    public string DebitAccountName { get; set; }
+    public Guid CreditAccountId { get; set; }
+    public string CreditAccountName { get; set; }
+    public string Notes { get; set; }
+    public bool PostedToGL { get; set; }
+    public ProposedJournalEntry ProposedJournalEntries { get; set; }
+}
+
+public class ImprestPayrollLoan : AuditedEntity<Guid>
+{
+    public Guid ImprestId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public string EmployeeName { get; set; }
+    public string ImprestNo { get; set; }
+    public string ImprestCategoryName { get; set; }
+    public DateTime LoanDate { get; set; }
+    public Guid LoanTypeId { get; set; }
+    public string LoanTypeName { get; set; }
+    public DateTime DeductionStartDate { get; set; }
+    public int DurationMonths { get; set; }
+    public bool DeductThisMonth { get; set; }
+    public decimal ImprestAmount { get; set; }
+    public decimal RetirementAmount { get; set; }
+    public decimal WriteOffAmount { get; set; }
+    public decimal RefundAmount { get; set; }
+    public decimal BalanceAmount { get; set; }
+    public decimal LoanAmount { get; set; }
+    public decimal MonthlyDeduction { get; set; }
+    public Guid CurrencyId { get; set; }
+    public string CurrencyCode { get; set; }
+    public string CurrencyName { get; set; }
+    public decimal Rate { get; set; }
+    public Guid DebitAccountId { get; set; }
+    public string DebitAccountName { get; set; }
+    public Guid CreditAccountId { get; set; }
+    public string CreditAccountName { get; set; }
+    public string Notes { get; set; }
+    public bool PostedToGL { get; set; }
+    public ProposedJournalEntry ProposedJournalEntries { get; set; }
+}
+
 
 public class TrialBalanceReport
 {
@@ -575,4 +736,69 @@ public class PettyCashTransactionDetail
 
     public Guid? RecipientId { get; set; }
     public string RecipientName { get; set; }
+}
+
+public class ImprestRetirementDto
+{
+    public Guid Id { get; set; }
+    public Guid ImprestId { get; set; }
+    public string ImprestNo { get; set; } = string.Empty;
+    public DateTime RetirementDate { get; set; }
+    public decimal AmountRetired { get; set; }
+    public Guid CurrencyId { get; set; }
+    public decimal Rate { get; set; }
+    public string RetiredBy { get; set; } = string.Empty;
+    public bool PostedToGL { get; set; }
+    public List<ImprestRetirementDetailDto> Details { get; set; } = new();
+    public ProposedJournalEntry? ProposedJournalEntries { get; set; }
+}
+
+public class ImprestRetirementDetailDto
+{
+    public Guid Id { get; set; }
+    public Guid ImprestRetirementId { get; set; }
+    public DateTime ReceiptDate { get; set; }
+    public string ReceiptNo { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public Guid DebitAccountId { get; set; }
+    public Guid CreditAccountId { get; set; }
+    public Guid OuId { get; set; }
+}
+
+public class ImprestWriteoffDto
+{
+    public Guid Id { get; set; }
+    public Guid ImprestId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public DateTime WriteOffDate { get; set; }
+    public decimal Amount { get; set; }
+    public Guid CurrencyId { get; set; }
+    public decimal Rate { get; set; }
+    public Guid? AuthorizedBy { get; set; }
+    public string WrittenOffBy { get; set; } = string.Empty;
+    public Guid DebitAccountId { get; set; }
+    public Guid CreditAccountId { get; set; }
+    public string Notes { get; set; } = string.Empty;
+    public bool PostedToGL { get; set; }
+}
+
+public class ImprestRefundDto
+{
+    public Guid Id { get; set; }
+    public Guid ImprestId { get; set; }
+    public Guid EmployeeId { get; set; }
+    public DateTime RefundDate { get; set; }
+    public decimal Amount { get; set; }
+    public Guid CurrencyId { get; set; }
+    public decimal Rate { get; set; }
+    public Guid? AuthorizedBy { get; set; }
+    public string RefundType { get; set; } = string.Empty;
+    public DateTime ReceiptDate { get; set; }
+    public string ReceiptNo { get; set; } = string.Empty;
+    public string RefundReceivedBy { get; set; } = string.Empty;
+    public Guid DebitAccountId { get; set; }
+    public Guid CreditAccountId { get; set; }
+    public string Notes { get; set; } = string.Empty;
+    public bool PostedToGL { get; set; }
 }

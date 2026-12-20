@@ -113,6 +113,16 @@ public class GeneralLedgerController : Controller
     {
         return View();
     }
+
+    public IActionResult Budgets()
+    {
+        return View();
+    }
+
+    public IActionResult Budget()
+    {
+        return View("Budgets");
+    }
     
     
     public IActionResult Journal()
@@ -253,6 +263,45 @@ public class GeneralLedgerController : Controller
     
     public IActionResult Imprests()
     {
+        return View();
+    }
+
+    [HttpGet]
+    public IActionResult CreateImprest([FromQuery] Guid? id = null)
+    {
+        ViewBag.ImprestId = id;
+        return View();
+    }
+
+    [HttpGet]
+    public IActionResult RetireImprest([FromQuery] Guid? imprestId = null, [FromQuery] Guid? id = null)
+    {
+        ViewBag.ImprestId = imprestId;
+        ViewBag.RetirementId = id;
+        return View();
+    }
+
+    [HttpGet]
+    public IActionResult WriteOffImprest([FromQuery] Guid? imprestId = null, [FromQuery] Guid? id = null)
+    {
+        ViewBag.ImprestId = imprestId;
+        ViewBag.WriteOffId = id;
+        return View();
+    }
+
+    [HttpGet]
+    public IActionResult RefundImprest([FromQuery] Guid? imprestId = null, [FromQuery] Guid? id = null)
+    {
+        ViewBag.ImprestId = imprestId;
+        ViewBag.RefundId = id;
+        return View();
+    }
+
+    [HttpGet]
+    public IActionResult ConvertImprestToPayrollLoan([FromQuery] Guid? imprestId = null, [FromQuery] Guid? id = null)
+    {
+        ViewBag.ImprestId = imprestId;
+        ViewBag.LoanId = id;
         return View();
     }
     
@@ -578,6 +627,499 @@ public class GeneralLedgerController : Controller
     public async Task<IActionResult> DeleteImprestCategory([FromQuery] Guid id)
     {
         var results = await _topazErpApi.DeleteImprestCategory(id);
+        return Json(results);
+    }
+
+    // imprests
+    [HttpGet]
+    public async Task<IActionResult> InitImprestEntry()
+    {
+        var accountsTask      = _topazErpApi.GetAccountDetails(1, 5000, null, true);
+        var bankGlTask        = _topazErpApi.GetBankGlAccounts();
+        var categoriesTask    = _topazErpApi.GetImprestCategories(1, 1000, "");
+        var employeesTask     = _topazErpApi.GetEmployeeBioData();
+        var currenciesTask    = _topazErpApi.GetCurrencies(1, 100, "");
+        var costCentersTask   = _topazErpApi.GetCostCenters(1, 1000, "");
+        var defaultGlTask     = _topazErpApi.GetDefaultGlNumbersSetup();
+        var systemNumbersTask = _topazErpApi.GetSystemNumbers("");
+
+        await Task.WhenAll(
+            accountsTask, bankGlTask, categoriesTask, employeesTask,
+            currenciesTask, costCentersTask, defaultGlTask, systemNumbersTask);
+
+        var systemNumbers = systemNumbersTask.Result;
+        var imprestSystemNumber = systemNumbers?.Result?.FirstOrDefault(s =>
+            !string.IsNullOrEmpty(s.Key) &&
+            (s.Key.Equals("imprest-id", StringComparison.OrdinalIgnoreCase) ||
+             s.Key.Equals("gl-imprest-id", StringComparison.OrdinalIgnoreCase) ||
+             s.Key.Contains("imprest", StringComparison.OrdinalIgnoreCase)));
+
+        var currentUser = User?.Identity?.Name ?? "Administrator";
+
+        return Json(new
+        {
+            success = true,
+            currentUser,
+            accounts          = accountsTask.Result?.Result,
+            bankGlAccounts    = bankGlTask.Result?.Result,
+            imprestCategories = categoriesTask.Result?.Result,
+            employees         = employeesTask.Result?.Result,
+            currencies        = currenciesTask.Result?.Result,
+            costCenters       = costCentersTask.Result?.Result,
+            defaultGlNumbers  = defaultGlTask.Result?.Result,
+            systemNumbers     = systemNumbers?.Result,
+            imprestSystemNumber
+        });
+    }
+
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestDisbursements([FromQuery] DateTime? startDate = null, [FromQuery] DateTime? endDate = null)
+    {
+        var start = startDate ?? DateTime.Today.AddMonths(-6);
+        var end = endDate ?? DateTime.Today;
+        var results = await _topazErpApi.GetImprestDisbursements(start, end, "");
+        return Json(results);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestRetirements([FromQuery] DateTime? startDate = null, [FromQuery] DateTime? endDate = null)
+    {
+        var start = startDate ?? DateTime.Today.AddMonths(-6);
+        var end = endDate ?? DateTime.Today;
+        var results = await _topazErpApi.GetImprestRetirements(start, end);
+        return Json(results);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestRefunds([FromQuery] DateTime? startDate = null, [FromQuery] DateTime? endDate = null)
+    {
+        var start = startDate ?? DateTime.Today.AddMonths(-6);
+        var end = endDate ?? DateTime.Today;
+        var results = await _topazErpApi.GetImprestRefunds(start, end);
+        return Json(results);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestWriteOffs([FromQuery] DateTime? startDate = null, [FromQuery] DateTime? endDate = null)
+    {
+        var start = startDate ?? DateTime.Today.AddMonths(-6);
+        var end = endDate ?? DateTime.Today;
+        var results = await _topazErpApi.GetImprestWriteOffs(start, end);
+        return Json(results);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestDetails([FromQuery] Guid id)
+    {
+        if (id == Guid.Empty)
+        {
+            return Json(new BaseApiResponse { Success = false, Error = "An imprest id is required." });
+        }
+
+        var results = await _topazErpApi.GetImprestDetails(id);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateImprest([FromBody] object dto)
+    {
+        var results = await _topazErpApi.CreateImprest(dto);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> UpdateImprest([FromBody] object dto, [FromQuery] Guid id)
+    {
+        var results = await _topazErpApi.UpdateImprest(dto, id);
+        return Json(results);
+    }
+
+    [HttpDelete, HttpPost]
+    public async Task<IActionResult> DeleteImprest([FromQuery] Guid id)
+    {
+        var results = await _topazErpApi.DeleteImprest(id);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> PostImprest([FromBody] PostVoucherDto? dto = null, [FromQuery] Guid? id = null)
+    {
+        dto ??= new PostVoucherDto();
+        if (id.HasValue && id.Value != Guid.Empty && !dto.Ids.Contains(id.Value))
+        {
+            dto.Ids.Add(id.Value);
+        }
+        var results = await _topazErpApi.PostImprest(dto);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> PostImprests([FromBody] PostVoucherDto dto)
+    {
+        return await PostImprest(dto);
+    }
+
+    // imprest retirement
+    [HttpGet]
+    public async Task<IActionResult> InitImprestRetirement([FromQuery] Guid? imprestId = null)
+    {
+        var accountsTask    = _topazErpApi.GetAccountDetails(1, 5000, null, true);
+        var currenciesTask  = _topazErpApi.GetCurrencies(1, 100, "");
+        var costCentersTask = _topazErpApi.GetCostCenters(1, 1000, "");
+        var defaultGlTask   = _topazErpApi.GetDefaultGlNumbersSetup();
+        var imprestTask     = (imprestId.HasValue && imprestId.Value != Guid.Empty)
+            ? _topazErpApi.GetImprestDetails(imprestId.Value)
+            : Task.FromResult<ImprestDetailResponse?>(null);
+
+        await Task.WhenAll(
+            accountsTask, currenciesTask, costCentersTask, defaultGlTask, imprestTask);
+
+        var currentUser = User?.Identity?.Name ?? "Administrator";
+
+        return Json(new
+        {
+            success = true,
+            currentUser,
+            accounts         = accountsTask.Result?.Result,
+            currencies       = currenciesTask.Result?.Result,
+            costCenters      = costCentersTask.Result?.Result,
+            defaultGlNumbers = defaultGlTask.Result?.Result,
+            imprest          = imprestTask.Result?.Result
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetEmployeeImprests([FromQuery] Guid employeeId)
+    {
+        if (employeeId == Guid.Empty)
+        {
+            return Json(new BaseApiResponse { Success = false, Error = "An employee id is required." });
+        }
+
+        var results = await _topazErpApi.GetEmployeeImprests(employeeId);
+        return Json(results);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestRetirementDetails([FromQuery] Guid id)
+    {
+        if (id == Guid.Empty)
+        {
+            return Json(new BaseApiResponse { Success = false, Error = "A retirement id is required." });
+        }
+
+        var results = await _topazErpApi.GetImprestRetirementDetails(id);
+        return Json(results);
+    }
+
+    private JsonResult InvalidPayloadResult(string fallbackMessage)
+    {
+        var err = string.Join("; ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+        return Json(new BaseApiResponse { Success = false, Error = string.IsNullOrWhiteSpace(err) ? fallbackMessage : err });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateImprestRetirement([FromBody] object dto)
+    {
+        if (dto == null || !ModelState.IsValid)
+        {
+            return InvalidPayloadResult("Invalid imprest retirement payload.");
+        }
+         
+        var results = await _topazErpApi.CreateImprestRetirement(dto);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> UpdateImprestRetirement([FromBody] ImprestRetirementDto? dto, [FromQuery] Guid id)
+    {
+        if (dto == null || !ModelState.IsValid)
+        {
+            return InvalidPayloadResult("Invalid imprest retirement payload.");
+        }
+        if (dto.Id == Guid.Empty && id != Guid.Empty)
+        {
+            dto.Id = id;
+        }
+        if (dto.Details == null || dto.Details.Count == 0)
+        {
+            return Json(new BaseApiResponse { Success = false, Error = "At least one retirement detail line is required." });
+        }
+        var results = await _topazErpApi.UpdateImprestRetirement(dto, id);
+        return Json(results);
+    }
+
+    [HttpDelete, HttpPost]
+    public async Task<IActionResult> DeleteImprestRetirement([FromQuery] Guid id)
+    {
+        var results = await _topazErpApi.DeleteImprestRetirement(id);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> PostImprestRetirement([FromBody] PostVoucherDto? dto = null, [FromQuery] Guid? id = null)
+    {
+        dto ??= new PostVoucherDto();
+        if (id.HasValue && id.Value != Guid.Empty && !dto.Ids.Contains(id.Value))
+        {
+            dto.Ids.Add(id.Value);
+        }
+        var results = await _topazErpApi.PostImprestRetirement(dto);
+        return Json(results);
+    }
+
+    // imprest write-off
+    [HttpGet]
+    public async Task<IActionResult> InitImprestWriteOff([FromQuery] Guid? imprestId = null)
+    {
+        var accountsTask   = _topazErpApi.GetAccountDetails(1, 5000, null, true);
+        var currenciesTask = _topazErpApi.GetCurrencies(1, 100, "");
+        var employeesTask  = _topazErpApi.GetEmployeeBioData();
+        var defaultGlTask  = _topazErpApi.GetDefaultGlNumbersSetup();
+        var imprestTask    = (imprestId.HasValue && imprestId.Value != Guid.Empty)
+            ? _topazErpApi.GetImprestDetails(imprestId.Value)
+            : Task.FromResult<ImprestDetailResponse?>(null);
+
+        await Task.WhenAll(
+            accountsTask, currenciesTask, employeesTask, defaultGlTask, imprestTask);
+
+        var currentUser = User?.Identity?.Name ?? "Administrator";
+
+        return Json(new
+        {
+            success = true,
+            currentUser,
+            accounts         = accountsTask.Result?.Result,
+            currencies       = currenciesTask.Result?.Result,
+            employees        = employeesTask.Result?.Result,
+            defaultGlNumbers = defaultGlTask.Result?.Result,
+            imprest          = imprestTask.Result?.Result
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestWriteOffDetails([FromQuery] Guid id)
+    {
+        if (id == Guid.Empty)
+        {
+            return Json(new BaseApiResponse { Success = false, Error = "A write-off id is required." });
+        }
+
+        var results = await _topazErpApi.GetImprestWriteOffDetails(id);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateImprestWriteOff([FromBody] ImprestWriteoffDto? dto)
+    {
+        if (dto == null || !ModelState.IsValid)
+        {
+            return InvalidPayloadResult("Invalid imprest write-off payload.");
+        }
+        var results = await _topazErpApi.CreateImprestWriteOffs(dto);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> UpdateImprestWriteOff([FromBody] ImprestWriteoffDto? dto, [FromQuery] Guid id)
+    {
+        if (dto == null || !ModelState.IsValid)
+        {
+            return InvalidPayloadResult("Invalid imprest write-off payload.");
+        }
+        if (dto.Id == Guid.Empty && id != Guid.Empty)
+        {
+            dto.Id = id;
+        }
+        var results = await _topazErpApi.UpdateImprestWriteOffs(dto, id);
+        return Json(results);
+    }
+
+    [HttpDelete, HttpPost]
+    public async Task<IActionResult> DeleteImprestWriteOff([FromQuery] Guid id)
+    {
+        var results = await _topazErpApi.DeleteImprestWriteOffs(id);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> PostImprestWriteOff([FromBody] PostVoucherDto? dto = null, [FromQuery] Guid? id = null)
+    {
+        dto ??= new PostVoucherDto();
+        if (id.HasValue && id.Value != Guid.Empty && !dto.Ids.Contains(id.Value))
+        {
+            dto.Ids.Add(id.Value);
+        }
+        var results = await _topazErpApi.PostImprestWriteOff(dto);
+        return Json(results);
+    }
+
+    // imprest refund
+    [HttpGet]
+    public async Task<IActionResult> InitImprestRefund([FromQuery] Guid? imprestId = null)
+    {
+        var accountsTask   = _topazErpApi.GetAccountDetails(1, 5000, null, true);
+        var bankGlTask     = _topazErpApi.GetBankGlAccounts();
+        var currenciesTask = _topazErpApi.GetCurrencies(1, 100, "");
+        var employeesTask  = _topazErpApi.GetEmployeeBioData();
+        var defaultGlTask  = _topazErpApi.GetDefaultGlNumbersSetup();
+        var imprestTask    = (imprestId.HasValue && imprestId.Value != Guid.Empty)
+            ? _topazErpApi.GetImprestDetails(imprestId.Value)
+            : Task.FromResult<ImprestDetailResponse?>(null);
+
+        await Task.WhenAll(
+            accountsTask, bankGlTask, currenciesTask, employeesTask, defaultGlTask, imprestTask);
+
+        var currentUser = User?.Identity?.Name ?? "Administrator";
+
+        return Json(new
+        {
+            success = true,
+            currentUser,
+            accounts         = accountsTask.Result?.Result,
+            bankGlAccounts   = bankGlTask.Result?.Result,
+            currencies       = currenciesTask.Result?.Result,
+            employees        = employeesTask.Result?.Result,
+            defaultGlNumbers = defaultGlTask.Result?.Result,
+            imprest          = imprestTask.Result?.Result
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestRefundDetails([FromQuery] Guid id)
+    {
+        if (id == Guid.Empty)
+        {
+            return Json(new BaseApiResponse { Success = false, Error = "A refund id is required." });
+        }
+
+        var results = await _topazErpApi.GetImprestRefundDetails(id);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateImprestRefund([FromBody] ImprestRefundDto? dto)
+    {
+        if (dto == null || !ModelState.IsValid)
+        {
+            return InvalidPayloadResult("Invalid imprest refund payload.");
+        }
+        var results = await _topazErpApi.CreateImprestRefund(dto);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> UpdateImprestRefund([FromBody] ImprestRefundDto? dto, [FromQuery] Guid id)
+    {
+        if (dto == null || !ModelState.IsValid)
+        {
+            return InvalidPayloadResult("Invalid imprest refund payload.");
+        }
+        if (dto.Id == Guid.Empty && id != Guid.Empty)
+        {
+            dto.Id = id;
+        }
+        var results = await _topazErpApi.UpdateImprestRefund(dto, id);
+        return Json(results);
+    }
+
+    [HttpDelete, HttpPost]
+    public async Task<IActionResult> DeleteImprestRefund([FromQuery] Guid id)
+    {
+        var results = await _topazErpApi.DeleteImprestRefund(id);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> PostImprestRefund([FromBody] PostVoucherDto? dto = null, [FromQuery] Guid? id = null)
+    {
+        dto ??= new PostVoucherDto();
+        if (id.HasValue && id.Value != Guid.Empty && !dto.Ids.Contains(id.Value))
+        {
+            dto.Ids.Add(id.Value);
+        }
+        var results = await _topazErpApi.PostImprestRefund(dto);
+        return Json(results);
+    }
+
+    // imprest convert to payroll loan
+    [HttpGet]
+    public async Task<IActionResult> InitImprestPayrollLoan([FromQuery] Guid? imprestId = null)
+    {
+        var accountsTask  = _topazErpApi.GetAccountDetails(1, 5000, null, true);
+        var loanTypesTask = _topazErpApi.GetLoanTypes(1, 1000, "");
+        var defaultGlTask = _topazErpApi.GetDefaultGlNumbersSetup();
+        var imprestTask   = (imprestId.HasValue && imprestId.Value != Guid.Empty)
+            ? _topazErpApi.GetImprestDetails(imprestId.Value)
+            : Task.FromResult<ImprestDetailResponse?>(null);
+
+        await Task.WhenAll(accountsTask, loanTypesTask, defaultGlTask, imprestTask);
+
+        var currentUser = User?.Identity?.Name ?? "Administrator";
+
+        return Json(new
+        {
+            success = true,
+            currentUser,
+            accounts         = accountsTask.Result?.Result,
+            loanTypes        = loanTypesTask.Result?.Result?.Data,
+            defaultGlNumbers = defaultGlTask.Result?.Result,
+            imprest          = imprestTask.Result?.Result
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestPayrollLoans([FromQuery] DateTime? startDate = null, [FromQuery] DateTime? endDate = null)
+    {
+        var start = startDate ?? DateTime.Today.AddMonths(-6);
+        var end = endDate ?? DateTime.Today;
+        var results = await _topazErpApi.GetImprestPayrollLoans(start, end);
+        return Json(results);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetImprestPayrollLoanDetails([FromQuery] Guid id)
+    {
+        if (id == Guid.Empty)
+        {
+            return Json(new BaseApiResponse { Success = false, Error = "A payroll loan id is required." });
+        }
+
+        var results = await _topazErpApi.GetImprestPayrollLoanDetails(id);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateImprestPayrollLoan([FromBody] object dto)
+    {
+        var results = await _topazErpApi.CreateImprestPayrollLoan(dto);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> UpdateImprestPayrollLoan([FromBody] object dto, [FromQuery] Guid id)
+    {
+        var results = await _topazErpApi.UpdateImprestPayrollLoan(dto, id);
+        return Json(results);
+    }
+
+    [HttpDelete, HttpPost]
+    public async Task<IActionResult> DeleteImprestPayrollLoan([FromQuery] Guid id)
+    {
+        var results = await _topazErpApi.DeleteImprestPayrollLoan(id);
+        return Json(results);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> PostImprestPayrollLoan([FromBody] PostVoucherDto? dto = null, [FromQuery] Guid? id = null)
+    {
+        dto ??= new PostVoucherDto();
+        if (id.HasValue && id.Value != Guid.Empty && !dto.Ids.Contains(id.Value))
+        {
+            dto.Ids.Add(id.Value);
+        }
+        var results = await _topazErpApi.PostImprestPayrollLoan(dto);
         return Json(results);
     }
     
@@ -1017,6 +1559,107 @@ public class GeneralLedgerController : Controller
     }
     
     
+    // budgets
+    [HttpGet]
+    public async Task<IActionResult> InitBudgetPage()
+    {
+        var budgetsTask     = _topazErpApi.GetBudgets();
+        var accountsTask    = _topazErpApi.GetAccountDetails(1, 5000, string.Empty, true);
+        var costCentersTask = _topazErpApi.GetCostCenters(1, 1000, string.Empty);
+        var profileTask     = _topazErpApi.GetBusinessProfile();
+
+        await Task.WhenAll(budgetsTask, accountsTask, costCentersTask, profileTask);
+
+        return Json(new
+        {
+            success         = true,
+            budgets         = budgetsTask.Result?.Result ?? new List<Budget>(),
+            budgetsSuccess  = budgetsTask.Result?.Success ?? false,
+            budgetsError    = budgetsTask.Result?.Error,
+            accounts        = accountsTask.Result?.Result ?? new List<CoaDetail>(),
+            costCenters     = costCentersTask.Result?.Result ?? new List<CostCenter>(),
+            businessProfile = profileTask.Result?.Result
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetBudgets()
+    {
+        var results = await _topazErpApi.GetBudgets();
+        return Json(results);
+    }
+
+    private static BaseApiResponse? NormalizeBudgetDto(BudgetDto? dto)
+    {
+        if (dto == null)
+        {
+            return new BaseApiResponse { Success = false, Error = "Budget payload is required." };
+        }
+
+        if (dto.AccountId == Guid.Empty)
+        {
+            return new BaseApiResponse { Success = false, Error = "Please select a GL account." };
+        }
+
+        dto.AccountName ??= string.Empty;
+        dto.OuName ??= string.Empty;
+        dto.BudgetDetails ??= new List<BudgetDetail>();
+
+        foreach (var detail in dto.BudgetDetails)
+        {
+            if (detail.Id == Guid.Empty)
+            {
+                detail.Id = Guid.NewGuid();
+            }
+        }
+
+        return null;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateBudget([FromBody] BudgetDto? dto)
+    {
+        var validationError = NormalizeBudgetDto(dto);
+        if (validationError != null)
+        {
+            return Json(validationError);
+        }
+
+        var results = await _topazErpApi.CreateBudget(dto!);
+        return Json(results);
+    }
+
+    [HttpPost]
+    [HttpPut]
+    public async Task<IActionResult> UpdateBudget([FromBody] BudgetDto? dto, [FromQuery] Guid id)
+    {
+        if (id == Guid.Empty)
+        {
+            return Json(new BaseApiResponse { Success = false, Error = "A valid budget id is required." });
+        }
+
+        var validationError = NormalizeBudgetDto(dto);
+        if (validationError != null)
+        {
+            return Json(validationError);
+        }
+
+        var results = await _topazErpApi.UpdateBudget(dto!, id);
+        return Json(results);
+    }
+
+    [HttpDelete, HttpPost]
+    public async Task<IActionResult> DeleteBudget([FromQuery] Guid id)
+    {
+        if (id == Guid.Empty)
+        {
+            return Json(new BaseApiResponse { Success = false, Error = "A valid budget id is required." });
+        }
+
+        var results = await _topazErpApi.DeleteBudget(id);
+        return Json(results);
+    }
+
     //reports
     public async Task<IActionResult> GetTrialBalance([FromBody]object dto)
     {
