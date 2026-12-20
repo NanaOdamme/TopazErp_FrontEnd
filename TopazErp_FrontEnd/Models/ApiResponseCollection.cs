@@ -173,6 +173,71 @@ public class VoucherDetailResponse: BaseApiResponseModel
     public Voucher Result { get; set; }
 }
 
+public class ImprestDisbursementResponse: BaseApiResponseModel
+{
+    [JsonProperty("result")]  
+    public List<ImprestDisbursement> Result { get; set; }
+}
+
+public class ImprestDetailResponse: BaseApiResponseModel
+{
+    [JsonProperty("result")]  
+    public ImprestDisbursement Result { get; set; }
+}
+
+
+
+public class ImprestRetirementResponse: BaseApiResponseModel
+{
+    [JsonProperty("result")]  
+    public List<ImprestRetirement> Result { get; set; }
+}
+
+public class ImprestRetirementDetailResponse: BaseApiResponseModel
+{
+    [JsonProperty("result")]  
+    public ImprestRetirement Result { get; set; }
+}
+
+public class ImprestRefundDetailResponse: BaseApiResponseModel
+{
+    [JsonProperty("result")]  
+    public ImprestRefund Result { get; set; }
+}
+
+public class ImprestWriteOffDetailResponse: BaseApiResponseModel
+{
+    [JsonProperty("result")]  
+    public ImprestWriteOff Result { get; set; }
+}
+
+
+
+public class ImprestRefundResponse: BaseApiResponseModel
+{
+    [JsonProperty("result")]  
+    public List<ImprestRefund> Result { get; set; }
+}
+
+public class ImprestWriteOffResponse: BaseApiResponseModel
+{
+    [JsonProperty("result")]  
+    public List<ImprestWriteOff> Result { get; set; }
+}
+
+public class ImprestPayrollLoanDetailResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public ImprestPayrollLoan Result { get; set; }
+}
+
+public class ImprestPayrollLoanResponse : BaseApiResponseModel
+{
+    [JsonProperty("result")]
+    public List<ImprestPayrollLoan> Result { get; set; }
+}
+
+
 public class TrialBalanceReportResponse : BaseApiResponseModel
 {
     [JsonProperty("result")]
@@ -188,7 +253,7 @@ public class AuditLogResponse : BaseApiResponseModel
 public class BudgetResponse : BaseApiResponseModel
 {
     [JsonProperty("result")]
-    public PagedRecords<Budget> Result { get; set; }
+    public List<Budget> Result { get; set; }
 }
 
 

@@ -1,13 +1,12 @@
 @* ============================================================================
-   _adminPayrollLayout.cshtml — Payroll & HR Compensation Shell for Topaz ERP
+   _adminPayrollLayout.cshtml — Compensation Shell for Topaz ERP
    Enterprise Human Resource & Payroll UI with Tailwind, Modern Sidebar & Relatable Icons
    ============================================================================ *@
 @{
-    var title = ViewData["Title"] as string ?? "Payroll Management";
+    var title = ViewData["Title"] as string ?? "Payroll";
     var subtitle = ViewData["Subtitle"] as string ?? "HR & Compensation Management System";
     var userName = User?.Identity?.Name ?? "Administrator";
-    var initials = string.Concat(userName.Split(new[] { '.', ' ', '_', '-' }, StringSplitOptions.RemoveEmptyEntries)
-        .Take(2).Select(p => char.ToUpper(p[0])));
+    var initials = string.Concat(userName.Split(new[] { '.', ' ', '_', '-' }, StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
     if (string.IsNullOrWhiteSpace(initials)) { initials = "HR"; }
 }
 <!DOCTYPE html>
@@ -236,87 +235,204 @@
                 <a class="menu-link" asp-area="" asp-controller="Dashboard" asp-action="Payroll">
                     <i class="bi bi-speedometer2 text-amber-600 dark:text-amber-400" aria-hidden="true"></i>
                     <span class="menu-title font-medium">Dashboard</span>
-                    <span class="badge menu-badge bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">Live</span>
                 </a>
             </li>
 
             <!-- SECTION: PAYROLL SETUPS & POLICIES -->
             <li class="nav-section">
-                <span class="menu-title">Payroll Setups</span>
+                <span class="menu-title">General Setups</span>
             </li>
 
             <li class="nav-item has-sub">
                 <a href="#" class="menu-link">
+                    <i class="bi bi-sliders2" aria-hidden="true"></i>
+                    <span class="menu-title">Shared Configurations</span>
+                </a>
+                <ul class="menu-content">
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="CompanyProfile">
+                            <i class="bi bi-building" aria-hidden="true"></i>
+                            <span class="menu-title">Company Profile</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="Departments">
+                            <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                            <span class="menu-title">Departments</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="CostCenters">
+                            <i class="bi bi-pie-chart" aria-hidden="true"></i>
+                            <span class="menu-title">Cost Centers</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="CustomerGroups">
+                            <i class="bi bi-people" aria-hidden="true"></i>
+                            <span class="menu-title">Customer Groups</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-controller="GeneralLedger" asp-action="Customers">
+                            <i class="bi bi-people" aria-hidden="true"></i>
+                            <span class="menu-title">Customers</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="GeneralLedger" asp-action="Currencies">
+                            <i class="bi bi-currency-exchange" aria-hidden="true"></i>
+                            <span class="menu-title">Currencies</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="GeneralLedger" asp-action="BanksBranches">
+                            <i class="bi bi-bank" aria-hidden="true"></i>
+                            <span class="menu-title">Banks &amp; Branches</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="GeneralLedger" asp-action="Suppliers">
+                            <i class="bi bi-truck" aria-hidden="true"></i>
+                            <span class="menu-title">Suppliers</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="GeneralLedger" asp-action="SupplierGroups">
+                            <i class="bi bi-people" aria-hidden="true"></i>
+                            <span class="menu-title">Supplier Groups</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="GeneralLedger" asp-action="SystemNumbers">
+                            <i class="bi bi-hash" aria-hidden="true"></i>
+                            <span class="menu-title">System Numbers</span>
+                        </a>
+                    </li>
+                     
+                </ul>
+            </li>
+            
+
+            <li class="nav-item has-sub">
+                <a href="#" class="menu-link">
                     <i class="bi bi-sliders" aria-hidden="true"></i>
-                    <span class="menu-title">Policies &amp; Schemes</span>
+                    <span class="menu-title">Setups</span>
                 </a>
                 <ul class="menu-content">
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
                             <i class="bi bi-calendar3" aria-hidden="true"></i>
-                            <span class="menu-title">Pay Calendar &amp; Periods</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
-                            <i class="bi bi-gift" aria-hidden="true"></i>
                             <span class="menu-title">Allowance Types &amp; Rates</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
-                            <i class="bi bi-gem" aria-hidden="true"></i>
-                            <span class="menu-title">Benefits In Kind (BIK)</span>
+                            <i class="bi bi-gift" aria-hidden="true"></i>
+                            <span class="menu-title">Benefits in Kind Types &amp; Rates</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
-                            <i class="bi bi-dash-circle" aria-hidden="true"></i>
+                            <i class="bi bi-gem" aria-hidden="true"></i>
                             <span class="menu-title">Deduction Types &amp; Rates</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
-                            <i class="bi bi-stopwatch" aria-hidden="true"></i>
-                            <span class="menu-title">Overtime Schemes &amp; Rates</span>
+                            <i class="bi bi-dash-circle" aria-hidden="true"></i>
+                            <span class="menu-title">Overtime Types &amp; Rates</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
-                            <i class="bi bi-tags" aria-hidden="true"></i>
+                            <i class="bi bi-stopwatch" aria-hidden="true"></i>
                             <span class="menu-title">Employee Categories</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
+                            <i class="bi bi-tags" aria-hidden="true"></i>
+                            <span class="menu-title">Employee Status</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
                             <i class="bi bi-award" aria-hidden="true"></i>
-                            <span class="menu-title">Employee Ranks &amp; Grades</span>
+                            <span class="menu-title">Employee Ranks</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
                             <i class="bi bi-bank2" aria-hidden="true"></i>
-                            <span class="menu-title">Loan Types &amp; Policies</span>
+                            <span class="menu-title">Gratuity</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
                             <i class="bi bi-heart-pulse" aria-hidden="true"></i>
-                            <span class="menu-title">Gratuity Schemes</span>
+                            <span class="menu-title">Loan Types</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
                             <i class="bi bi-table" aria-hidden="true"></i>
-                            <span class="menu-title">Tax Tables &amp; Slabs</span>
+                            <span class="menu-title">Pay Calendar</span>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
+                            <i class="bi bi-shield-slash" aria-hidden="true"></i>
+                            <span class="menu-title">Salary Grades & Notches</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
+                            <i class="bi bi-shield-slash" aria-hidden="true"></i>
+                            <span class="menu-title">Tax Table</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
+                            <i class="bi bi-shield-slash" aria-hidden="true"></i>
+                            <span class="menu-title">Historical Tax Table</span>
+                        </a>
+                    </li>
+                    
                     <li class="nav-item">
                         <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
                             <i class="bi bi-shield-slash" aria-hidden="true"></i>
                             <span class="menu-title">Tax Reliefs</span>
                         </a>
                     </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
+                            <i class="bi bi-shield-slash" aria-hidden="true"></i>
+                            <span class="menu-title">Initialize Pay Month</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
+                            <i class="bi bi-shield-slash" aria-hidden="true"></i>
+                            <span class="menu-title">IRS Signature</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="menu-link" asp-area="" asp-controller="Payroll" asp-action="Index">
+                            <i class="bi bi-shield-slash" aria-hidden="true"></i>
+                            <span class="menu-title">Initialize Setups</span>
+                        </a>
+                    </li>
+                    
                 </ul>
             </li>
 

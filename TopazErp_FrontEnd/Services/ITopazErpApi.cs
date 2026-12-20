@@ -257,9 +257,9 @@ public interface ITopazErpApi
     Task<CheckCoaDetailResponse> CheckAccountDetails(int accountNumber, Guid accountControlId);
 
     // budgets
-    Task<BudgetResponse> GetBudgets(int pageNo, int pageSize, string query);
+    Task<BudgetResponse> GetBudgets();
     Task<BaseApiResponse> CreateBudget(object dto);
-    Task<BaseApiResponse> UpdateBudget(object dto);
+    Task<BaseApiResponse> UpdateBudget(object dto, Guid id);
     Task<BaseApiResponse> DeleteBudget(Guid id);
 
     //petty cash recipients
@@ -283,10 +283,13 @@ public interface ITopazErpApi
     Task<BaseApiResponse> DeleteImprestCategory(Guid id);
 
     //imprest
-    Task<ImprestResponse> GetImprests(int pageNo, int pageSize, string query);
+    Task<ImprestDetailResponse> GetImprestDetails(Guid id);
+    Task<EmployeeBioDataResponse> GetEmployeesWithImprest();
+    Task<BaseApiResponse> GetEmployeeImprests(Guid employeeId);
     Task<BaseApiResponse> CreateImprest(object dto);
-    Task<BaseApiResponse> UpdateImprest(object dto);
+    Task<BaseApiResponse> UpdateImprest(object dto, Guid id);
     Task<BaseApiResponse> DeleteImprest(Guid id);
+    Task<BaseApiResponse> PostImprest(object dto);
 
     //Default GL numbers
     Task<DefaultGLNumbersResponse> GetDefaultGlNumbersSetup();
@@ -313,6 +316,33 @@ public interface ITopazErpApi
     Task<BaseApiResponse> UpdateVoucher(object dto, Guid? id = null);
     Task<BaseApiResponse> DeleteVoucher(object dto);
     Task<BaseApiResponse> PostVoucher(object dto);
+    
+    //imprests
+    Task<ImprestDisbursementResponse> GetImprestDisbursements(DateTime startDate, DateTime endDate, string query);
+    Task<ImprestRetirementResponse> GetImprestRetirements(DateTime startDate, DateTime endDate);
+    Task<ImprestRetirementDetailResponse> GetImprestRetirementDetails(Guid id);
+    Task<ImprestRefundDetailResponse> GetImprestRefundDetails(Guid id);
+    Task<ImprestWriteOffDetailResponse> GetImprestWriteOffDetails(Guid id);
+    Task<BaseApiResponse> CreateImprestRetirement(object dto);
+    Task<BaseApiResponse> UpdateImprestRetirement(object dto, Guid id);
+    Task<BaseApiResponse> DeleteImprestRetirement(Guid id);
+    Task<BaseApiResponse> PostImprestRetirement(object dto);
+    Task<ImprestRefundResponse> GetImprestRefunds(DateTime startDate, DateTime endDate);
+    Task<BaseApiResponse> CreateImprestRefund(object dto);
+    Task<BaseApiResponse> UpdateImprestRefund(object dto, Guid id);
+    Task<BaseApiResponse> DeleteImprestRefund(Guid id);
+    Task<BaseApiResponse> PostImprestRefund(object dto);
+    Task<ImprestWriteOffResponse> GetImprestWriteOffs(DateTime startDate, DateTime endDate);
+    Task<BaseApiResponse> CreateImprestWriteOffs(object dto);
+    Task<BaseApiResponse> UpdateImprestWriteOffs(object dto, Guid id);
+    Task<BaseApiResponse> DeleteImprestWriteOffs(Guid id);
+    Task<BaseApiResponse> PostImprestWriteOff(object dto);
+    Task<ImprestPayrollLoanResponse> GetImprestPayrollLoans(DateTime startDate, DateTime endDate);
+    Task<ImprestPayrollLoanDetailResponse> GetImprestPayrollLoanDetails(Guid id);
+    Task<BaseApiResponse> CreateImprestPayrollLoan(object dto);
+    Task<BaseApiResponse> UpdateImprestPayrollLoan(object dto, Guid id);
+    Task<BaseApiResponse> DeleteImprestPayrollLoan(Guid id);
+    Task<BaseApiResponse> PostImprestPayrollLoan(object dto);
     
     //GL REPORTS
     Task<TrialBalanceReportResponse> GetTrialBalance(object dto);

@@ -1,0 +1,790 @@
+@{
+    ViewBag.Title = "Budgets";
+    Layout = "~/Views/Shared/_adminLedgerLayout.cshtml";
+}
+
+<div class="content" id="app" v-cloak>
+    <!-- ── Screen-reader live region for validation & action announcements ── -->
+    <div id="budget-announcer" aria-live="polite" class="visually-hidden"></div>
+
+    <!-- ── Page Header ─────────────────────────────────────────────────────── -->
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2 dark:text-gray-400">
+            <span>GL - General Ledger</span>
+            <i class="bi bi-chevron-right text-xs" aria-hidden="true"></i>
+            <span class="text-blue-600 font-medium dark:text-blue-400">Budgets</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="page-title">
+                <h2 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Budgets</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    Manage monthly GL account and cost center budget schedules, allocations, and revisions.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button type="button"
+                        @@click="refreshBudgets"
+                        :disabled="isShimmerLoading || isSaving"
+                        class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-50 transition disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                    <i class="bi bi-arrow-clockwise" :class="{ 'animate-spin': isShimmerLoading }" aria-hidden="true"></i>
+                    <span>Refresh</span>
+                </button>
+
+                <button type="button"
+                        ref="createBtn"
+                        @@click="openCreateModal"
+                        :disabled="isShimmerLoading"
+                        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 transition disabled:opacity-60">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Create budget</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Summary KPI Strip ───────────────────────────────────────────────── -->
+    <div class="mb-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Schedules</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <i class="bi bi-calendar3-range" aria-hidden="true"></i>
+                </span>
+            </div>
+            <div class="mt-2 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+                {{ filteredBudgets.length }}
+            </div>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                of {{ budgets.length }} total budget {{ budgets.length === 1 ? 'schedule' : 'schedules' }}
+            </p>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Total Budget</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+                    <i class="bi bi-calculator" aria-hidden="true"></i>
+                </span>
+            </div>
+            <div class="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                {{ formatMoney(summaryTotals.budget) }}
+            </div>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Original planned allocation</p>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Total Revised</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+                </span>
+            </div>
+            <div class="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                {{ formatMoney(summaryTotals.revised) }}
+            </div>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Current revised allocation</p>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Net Revision</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                </span>
+            </div>
+            <div class="mt-2 text-2xl font-bold font-mono tabular-nums"
+                 :class="summaryTotals.variance > 0 ? 'text-emerald-600 dark:text-emerald-400' : summaryTotals.variance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'">
+                {{ formatSignedMoney(summaryTotals.variance) }}
+            </div>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Revised minus original budget</p>
+        </div>
+    </div>
+
+    <!-- ── Main Budgets Card ───────────────────────────────────────────────── -->
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <!-- Search & Filters Toolbar -->
+        <search class="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-1 flex-wrap items-center gap-2.5">
+                    <div class="relative min-w-[230px] flex-1 sm:max-w-xs">
+                        <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" aria-hidden="true"></i>
+                        <label for="budgetSearchInput" class="sr-only">Search account or cost center</label>
+                        <input id="budgetSearchInput"
+                               type="search"
+                               v-model="filters.search"
+                               autocomplete="off"
+                               autocorrect="off"
+                               autocapitalize="none"
+                               spellcheck="false"
+                               placeholder="Search account or dimension…"
+                               class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-8 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500" />
+                    </div>
+
+                    <div>
+                        <label for="budgetYearFilter" class="sr-only">Filter by year</label>
+                        <select id="budgetYearFilter"
+                                v-model="filters.year"
+                                class="rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
+                            <option value="all">All years</option>
+                            <option v-for="yr in availableYears" :key="yr" :value="String(yr)">{{ yr }}</option>
+                        </select>
+                    </div>
+
+                    <div v-if="availableOuOptions.length > 0">
+                        <label for="budgetOuFilter" class="sr-only">Filter by cost center</label>
+                        <select id="budgetOuFilter"
+                                v-model="filters.ouId"
+                                class="max-w-[220px] rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
+                            <option value="all">All cost centers</option>
+                            <option v-for="ou in availableOuOptions" :key="ou.id" :value="ou.id">{{ ou.name }}</option>
+                        </select>
+                    </div>
+
+                    <button v-if="hasActiveFilters"
+                            type="button"
+                            @@click="resetFilters"
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Clear</span>
+                    </button>
+                </div>
+
+                <div class="text-sm font-medium text-slate-400 dark:text-slate-500">
+                    {{ filteredBudgets.length }} {{ filteredBudgets.length === 1 ? 'schedule' : 'schedules' }}
+                </div>
+            </div>
+        </search>
+
+        <!-- Loading Skeleton -->
+        <div v-if="isShimmerLoading" class="p-6 space-y-3" aria-busy="true" aria-label="Loading budgets">
+            <div v-for="n in 5" :key="n" class="h-14 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800/70"></div>
+        </div>
+
+        <!-- Empty State -->
+        <div v-else-if="filteredBudgets.length === 0" class="px-6 py-16 text-center">
+            <div class="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                <i class="bi bi-calculator text-xl" aria-hidden="true"></i>
+            </div>
+            <h3 class="text-base font-semibold text-slate-800 dark:text-slate-100">
+                {{ budgets.length === 0 ? 'No budgets created yet' : 'No matching budget schedules' }}
+            </h3>
+            <p class="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
+                {{ budgets.length === 0
+                    ? 'Create your first monthly budget schedule for a GL account and optional cost center.'
+                    : 'Try clearing your search query or adjusting the year and cost center filters.' }}
+            </p>
+            <div class="mt-5 flex justify-center gap-2.5">
+                <button v-if="hasActiveFilters"
+                        type="button"
+                        @@click="resetFilters"
+                        class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    Reset filters
+                </button>
+                <button type="button"
+                        @@click="openCreateModal"
+                        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 transition">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Create budget</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Responsive Semantic Table -->
+        <div v-else tabindex="0" role="region" aria-labelledby="budgets-table-caption" class="budget-table-wrapper">
+            <table class="budget-table w-full text-left text-sm">
+                <caption id="budgets-table-caption" class="sr-only">GL account budget schedules</caption>
+                <thead class="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-500">
+                    <tr>
+                        <th scope="col" class="w-10 py-3.5 pl-4 pr-1"><span class="sr-only">Expand</span></th>
+                        <th scope="col" class="py-3.5 px-3">Account / Dimensions</th>
+                        <th scope="col" class="py-3.5 px-3">Period</th>
+                        <th scope="col" class="py-3.5 px-3 text-right">Budget</th>
+                        <th scope="col" class="py-3.5 px-3 text-right">Revised</th>
+                        <th scope="col" class="py-3.5 pl-3 pr-5 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <template v-for="budget in filteredBudgets" :key="budget.id">
+                        <tr class="budget-row group transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                            <td class="budget-expand-cell py-3.5 pl-4 pr-1 align-middle">
+                                <button type="button"
+                                        @@click="toggleExpand(budget.id)"
+                                        :aria-expanded="isExpanded(budget.id) ? 'true' : 'false'"
+                                        :aria-controls="'budget-details-' + budget.id"
+                                        :title="isExpanded(budget.id) ? 'Collapse monthly breakdown' : 'Expand monthly breakdown'"
+                                        class="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition dark:hover:bg-slate-800 dark:hover:text-slate-200">
+                                    <i class="bi text-xs transition-transform"
+                                       :class="isExpanded(budget.id) ? 'bi-chevron-down text-blue-600 dark:text-blue-400' : 'bi-chevron-right'"
+                                       aria-hidden="true"></i>
+                                </button>
+                            </td>
+
+                            <th scope="row" class="py-3.5 px-3 align-middle font-normal">
+                                <div class="font-semibold text-slate-900 dark:text-white">
+                                    {{ formatAccountTitle(budget) }}
+                                </div>
+                                <div class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+                                    {{ formatCostCenterTitle(budget) }}
+                                </div>
+                            </th>
+
+                            <td data-label="Period" class="py-3.5 px-3 align-middle whitespace-nowrap text-slate-600 dark:text-slate-300">
+                                <span class="font-mono text-[13px]">{{ formatPeriodRange(budget) }}</span>
+                                <span class="ml-2 inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                                    {{ budget.budgetDetails.length }} mo
+                                </span>
+                            </td>
+
+                            <td data-label="Budget" class="py-3.5 px-3 align-middle text-right font-mono tabular-nums font-medium text-slate-800 dark:text-slate-100"
+                                :title="'Exact sum: ' + formatExactNumber(getBudgetSum(budget, 'budgetAmount'))">
+                                {{ formatMoney(getBudgetSum(budget, 'budgetAmount')) }}
+                            </td>
+
+                            <td data-label="Revised" class="py-3.5 px-3 align-middle text-right font-mono tabular-nums font-medium text-slate-800 dark:text-slate-100"
+                                :title="'Exact sum: ' + formatExactNumber(getBudgetSum(budget, 'revisedAmount'))">
+                                {{ formatMoney(getBudgetSum(budget, 'revisedAmount')) }}
+                            </td>
+
+                            <td data-label="Actions" class="py-3.5 pl-3 pr-5 align-middle text-right">
+                                <div class="inline-flex items-center justify-end gap-1">
+                                    <button type="button"
+                                            @@click="openDuplicateModal(budget)"
+                                            title="Duplicate schedule"
+                                            aria-label="Duplicate schedule"
+                                            class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition dark:hover:bg-slate-800 dark:hover:text-slate-200">
+                                        <i class="bi bi-copy text-sm" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button"
+                                            @@click="openEditModal(budget)"
+                                            title="Edit budget"
+                                            aria-label="Edit budget"
+                                            class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-blue-50 hover:text-blue-600 transition dark:hover:bg-blue-950/60 dark:hover:text-blue-400">
+                                        <i class="bi bi-pencil text-sm" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button"
+                                            @@click="confirmDeleteBudget(budget)"
+                                            title="Delete budget"
+                                            aria-label="Delete budget"
+                                            class="grid h-8 w-8 place-items-center rounded-lg text-rose-400 hover:bg-rose-50 hover:text-rose-600 transition dark:hover:bg-rose-950/60 dark:hover:text-rose-400">
+                                        <i class="bi bi-trash3 text-sm" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Expandable Monthly Schedule Breakdown -->
+                        <tr v-if="isExpanded(budget.id)" :id="'budget-details-' + budget.id" class="budget-detail-row bg-slate-50/60 dark:bg-slate-950/50">
+                            <td colspan="6" class="px-6 py-4">
+                                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 dark:border-slate-800">
+                                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                            Monthly Schedule Breakdown ({{ budget.budgetDetails.length }} {{ budget.budgetDetails.length === 1 ? 'period' : 'periods' }})
+                                        </span>
+                                        <button type="button"
+                                                @@click="openEditModal(budget)"
+                                                class="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">
+                                            Edit monthly amounts →
+                                        </button>
+                                    </div>
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-xs">
+                                            <thead class="bg-slate-50/80 text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+                                                <tr>
+                                                    <th scope="col" class="py-2 px-4 text-left font-semibold">Month</th>
+                                                    <th scope="col" class="py-2 px-4 text-right font-semibold">Budget Amount</th>
+                                                    <th scope="col" class="py-2 px-4 text-right font-semibold">Revised Amount</th>
+                                                    <th scope="col" class="py-2 px-4 text-right font-semibold">Variance</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                                <tr v-for="detail in sortedDetails(budget.budgetDetails)" :key="detail.id || (detail.year + '-' + detail.month)"
+                                                    class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                                                    <td class="py-2 px-4 font-mono text-slate-700 dark:text-slate-200">
+                                                        {{ formatMonthKey(detail.year, detail.month) }}
+                                                        <span class="ml-2 font-sans text-slate-400 dark:text-slate-500">{{ formatMonthLabel(detail.year, detail.month) }}</span>
+                                                    </td>
+                                                    <td class="py-2 px-4 text-right font-mono tabular-nums text-slate-800 dark:text-slate-100">
+                                                        {{ formatDetailNumber(detail.budgetAmount) }}
+                                                    </td>
+                                                    <td class="py-2 px-4 text-right font-mono tabular-nums text-slate-800 dark:text-slate-100">
+                                                        {{ formatDetailNumber(detail.revisedAmount) }}
+                                                    </td>
+                                                    <td class="py-2 px-4 text-right font-mono tabular-nums"
+                                                        :class="(Number(detail.revisedAmount) - Number(detail.budgetAmount)) > 0 ? 'text-emerald-600 dark:text-emerald-400' : (Number(detail.revisedAmount) - Number(detail.budgetAmount)) < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'">
+                                                        {{ formatSignedMoney(Number(detail.revisedAmount || 0) - Number(detail.budgetAmount || 0)) }}
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                            <tfoot class="border-t border-slate-200 bg-slate-50/80 font-semibold dark:border-slate-700 dark:bg-slate-800/60">
+                                                <tr>
+                                                    <td class="py-2.5 px-4 text-slate-700 dark:text-slate-200">Total</td>
+                                                    <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-white">
+                                                        {{ formatMoney(getBudgetSum(budget, 'budgetAmount')) }}
+                                                    </td>
+                                                    <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-white">
+                                                        {{ formatMoney(getBudgetSum(budget, 'revisedAmount')) }}
+                                                    </td>
+                                                    <td class="py-2.5 px-4 text-right font-mono tabular-nums"
+                                                        :class="(getBudgetSum(budget, 'revisedAmount') - getBudgetSum(budget, 'budgetAmount')) > 0 ? 'text-emerald-600 dark:text-emerald-400' : (getBudgetSum(budget, 'revisedAmount') - getBudgetSum(budget, 'budgetAmount')) < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'">
+                                                        {{ formatSignedMoney(getBudgetSum(budget, 'revisedAmount') - getBudgetSum(budget, 'budgetAmount')) }}
+                                                    </td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ── Create / Edit Budget Native Modal Dialog ────────────────────────── -->
+    <dialog ref="budgetDialog"
+            id="budgetDialog"
+            aria-labelledby="budget-dialog-title"
+            :closedby="isFormDirty ? 'none' : 'any'"
+            @@cancel.prevent="onDialogCancel"
+            @@close="onDialogNativeClose"
+            class="budget-dialog m-auto w-[min(920px,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] rounded-2xl border border-slate-200 bg-white p-0 text-slate-800 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+        <div class="flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+                <div>
+                    <h1 id="budget-dialog-title" class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                        {{ modalHeading }}
+                    </h1>
+                    <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                        Monthly bounds, complete schedule and exact decimal amounts.
+                    </p>
+                </div>
+
+                <button type="button"
+                        @@click="requestCloseModal"
+                        aria-label="Close dialog"
+                        class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition dark:hover:bg-slate-800 dark:hover:text-slate-200">
+                    <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form ref="budgetForm" id="budgetForm" novalidate @@submit.prevent="saveBudget" class="flex min-h-0 flex-1 flex-col">
+                <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-5">
+
+                    <!-- Unsaved changes inline prompt (non-shifting reserved bar if triggered) -->
+                    <div v-if="discardConfirmOpen"
+                         id="discard-warning"
+                         role="alert"
+                         class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                        <span id="discard-warning-text">You have unsaved changes. Discard them and close?</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                    ref="discardConfirmBtn"
+                                    aria-describedby="discard-warning-text"
+                                    @@click="forceCloseModal"
+                                    class="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">
+                                Discard changes
+                            </button>
+                            <button type="button"
+                                    @@click="discardConfirmOpen = false"
+                                    class="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 transition dark:border-amber-700 dark:bg-slate-800 dark:text-amber-100">
+                                Keep editing
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Primary Fields Grid -->
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <!-- GL Account -->
+                        <div>
+                            <budget-combobox
+                                id="budget-account-select"
+                                ref="accountSelect"
+                                v-model="form.accountId"
+                                :options="accountOptions"
+                                display-key="displayLabel"
+                                value-key="id"
+                                :search-keys="['accountNo', 'accountName', 'accountControlName']"
+                                label="GL account"
+                                placeholder="Select a GL account"
+                                search-placeholder="Search by account no or name…"
+                                :required="true"
+                                :clearable="false"
+                                :error="fieldErrors.accountId"
+                                @@change="onAccountChange"
+                            ></budget-combobox>
+                        </div>
+
+                        <!-- Cost Center -->
+                        <div>
+                            <budget-combobox
+                                id="budget-ou-select"
+                                v-model="form.ouId"
+                                :options="costCenterOptions"
+                                display-key="name"
+                                value-key="id"
+                                :search-keys="['rawName']"
+                                label="Cost center"
+                                :placeholder="costCenterOptions.length ? 'Not configured (optional)' : 'Not configured'"
+                                search-placeholder="Search cost centers…"
+                                :required="false"
+                                :clearable="true"
+                                @@change="onOuChange"
+                            ></budget-combobox>
+                        </div>
+
+                        <!-- Begin Month -->
+                        <div class="budget-field">
+                            <div class="mb-1.5 flex items-center justify-between">
+                                <label for="beginMonthInput" class="text-sm font-medium text-slate-700 dark:text-slate-200">
+                                    Begin month <span class="text-rose-500" aria-hidden="true">*</span>
+                                </label>
+                                <span v-if="form.beginMonth" class="text-xs font-medium text-slate-400 dark:text-slate-500">
+                                    {{ formatMonthStringReadable(form.beginMonth) }}
+                                </span>
+                            </div>
+                            <input id="beginMonthInput"
+                                   name="beginMonth"
+                                   type="month"
+                                   v-model="form.beginMonth"
+                                   required
+                                   pattern="\d{4}-\d{2}"
+                                   data-error="beginMonth-error"
+                                   @@change="onMonthBoundsChange"
+                                   class="budget-input" />
+                            <div id="beginMonth-error" class="budget-error-msg">
+                                <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                                <span>{{ fieldErrors.beginMonth || 'Please select a valid begin month (YYYY-MM).' }}</span>
+                            </div>
+                        </div>
+
+                        <!-- End Month -->
+                        <div class="budget-field">
+                            <div class="mb-1.5 flex items-center justify-between">
+                                <label for="endMonthInput" class="text-sm font-medium text-slate-700 dark:text-slate-200">
+                                    End month <span class="text-rose-500" aria-hidden="true">*</span>
+                                </label>
+                                <span v-if="form.endMonth" class="text-xs font-medium text-slate-400 dark:text-slate-500">
+                                    {{ formatMonthStringReadable(form.endMonth) }}
+                                </span>
+                            </div>
+                            <input id="endMonthInput"
+                                   name="endMonth"
+                                   type="month"
+                                   v-model="form.endMonth"
+                                   :min="form.beginMonth || undefined"
+                                   required
+                                   pattern="\d{4}-\d{2}"
+                                   data-error="endMonth-error"
+                                   @@change="onMonthBoundsChange"
+                                   class="budget-input" />
+                            <div id="endMonth-error" class="budget-error-msg">
+                                <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                                <span>{{ fieldErrors.endMonth || 'End month must be on or after the begin month.' }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cost center status note -->
+                    <p class="text-xs text-slate-400 dark:text-slate-500">
+                        <template v-if="costCenterOptions.length === 0">
+                            No cost centers are configured in the catalog; existing assignments are preserved when editing.
+                        </template>
+                        <template v-else>
+                            Cost center is optional. Leave blank for an account-wide budget or pick a hierarchy node.
+                        </template>
+                    </p>
+
+                    <!-- Allocate Amounts Panel -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/40 p-4 dark:border-slate-800 dark:bg-slate-800/30">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Allocate amounts</h2>
+                            <button type="button"
+                                    @@click="copyBudgetToRevised"
+                                    class="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline dark:text-blue-400">
+                                Copy budget → revised
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-end gap-2.5">
+                            <div class="w-36">
+                                <label for="allocationAmountInput" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                                    Allocation amount
+                                </label>
+                                <input id="allocationAmountInput"
+                                       type="number"
+                                       step="any"
+                                       min="0"
+                                       v-model="allocator.amount"
+                                       class="budget-input !py-2 text-sm tabular-nums" />
+                            </div>
+
+                            <div class="min-w-[145px]">
+                                <label for="allocationModeSelect" class="sr-only">Allocation mode</label>
+                                <select id="allocationModeSelect"
+                                        v-model="allocator.mode"
+                                        class="budget-input !py-2 text-sm">
+                                    <option value="each">Each period</option>
+                                    <option value="divide">Divide evenly</option>
+                                </select>
+                            </div>
+
+                            <div class="min-w-[155px]">
+                                <label for="allocationTargetSelect" class="sr-only">Allocation target column</label>
+                                <select id="allocationTargetSelect"
+                                        v-model="allocator.target"
+                                        class="budget-input !py-2 text-sm">
+                                    <option value="budgetAmount">Budget amount</option>
+                                    <option value="revisedAmount">Revised amount</option>
+                                    <option value="both">Both amounts</option>
+                                </select>
+                            </div>
+
+                            <button type="button"
+                                    @@click="applyAllocation"
+                                    class="rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+                                Apply allocation
+                            </button>
+
+                            <div class="w-32">
+                                <label for="priorYearPctInput" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                                    Prior-year percentage
+                                </label>
+                                <input id="priorYearPctInput"
+                                       type="number"
+                                       step="any"
+                                       min="0"
+                                       v-model="allocator.priorYearPct"
+                                       class="budget-input !py-2 text-sm tabular-nums" />
+                            </div>
+
+                            <button type="button"
+                                    @@click="applyPriorYear"
+                                    class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+                                Apply prior year
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Schedule Grid -->
+                    <div>
+                        <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+                            <div class="max-h-[300px] overflow-y-auto">
+                                <table class="w-full text-sm">
+                                    <thead class="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-400">
+                                        <tr>
+                                            <th scope="col" class="w-32 py-2.5 pl-4 pr-3 text-left">Month</th>
+                                            <th scope="col" class="py-2.5 px-3 text-left">Budget amount</th>
+                                            <th scope="col" class="py-2.5 pl-3 pr-4 text-left">Revised amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
+                                        <tr v-for="(row, idx) in form.budgetDetails" :key="row.id || (row.year + '-' + row.month)">
+                                            <th scope="row" class="py-2.5 pl-4 pr-3 text-left font-mono text-sm font-medium text-slate-700 dark:text-slate-200">
+                                                {{ formatMonthKey(row.year, row.month) }}
+                                            </th>
+                                            <td class="py-2 px-3">
+                                                <input :id="'budget-amt-' + idx"
+                                                       type="number"
+                                                       step="any"
+                                                       min="0"
+                                                       required
+                                                       v-model="row.budgetAmount"
+                                                       :aria-label="'Budget amount for ' + formatMonthKey(row.year, row.month)"
+                                                       class="budget-input !py-2 font-mono tabular-nums text-sm" />
+                                            </td>
+                                            <td class="py-2 pl-3 pr-4">
+                                                <input :id="'revised-amt-' + idx"
+                                                       type="number"
+                                                       step="any"
+                                                       min="0"
+                                                       required
+                                                       v-model="row.revisedAmount"
+                                                       :aria-label="'Revised amount for ' + formatMonthKey(row.year, row.month)"
+                                                       class="budget-input !py-2 font-mono tabular-nums text-sm" />
+                                            </td>
+                                        </tr>
+                                        <tr v-if="form.budgetDetails.length === 0">
+                                            <td colspan="3" class="px-4 py-6 text-center text-sm text-slate-400">
+                                                Select valid begin and end months to generate the monthly schedule.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-3.5 dark:border-slate-800 dark:bg-slate-900/95">
+                    <div class="text-xs text-slate-500 dark:text-slate-400">
+                        <span class="font-medium text-slate-700 dark:text-slate-200">
+                            {{ form.budgetDetails.length }} monthly {{ form.budgetDetails.length === 1 ? 'period' : 'periods' }}
+                        </span>
+                        <span class="mx-1.5">·</span>
+                        <span>{{ isEditing ? 'editing' : 'draft' }}</span>
+                        <span class="mx-1.5">·</span>
+                        <span class="font-mono tabular-nums">Budget: {{ formatMoney(formTotals.budget) }}</span>
+                        <span class="mx-1.5">·</span>
+                        <span class="font-mono tabular-nums">Revised: {{ formatMoney(formTotals.revised) }}</span>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <button type="button"
+                                @@click="requestCloseModal"
+                                :disabled="isSaving"
+                                class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                            Cancel
+                        </button>
+
+                        <button type="submit"
+                                :disabled="isSaving"
+                                class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 transition disabled:opacity-60">
+                            <span v-if="isSaving" class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
+                            <i v-else class="bi bi-check2 text-base" aria-hidden="true"></i>
+                            <span>{{ isSaving ? 'Saving…' : (isEditing ? 'Save changes' : 'Save budget') }}</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </dialog>
+</div>
+
+<style>
+    .visually-hidden:where(:not(:focus-within, :active)) {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    /* Native modal scroll containment & backdrop */
+    dialog.budget-dialog:modal {
+        overscroll-behavior: contain;
+    }
+    dialog.budget-dialog::backdrop {
+        overflow: hidden;
+        overscroll-behavior: contain;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(2px);
+    }
+
+    /* Table container queries & sticky headers */
+    .budget-table-wrapper {
+        overflow: auto;
+        max-inline-size: 100%;
+        container-type: inline-size;
+    }
+    .budget-table {
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    .budget-table thead {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+    }
+
+    @@container (width < 640px) {
+        .budget-table,
+        .budget-table thead,
+        .budget-table tbody,
+        .budget-table tr.budget-row,
+        .budget-table tr.budget-row th,
+        .budget-table tr.budget-row td {
+            display: block;
+        }
+        .budget-table thead {
+            display: none;
+        }
+        .budget-table tr.budget-row {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .dark .budget-table tr.budget-row {
+            border-bottom-color: #1e293b;
+        }
+        .budget-table tr.budget-row td,
+        .budget-table tr.budget-row th {
+            padding: 0.3rem 0 !important;
+            text-align: left !important;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        .budget-table tr.budget-row th {
+            display: block;
+        }
+        .budget-table tr.budget-row td[data-label]::before {
+            content: attr(data-label);
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+    }
+
+    /* Form inputs & post-interaction validation */
+    .budget-input {
+        width: 100%;
+        border-radius: 0.75rem;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        padding: 0.5625rem 0.75rem;
+        font-size: 0.875rem;
+        color: #0f172a;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .dark .budget-input {
+        border-color: #334155;
+        background: #0f172a;
+        color: #f1f5f9;
+    }
+    .budget-input:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .budget-input:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 1px;
+    }
+    .budget-error-msg {
+        display: none;
+        align-items: center;
+        gap: 0.375rem;
+        margin-top: 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #dc2626;
+    }
+    .dark .budget-error-msg {
+        color: #f87171;
+    }
+    :is(.budget-input:user-invalid, .budget-input.user-invalid-fallback) {
+        border-color: #dc2626;
+        background-color: #fef2f2;
+    }
+    .dark :is(.budget-input:user-invalid, .budget-input.user-invalid-fallback) {
+        border-color: #ef4444;
+        background-color: rgba(127, 29, 29, 0.25);
+    }
+    :is(.budget-input:user-invalid, .budget-input.user-invalid-fallback) + .budget-error-msg {
+        display: flex;
+    }
+</style>
+
+<script src="~/js/gl/budgets.js" asp-append-version="true"></script>

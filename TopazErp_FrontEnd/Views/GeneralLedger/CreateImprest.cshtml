@@ -1,0 +1,749 @@
+@{
+    ViewBag.Title = "Create Imprest";
+    Layout = "~/Views/Shared/_adminLedgerLayout.cshtml";
+    var imprestId = ViewBag.ImprestId as Guid?;
+    var hasImprestId = imprestId.HasValue && imprestId.Value != Guid.Empty;
+}
+
+<div class="content" id="app" v-cloak data-imprest-id="@(hasImprestId ? imprestId.Value.ToString() : "")">
+    <!-- ── Live Screen-Reader Error Announcer ─────────────────────────────── -->
+    <div id="form-error-announcer" aria-live="polite" class="visually-hidden"></div>
+
+    <!-- ── Page Header & Breadcrumbs ──────────────────────────────────────── -->
+    <div class="mb-6 content-header">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2 dark:text-gray-400">
+            <span>GL - Accountable Imprest</span>
+            <i class="bi bi-chevron-right text-xs" aria-hidden="true"></i>
+            <a href="/GeneralLedger/Imprests" class="hover:text-blue-600 transition">Imprests</a>
+            <i class="bi bi-chevron-right text-xs" aria-hidden="true"></i>
+            <span class="text-blue-600 font-medium dark:text-blue-400">{{ isEditing ? 'Edit Imprest' : 'Create Imprest' }}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="page-title">
+                <h2 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                    {{ isEditing ? 'Edit Imprest Disbursement' : 'Create Imprest' }}
+                </h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    <span v-if="isShimmerLoading">{{ isEditing ? 'Loading imprest details…' : 'Initialising imprest disbursement form…' }}</span>
+                    <span v-else-if="isEditing">Editing Imprest #{{ entryForm.imprestNo || '—' }} &mdash; {{ entryForm.employeeName || 'Employee disbursement' }}</span>
+                    <span v-else>Issue accountable imprest disbursements to employees with GL account mapping and retirement tracking.</span>
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <a href="/GeneralLedger/Imprests"
+                   class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Back to Imprests</span>
+                </a>
+
+                <button v-if="isEditing"
+                        type="button"
+                        @@click="newImprest()"
+                        class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 shadow-sm hover:bg-blue-100 transition dark:border-blue-900/40 dark:bg-slate-800 dark:text-blue-400">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>New Imprest</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Loading Overlay ────────────────────────────────────────────────── -->
+    <div v-if="isShimmerLoading" class="card flex flex-col items-center justify-center py-24 bg-white rounded-xl border border-gray-200 mb-4 shadow-xs gap-4 dark:bg-slate-800 dark:border-slate-700">
+        <div class="relative flex items-center justify-center" style="width:56px;height:56px">
+            <svg class="animate-spin" style="width:56px;height:56px" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="28" cy="28" r="22" stroke="#E5E7EB" stroke-width="5" />
+                <circle cx="28" cy="28" r="22"
+                        stroke="#2563EB"
+                        stroke-width="5"
+                        stroke-linecap="round"
+                        stroke-dasharray="100 38.8"
+                        stroke-dashoffset="0"
+                        transform="rotate(-90 28 28)" />
+            </svg>
+            <span class="absolute inline-block rounded-full bg-blue-600" style="width:8px;height:8px"></span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+            <span class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ isEditing ? 'Loading imprest details…' : 'Initialising imprest entry…' }}</span>
+            <span class="text-xs text-gray-400">Please wait</span>
+        </div>
+    </div>
+
+    <!-- ── Main Content ───────────────────────────────────────────────────── -->
+    <template v-if="!isShimmerLoading">
+        <form ref="imprestForm" id="createImprestForm" method="POST" action="/GeneralLedger/CreateImprest" novalidate @@submit.prevent="saveImprest">
+
+            <!-- ── Top Status Banner ──────────────────────────────────────── -->
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50/50 px-5 py-3.5 dark:border-blue-900/40 dark:from-slate-800 dark:to-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                        <i class="bi bi-wallet2 text-lg" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900 dark:text-white">
+                            {{ isEditing ? 'Imprest Disbursement Record' : 'New Imprest Disbursement' }}
+                        </h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                            Enter disbursement dates, recipient employee, payment method, and G/L accounts
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span v-if="entryForm.imprestNo" class="font-mono text-xs font-bold px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm border border-blue-200 dark:bg-slate-700 dark:text-blue-300 dark:border-slate-600">
+                        Imprest No.: {{ entryForm.imprestNo }}
+                    </span>
+
+                    <span v-if="isEditing && entryForm.postedToGL"
+                          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i> Posted to GL
+                    </span>
+
+                    <button v-if="isEditing && entryForm.id && !entryForm.postedToGL"
+                            type="button"
+                            @@click="postImprest()"
+                            :disabled="isLoading || isFetching"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition disabled:opacity-50">
+                        <i class="bi bi-send-check" aria-hidden="true"></i>
+                        <span>Post to GL</span>
+                    </button>
+
+                    <button v-if="isEditing && !entryForm.postedToGL"
+                            type="button"
+                            @@click="deleteImprest()"
+                            :disabled="isLoading || isFetching"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-600 shadow-sm hover:bg-red-50 transition disabled:opacity-50 dark:border-red-900/40 dark:bg-slate-800 dark:text-red-400">
+                        <i class="bi bi-trash3" aria-hidden="true"></i>
+                        <span>Delete</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── 1. Imprest Details Card ────────────────────────────────── -->
+            <div class="card mb-6 p-6">
+                <div class="mb-5 flex items-center justify-between gap-3 border-b border-gray-100 pb-3.5 dark:border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-slate-800 dark:text-blue-400">
+                            <i class="bi bi-file-earmark-text text-base" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 dark:text-white">Disbursement Information</h4>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Schedule, recipient, category, amount, and payment instrument</p>
+                        </div>
+                    </div>
+                    <span class="text-xs text-gray-400">Fields marked <span class="text-red-500">*</span> are required</span>
+                </div>
+
+                <!-- Grid matching the imprest disbursement workflow -->
+                <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+
+                    <!-- Disbursement Date -->
+                    <div class="gl-field">
+                        <label for="disbursementDate">
+                            Disbursement Date <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <input id="disbursementDate"
+                               name="disbursementDate"
+                               type="date"
+                               v-model="entryForm.disbursementDate"
+                               required
+                               :disabled="isReadOnly"
+                               data-error="disbursementDate-error"
+                               @@change="onDisbursementDateChange"
+                               class="gl-input font-medium" />
+                        <div id="disbursementDate-error" class="field-error-msg">
+                            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                            <span>Please select a valid disbursement date.</span>
+                        </div>
+                    </div>
+
+                    <!-- Expected Retirement Date -->
+                    <div class="gl-field">
+                        <label for="expectedRetirementDate">
+                            Expected Retirement Date <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <input id="expectedRetirementDate"
+                               name="expectedRetirementDate"
+                               type="date"
+                               v-model="entryForm.expectedRetirementDate"
+                               :min="entryForm.disbursementDate || undefined"
+                               required
+                               :disabled="isReadOnly"
+                               data-error="expectedRetirementDate-error"
+                               @@input="syncRetirementValidity"
+                               @@change="syncRetirementValidity"
+                               class="gl-input font-medium" />
+                        <div id="expectedRetirementDate-error" class="field-error-msg">
+                            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                            <span>Expected retirement date must be on or after the disbursement date.</span>
+                        </div>
+                    </div>
+
+                    <!-- Employee -->
+                    <div class="gl-field">
+                        <label for="employeeId">
+                            Employee <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <w-select id="employeeId"
+                                  name="employeeId"
+                                  v-model="entryForm.employeeId"
+                                  :options="employeeList"
+                                  display-key="displayName"
+                                  value-key="id"
+                                  :search-keys="['employeeIdentifier', 'firstName', 'lastName']"
+                                  placeholder="Select Employee…"
+                                  search-placeholder="Search employees by name or ID…"
+                                  :disabled="isReadOnly"
+                                  :required="true"
+                                  :error="fieldErrors.employeeId"
+                                  size="sm"
+                                  @@change="onEmployeeChange">
+                        </w-select>
+                    </div>
+
+                    <!-- Imprest No. -->
+                    <div class="gl-field">
+                        <label for="imprestNo">
+                            Imprest No. <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <input id="imprestNo"
+                               name="imprestNo"
+                               type="text"
+                               v-model.trim="entryForm.imprestNo"
+                               required
+                               :readonly="isReadOnly"
+                               autocorrect="off"
+                               autocapitalize="none"
+                               spellcheck="false"
+                               placeholder="e.g. IMP-0001"
+                               data-error="imprestNo-error"
+                               class="gl-input font-mono font-semibold" />
+                        <div id="imprestNo-error" class="field-error-msg">
+                            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                            <span>Please enter an imprest number.</span>
+                        </div>
+                    </div>
+
+                    <!-- Imprest Category -->
+                    <div class="gl-field">
+                        <label for="imprestCategoryId">
+                            Imprest Category <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <w-select id="imprestCategoryId"
+                                  name="imprestCategoryId"
+                                  v-model="entryForm.imprestCategoryId"
+                                  :options="imprestCategoryList"
+                                  display-key="name"
+                                  value-key="id"
+                                  placeholder="Select Imprest Category…"
+                                  search-placeholder="Search categories…"
+                                  :disabled="isReadOnly"
+                                  :required="true"
+                                  :error="fieldErrors.imprestCategoryId"
+                                  size="sm"
+                                  @@change="onCategoryChange">
+                        </w-select>
+                    </div>
+
+                    <!-- Payment Method (Cash / Cheque) -->
+                    <div class="gl-field">
+                        <fieldset class="m-0 border-0 p-0">
+                            <legend class="mb-2 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                Payment Method <span class="text-red-500" aria-hidden="true">*</span>
+                            </legend>
+                            <div class="flex flex-wrap items-center gap-4 pt-1">
+                                <label for="paymentMethodCash"
+                                       class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition"
+                                       :class="entryForm.paymentMethod === 'Cash'
+                                           ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-950/40 dark:text-blue-300'
+                                           : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-gray-300'">
+                                    <input id="paymentMethodCash"
+                                           name="paymentMethod"
+                                           type="radio"
+                                           value="Cash"
+                                           v-model="entryForm.paymentMethod"
+                                           :disabled="isReadOnly"
+                                           @@change="onPaymentMethodChange"
+                                           class="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500" />
+                                    <span>Cash</span>
+                                </label>
+
+                                <label for="paymentMethodCheque"
+                                       class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition"
+                                       :class="entryForm.paymentMethod === 'Cheque'
+                                           ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-950/40 dark:text-blue-300'
+                                           : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-gray-300'">
+                                    <input id="paymentMethodCheque"
+                                           name="paymentMethod"
+                                           type="radio"
+                                           value="Cheque"
+                                           v-model="entryForm.paymentMethod"
+                                           :disabled="isReadOnly"
+                                           @@change="onPaymentMethodChange"
+                                           class="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500" />
+                                    <span>Cheque</span>
+                                </label>
+                            </div>
+                        </fieldset>
+                    </div>
+
+                    <!-- Amount Disbursed -->
+                    <div class="gl-field">
+                        <label for="amount">
+                            Amount Disbursed <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">
+                                {{ entryForm.currencyCode || 'GHS' }}
+                            </span>
+                            <input id="amount"
+                                   name="amount"
+                                   type="number"
+                                   v-model.number="entryForm.amount"
+                                   min="0.01"
+                                   step="0.01"
+                                   required
+                                   :readonly="isReadOnly"
+                                   placeholder="0.00"
+                                   data-error="amount-error"
+                                   @@input="onAmountInput"
+                                   class="gl-input pl-12 text-right font-mono font-semibold" />
+                        </div>
+                        <div id="amount-error" class="field-error-msg">
+                            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                            <span>Amount disbursed must be greater than 0.</span>
+                        </div>
+                    </div>
+
+                    <!-- Outstanding -->
+                    <div class="gl-field">
+                        <label for="balance">Outstanding</label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">
+                                {{ entryForm.currencyCode || 'GHS' }}
+                            </span>
+                            <input id="balance"
+                                   name="balance"
+                                   type="text"
+                                   :value="formatNumber(entryForm.balance)"
+                                   readonly
+                                   tabindex="-1"
+                                   class="gl-input pl-12 text-right font-mono font-semibold bg-gray-100 text-gray-700 cursor-default dark:bg-slate-800 dark:text-gray-300" />
+                        </div>
+                    </div>
+
+                    <!-- Currency -->
+                    <div class="gl-field">
+                        <label for="currencyId">
+                            Currency <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <w-select id="currencyId"
+                                  name="currencyId"
+                                  v-model="entryForm.currencyId"
+                                  :options="currencyList"
+                                  display-key="displayName"
+                                  value-key="id"
+                                  :search-keys="['currencyCode', 'currencyName']"
+                                  placeholder="Select Currency…"
+                                  search-placeholder="Search currencies…"
+                                  :disabled="isReadOnly"
+                                  :required="true"
+                                  :error="fieldErrors.currencyId"
+                                  size="sm"
+                                  @@change="onCurrencyChange">
+                        </w-select>
+                    </div>
+
+                    <!-- Rate -->
+                    <div class="gl-field">
+                        <label for="exchangeRate">Rate</label>
+                        <input id="exchangeRate"
+                               name="buyRate"
+                               type="number"
+                               step="0.0001"
+                               min="0.0001"
+                               v-model.number="entryForm.buyRate"
+                               :readonly="isReadOnly"
+                               @@input="onRateInput"
+                               class="gl-input text-right font-mono bg-gray-50 dark:bg-slate-800" />
+                    </div>
+
+                    <!-- Bank G/L (Credit Account) + ... Lookup -->
+                    <div class="gl-field">
+                        <label for="creditAccountId">
+                            Bank G/L <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <div class="flex items-start gap-2">
+                            <div class="min-w-0 flex-1">
+                                <w-select id="creditAccountId"
+                                          name="creditAccountId"
+                                          v-model="entryForm.creditAccountId"
+                                          :options="bankGlDropdownOptions"
+                                          display-key="accountIdentifier"
+                                          value-key="id"
+                                          :search-keys="['accountNo', 'accountName']"
+                                          placeholder="Select Bank / Cash G/L…"
+                                          search-placeholder="Search bank or cash GL account…"
+                                          :disabled="isReadOnly"
+                                          :required="true"
+                                          :error="fieldErrors.creditAccountId"
+                                          size="sm"
+                                          @@change="onCreditAccountChange">
+                                </w-select>
+                            </div>
+                             
+                        </div>
+                    </div>
+
+                    <!-- Ref. No. -->
+                    <div class="gl-field">
+                        <label for="referenceNo">Ref. No.</label>
+                        <input id="referenceNo"
+                               name="referenceNo"
+                               type="text"
+                               v-model.trim="entryForm.referenceNo"
+                               :readonly="isReadOnly"
+                               autocorrect="off"
+                               autocapitalize="none"
+                               spellcheck="false"
+                               placeholder="Reference / Voucher No."
+                               class="gl-input font-mono" />
+                    </div>
+
+                    <!-- Debit G/L + ... Lookup -->
+                    <div class="gl-field">
+                        <label for="debitAccountId">
+                            Debit G/L <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <div class="flex items-start gap-2">
+                            <div class="min-w-0 flex-1">
+                                <w-select id="debitAccountId"
+                                          name="debitAccountId"
+                                          v-model="entryForm.debitAccountId"
+                                          :options="accountsList"
+                                          display-key="accountIdentifier"
+                                          value-key="id"
+                                          :search-keys="['accountNo', 'accountName']"
+                                          placeholder="Select Debit G/L Account…"
+                                          search-placeholder="Search GL accounts…"
+                                          :disabled="isReadOnly"
+                                          :required="true"
+                                          :error="fieldErrors.debitAccountId"
+                                          size="sm"
+                                          @@change="onDebitAccountChange">
+                                </w-select>
+                            </div>
+                             
+                        </div>
+                    </div>
+
+                    <!-- Cheque No. (shown when Payment Method is Cheque) -->
+                    <div class="gl-field" v-if="entryForm.paymentMethod === 'Cheque'">
+                        <label for="chequeNo">
+                            Cheque No. <span class="text-red-500" aria-hidden="true">*</span>
+                        </label>
+                        <input id="chequeNo"
+                               name="chequeNo"
+                               type="text"
+                               v-model.trim="entryForm.chequeNo"
+                               :required="entryForm.paymentMethod === 'Cheque'"
+                               :readonly="isReadOnly"
+                               autocorrect="off"
+                               autocapitalize="none"
+                               spellcheck="false"
+                               placeholder="Enter cheque number"
+                               data-error="chequeNo-error"
+                               class="gl-input font-mono" />
+                        <div id="chequeNo-error" class="field-error-msg">
+                            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                            <span>Cheque number is required for cheque disbursements.</span>
+                        </div>
+                    </div>
+
+                    <!-- Org. Unit (Cost Center) -->
+                    <div class="gl-field">
+                        <label for="ouId">Org. Unit</label>
+                        <w-select id="ouId"
+                                  name="ouId"
+                                  v-model="entryForm.ouId"
+                                  :options="costCenterHierarchyList"
+                                  display-key="name"
+                                  value-key="id"
+                                  placeholder="Select Org. Unit…"
+                                  search-placeholder="Search organizational units…"
+                                  :disabled="isReadOnly"
+                                  size="sm"
+                                  @@change="onOuChange">
+                        </w-select>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="gl-field md:col-span-2">
+                        <label for="description">Description</label>
+                        <input id="description"
+                               name="description"
+                               type="text"
+                               v-model.trim="entryForm.description"
+                               :readonly="isReadOnly"
+                               placeholder="Purpose or narration of the imprest disbursement"
+                               class="gl-input" />
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ── 2. Proposed Journal Entry Preview ──────────────────────── -->
+            <div class="card mb-6 p-6 rounded-xl border border-gray-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-800">
+                <div class="flex items-start justify-between pb-4 border-b border-gray-100 dark:border-slate-700">
+                    <div class="flex items-start gap-3">
+                        <div class="mt-0.5 text-gray-600 text-lg dark:text-gray-300">
+                            <i class="bi bi-calculator" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Proposed journal entry</h3>
+                            <p class="text-xs text-gray-500 mt-0.5 dark:text-gray-400">
+                                Debits the selected Debit G/L (Imprest account) and credits the Bank G/L account.
+                            </p>
+                        </div>
+                    </div>
+                    <div>
+                        <span v-if="proposedJournalTotals.isBalanced"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200/80 shadow-sm dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                            <i class="bi bi-check2 text-emerald-600" aria-hidden="true"></i> Balanced
+                        </span>
+                        <span v-else
+                              class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 border border-amber-200/80 shadow-sm dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                            <i class="bi bi-exclamation-triangle text-amber-600" aria-hidden="true"></i> Incomplete
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto mt-2">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-100 dark:border-slate-700">
+                                <th class="py-3 px-3 text-left font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Account</th>
+                                <th class="py-3 px-3 text-left font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Description</th>
+                                <th class="py-3 px-3 text-left font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Org. Unit</th>
+                                <th class="py-3 px-3 text-right font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Debit &middot; {{ currencyCode }}</th>
+                                <th class="py-3 px-3 text-right font-semibold text-[11px] text-gray-400 tracking-wider uppercase">Credit &middot; {{ currencyCode }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50 dark:divide-slate-700/50">
+                            <tr v-for="(row, idx) in proposedJournalEntries" :key="idx" class="hover:bg-gray-50/50 transition-colors dark:hover:bg-slate-700/30">
+                                <td class="py-3 px-3 text-sm text-gray-800 font-normal dark:text-gray-200">{{ row.accountDisplay }}</td>
+                                <td class="py-3 px-3 text-sm text-gray-500 font-normal dark:text-gray-400">{{ row.description || '—' }}</td>
+                                <td class="py-3 px-3 text-sm text-gray-500 font-normal dark:text-gray-400">{{ row.ouName || '—' }}</td>
+                                <td class="py-3 px-3 text-sm text-right font-semibold text-gray-800 whitespace-nowrap dark:text-gray-200">
+                                    {{ row.debitAmount ? (currencySymbol + fmtNum(row.debitAmount)) : '—' }}
+                                </td>
+                                <td class="py-3 px-3 text-sm text-right font-semibold text-gray-800 whitespace-nowrap dark:text-gray-200">
+                                    {{ row.creditAmount ? (currencySymbol + fmtNum(row.creditAmount)) : '—' }}
+                                </td>
+                            </tr>
+                            <tr v-if="!proposedJournalEntries.length">
+                                <td colspan="5" class="py-8 text-center text-sm text-gray-400 dark:text-slate-500">
+                                    Select Debit G/L, Bank G/L, and enter an amount to preview journal entries.
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot v-if="proposedJournalEntries.length" class="border-t border-gray-100 dark:border-slate-700">
+                            <tr>
+                                <td colspan="3" class="py-3 px-3 text-right text-sm font-semibold text-gray-600 dark:text-gray-300">Totals</td>
+                                <td class="py-3 px-3 text-right text-sm font-bold text-gray-900 whitespace-nowrap dark:text-white">
+                                    {{ currencySymbol }}{{ fmtNum(proposedJournalTotals.debit) }}
+                                </td>
+                                <td class="py-3 px-3 text-right text-sm font-bold text-gray-900 whitespace-nowrap dark:text-white">
+                                    {{ currencySymbol }}{{ fmtNum(proposedJournalTotals.credit) }}
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── 3. Bottom Action Toolbar ───────────────────────────────── -->
+            <div class="flex flex-col-reverse gap-3 border-t border-gray-200 bg-white p-4 rounded-xl shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-800">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button"
+                            @@click="goToListing()"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-200">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Cancel / Return</span>
+                    </button>
+
+                    <button v-if="!isReadOnly"
+                            type="button"
+                            @@click="revertForm()"
+                            :disabled="isLoading || isFetching"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-300">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        <span>{{ isEditing ? 'Revert Changes' : 'Clear Form' }}</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button v-if="isEditing && !entryForm.postedToGL"
+                            type="button"
+                            @@click="deleteImprest()"
+                            :disabled="isLoading || isFetching"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-5 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:bg-slate-800 dark:text-red-400">
+                        <i class="bi bi-trash3" aria-hidden="true"></i>
+                        <span>Delete</span>
+                    </button>
+
+                    <button v-if="isEditing && entryForm.id && !entryForm.postedToGL"
+                            type="button"
+                            @@click="postImprest()"
+                            :disabled="isLoading || isFetching"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition disabled:cursor-not-allowed disabled:opacity-60">
+                        <i class="bi bi-send-check" aria-hidden="true"></i>
+                        <span>Post to GL</span>
+                    </button>
+
+                    <button v-if="!isReadOnly"
+                            type="submit"
+                            :disabled="isLoading || isFetching"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition disabled:cursor-not-allowed disabled:opacity-60">
+                        <i v-if="isLoading || isFetching" class="bi bi-arrow-repeat animate-spin" aria-hidden="true"></i>
+                        <i v-else :class="isEditing ? 'bi bi-check2-circle' : 'bi bi-floppy-fill'" aria-hidden="true"></i>
+                        <span>{{ isLoading ? 'Saving Imprest…' : (isEditing ? 'Update Imprest' : 'Create Imprest') }}</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </template>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- G/L ACCOUNT LOOKUP MODAL (... button)                               -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div v-if="accountLookup.open"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="accountLookupTitle"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+         @@click.self="closeAccountLookup()">
+        <div class="w-full max-w-2xl rounded-2xl border border-gray-200 bg-white shadow-2xl overflow-hidden dark:border-slate-700 dark:bg-slate-900">
+            <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
+                        <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h3 id="accountLookupTitle" class="text-base font-bold text-gray-900 dark:text-white">
+                            Select {{ accountLookup.target === 'credit' ? 'Bank G/L Account' : 'Debit G/L Account' }}
+                        </h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                            Search by account number or name
+                        </p>
+                    </div>
+                </div>
+                <button type="button"
+                        @@click="closeAccountLookup()"
+                        aria-label="Close account lookup"
+                        class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-slate-800">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="p-4 border-b border-gray-100 dark:border-slate-800">
+                <label for="accountLookupSearch" class="visually-hidden">Search GL accounts</label>
+                <div class="relative">
+                    <i class="bi bi-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true"></i>
+                    <input ref="lookupSearchInput"
+                           id="accountLookupSearch"
+                           type="search"
+                           v-model="accountLookup.query"
+                           placeholder="Type account number, name, or control header…"
+                           autocomplete="off"
+                           autocorrect="off"
+                           autocapitalize="none"
+                           spellcheck="false"
+                           class="gl-input pl-10" />
+                </div>
+            </div>
+
+            <div class="max-h-80 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800">
+                <button v-for="acc in filteredLookupAccounts"
+                        :key="acc.id"
+                        type="button"
+                        @@click="selectLookupAccount(acc)"
+                        class="w-full flex items-center justify-between gap-3 px-5 py-3 text-left text-sm hover:bg-blue-50/70 transition dark:hover:bg-slate-800">
+                    <div class="min-w-0">
+                        <div class="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                            <span class="font-mono text-blue-600 dark:text-blue-400">{{ acc.accountNo }}</span>
+                            <span v-if="acc.accountNo"> &mdash; </span>
+                            <span>{{ acc.accountName }}</span>
+                        </div>
+                        <div v-if="acc.accountControlName || acc.accountHeadName" class="text-xs text-gray-400 truncate">
+                            {{ acc.accountControlName || acc.accountHeadName }}
+                        </div>
+                    </div>
+                    <span class="shrink-0 text-xs font-medium text-blue-600 dark:text-blue-400">Select</span>
+                </button>
+                <div v-if="!filteredLookupAccounts.length" class="py-10 text-center text-sm text-gray-400">
+                    No matching G/L accounts found.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .visually-hidden:where(:not(:focus-within, :active)) {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    .gl-field { display: flex; flex-direction: column; }
+    .gl-field > label { font-size: .75rem; font-weight: 600; color: #4b5563; margin-bottom: .35rem; }
+    .dark .gl-field > label { color: #cbd5e1; }
+
+    .gl-input {
+        width: 100%; border-radius: .5rem; border: 1px solid #d1d5db;
+        padding: .5rem .75rem; font-size: .8125rem; color: #111827;
+        background: #fff; outline: none; transition: border-color .15s, box-shadow .15s;
+        min-height: 2.25rem;
+    }
+    .dark .gl-input {
+        border-color: #475569;
+        background: #0f172a;
+        color: #f1f5f9;
+    }
+    .gl-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, .12); }
+    .gl-input:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+
+    .field-error-msg {
+        display: none;
+        align-items: center;
+        gap: .35rem;
+        color: #dc2626;
+        font-size: .75rem;
+        font-weight: 500;
+        margin-top: .3rem;
+    }
+
+    :is(.gl-input:user-invalid, .gl-input.user-invalid-fallback) {
+        border-color: #dc2626;
+        background-color: #fef2f2;
+    }
+    .dark :is(.gl-input:user-invalid, .gl-input.user-invalid-fallback) {
+        border-color: #ef4444;
+        background-color: rgba(127, 29, 29, .2);
+    }
+
+    :is(.gl-input:user-invalid, .gl-input.user-invalid-fallback) + .field-error-msg,
+    .relative:has(:is(.gl-input:user-invalid, .gl-input.user-invalid-fallback)) + .field-error-msg {
+        display: flex;
+    }
+</style>
+
+<script src="~/js/gl/create-imprest.js" asp-append-version="true"></script>
