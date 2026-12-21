@@ -317,9 +317,7 @@
                     const systemNumbers = unwrapList(response.data);
 
                     this.currentSystemNumber =
-                        systemNumbers.find((sn) => sn.itemName === 'ArAccountNumbers') ||
-                        systemNumbers.find((sn) => sn.itemName === 'CustomerAccountNumbers') ||
-                        null;
+                        systemNumbers.find((sn) => sn.key === 'customer-account-id') || null;
 
                     return this.currentSystemNumber;
                 } catch (error) {

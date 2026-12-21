@@ -1080,10 +1080,10 @@
                 const account = this.accounts.find((item) => item.id === this.accountId);
                 // The wand sets this.invoiceNumber; if the user never used it we still fall
                 // back to the same generator, so nothing is silently invented elsewhere.
-                if (!this.invoiceNumber) this.invoiceNumber = this.peekInvoiceNumber();
+              /*  if (!this.invoiceNumber) this.invoiceNumber = this.peekInvoiceNumber();
                 const invoiceNumber = this.invoiceNumber;
-                const batchNumber = this.batchNumber || `BATCH-${invoiceNumber.split('-').pop()}`;
-                const invoiceReference = this.referenceNumber || invoiceNumber;
+                const batchNumber = this.batchNumber || `BATCH-${invoiceNumber.split('-').pop()}`;*/
+                const invoiceReference = this.peekInvoiceNumber();
                 // FIX #5 + #7: de-duplicated detail set, every id forced to a real GUID.
                 this.detailsList = this.dedupeTaxRows(this.detailsList).map((detail) => {
                     const isTax = this.isLegacyTaxRow(detail);
@@ -1097,7 +1097,7 @@
                 });
                 const vatLevy = this.appliedVatLevy();
                 const invoice = {
-                    invoiceNumber, batchNumber,
+                    invoiceNumber:this.invoiceNumber, batchNumber:this.batchNumber,
                     status:0,
                     customerId: this.customerId, customerName: customer ? customer.name : this.customerName,
                     accountNumber: customer ? customer.accountNumber || '' : this.accountNumber,

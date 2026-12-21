@@ -306,8 +306,8 @@
                     const systemNumbers = unwrapList(response.data);
 
                     this.currentSystemNumber =
-                        systemNumbers.find((sn) => sn.Key === 'supplier-account-id') || null;
-
+                        systemNumbers.find((sn) => sn.key === 'supplier-account-id') || null;
+               
                     return this.currentSystemNumber;
                 } catch (error) {
                     console.error('Error fetching system numbers:', error);
@@ -357,30 +357,47 @@
             },
 
             async generateAccountNumber() {
-                this.isLoadingAccountNo = true
-                if (this.isEditing) {
-                    this.toastHandler('warning', 'Account number generation is available for new suppliers.');
+                this.isLoadingAccountNo = true;
+
+                try {
+                    if (this.isEditing) {
+                        this.toastHandler('warning', 'Account number generation is available for new suppliers.');
+                        return this.form.accountNumber;
+                    }
+
+                    await this.getSystemNumbers();
+
+                    if (this.currentSystemNumber) {
+                        const systemNumber = this.currentSystemNumber;
+
+                        const prefix = systemNumber.prefix ?? '';
+                        const suffix = systemNumber.suffix ?? '';
+                        const padding = Number(systemNumber.padding) || 0;
+                        const lastNo = Number(systemNumber.lastNo) || 0;
+
+                        // Apply padding
+                        const number = String(lastNo).padStart(padding, '0');
+
+                        // Apply format pattern
+                        const formatPattern = systemNumber.formatPattern || '{PREFIX}{NO}{SUFFIX}';
+
+                        this.form.accountNumber = formatPattern
+                            .replace('{PREFIX}', prefix)
+                            .replace('{NO}', number)
+                            .replace('{SUFFIX}', suffix);
+
+                    } else {
+                        // Fallback when no system number configuration exists
+                        const randomNum = Math.floor(100000 + Math.random() * 900000);
+                        this.form.accountNumber = `SUP-${randomNum}/AP`;
+                    }
+
                     return this.form.accountNumber;
+
+                } finally {
+                    this.isLoadingAccountNo = false;
                 }
-
-                await this.getSystemNumbers();
-
-                if (this.currentSystemNumber) {
-                    this.form.accountNumber =
-                        `${this.currentSystemNumber.prefix ?? ''}` +
-                        `${this.currentSystemNumber.lastNo ?? ''}` +
-                        `${this.currentSystemNumber.suffix ?? ''}`;
-                }
-
-                if (!this.form.accountNumber) {
-                    const randomNum = Math.floor(100000 + Math.random() * 900000);
-                    this.form.accountNumber = `SUP-${randomNum}/AP`;
-                }
-
-                this.isLoadingAccountNo = false;
-                return this.form.accountNumber;
             },
-
             // ================================================================
             // LOAD / RESET THE FORM
             // ================================================================

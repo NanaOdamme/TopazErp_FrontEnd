@@ -370,43 +370,40 @@
             },
 
             async generateAccountNumber() {
-                if (this.isEditing) {
-                    this.toastHandler('warning', 'Account number generation is available for new customers.');
-                    return this.form.accountNumber;
-                }
-
                 this.isLoadingAccountNo = true;
 
                 try {
-                    const systemResponse = await axios.get('/SharedResource/GetSystemNumbers');
-                    const systemNumbers = systemResponse.data || [];
-
-                    const systemNumber = systemNumbers.find(
-                        sn => sn.Key === 'customer-account-id'
-                    );
-
-                    this.currentSystemNumber = systemNumber || null;
-
-                    if (systemNumber) {
-                        // Use system number details
-                        this.form.accountNumber =
-                            `${systemNumber.prefix ?? ''}` +
-                            `${systemNumber.lastNo ?? ''}` +
-                            `${systemNumber.suffix ?? ''}`;
-                    } else {
-                        // Generate random account number
-                        const randomNum = Math.floor(100000 + Math.random() * 900000);
-                        this.form.accountNumber = `ACC-${randomNum}/AR`;
+                    if (this.isEditing) {
+                        this.toastHandler('warning', 'Account number generation is available for new Customer.');
+                        return this.form.accountNumber;
                     }
 
-                    return this.form.accountNumber;
+                    await this.getSystemNumbers();
 
-                } catch (error) {
-                    console.error('Error generating account number:', error);
+                    if (this.currentSystemNumber) {
+                        const systemNumber = this.currentSystemNumber;
 
-                    // Generate random number if fetching system numbers fails
-                    const randomNum = Math.floor(100000 + Math.random() * 900000);
-                    this.form.accountNumber = `ACC-${randomNum}/AR`;
+                        const prefix = systemNumber.prefix ?? '';
+                        const suffix = systemNumber.suffix ?? '';
+                        const padding = Number(systemNumber.padding) || 0;
+                        const lastNo = Number(systemNumber.lastNo) || 0;
+
+                        // Apply padding
+                        const number = String(lastNo).padStart(padding, '0');
+
+                        // Apply format pattern
+                        const formatPattern = systemNumber.formatPattern || '{PREFIX}{NO}{SUFFIX}';
+
+                        this.form.accountNumber = formatPattern
+                            .replace('{PREFIX}', prefix)
+                            .replace('{NO}', number)
+                            .replace('{SUFFIX}', suffix);
+
+                    } else {
+                        // Fallback when no system number configuration exists
+                        const randomNum = Math.floor(100000 + Math.random() * 900000);
+                        this.form.accountNumber = `CUS-${randomNum}/AR`;
+                    }
 
                     return this.form.accountNumber;
 

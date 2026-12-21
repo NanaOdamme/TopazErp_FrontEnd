@@ -950,10 +950,10 @@
                 const liability = this.accounts.find((item) => item.id === this.liabilityAccountId);
                 // The wand sets this.invoiceNumber; if the user never used it we still fall
                 // back to the same generator, so nothing is silently invented elsewhere.
-                if (!this.invoiceNumber) this.invoiceNumber = this.peekInvoiceNumber();
+                /*if (!this.invoiceNumber) this.invoiceNumber = this.peekInvoiceNumber();
                 const invoiceNumber = this.invoiceNumber;
-                const batchNumber = this.batchNumber || `BATCH-${invoiceNumber.split('-').pop()}`;
-                const invoiceReference = this.referenceNumber || invoiceNumber;
+                const batchNumber = this.batchNumber || `BATCH-${invoiceNumber.split('-').pop()}`;;*/
+                const invoiceReference = this.peekInvoiceNumber();
                 // FIX #5: single, de-duplicated detail set with explicit tax markers so the
                 // stored rows can always be recognised on the next edit.
                 // FIX #7: every detail id is forced to a real GUID right before the POST.
@@ -969,7 +969,7 @@
                 });
                 const vatLevy = this.appliedVatLevy();
                 const invoice = {
-                    invoiceNumber, batchNumber,
+                    invoiceNumber:this.invoiceNumber, batchNumber:this.batchNumber,
                     status:0,
                     supplierId: this.supplierId, supplierName: supplier ? supplier.name : this.supplierName,
                     accountNumber: supplier ? supplier.accountNumber || '' : this.accountNumber,
