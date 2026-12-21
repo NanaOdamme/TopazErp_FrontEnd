@@ -345,7 +345,6 @@
                     </table>
                 </div>
             </div>
-    </div>
 
     </template><!-- end v-if="!isShimmerLoading" -->
 
@@ -414,6 +413,6 @@
 </style>
 
 <script>
-    let journalId = '@(ViewBag.JournalId ?? "")';
+    var journalId = '@(ViewBag.JournalId ?? "")';
 </script>
 <script src="~/js/gl/create-journal.js" asp-append-version="true"></script>
