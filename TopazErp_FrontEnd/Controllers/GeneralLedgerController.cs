@@ -336,14 +336,25 @@ public class GeneralLedgerController : Controller
         var accountsTask        = _topazErpApi.GetAccountDetails(1, 5000, null, true);
         var costCentersTask     = _topazErpApi.GetCostCenters(1, 1000, "");
         var businessProfileTask = _topazErpApi.GetBusinessProfile();
+        var systemNumbersTask   = _topazErpApi.GetSystemNumbers("");
 
-        await Task.WhenAll(accountsTask, costCentersTask, businessProfileTask);
+        await Task.WhenAll(accountsTask, costCentersTask, businessProfileTask, systemNumbersTask);
+
+        var systemNumbers = systemNumbersTask.Result?.Result;
+        var journalBatchSystemNumber = systemNumbers?.FirstOrDefault(s =>
+                !string.IsNullOrEmpty(s.Key) &&
+                string.Equals(s.Key.Trim(), "journal-batch-id", StringComparison.OrdinalIgnoreCase))
+            ?? systemNumbers?.FirstOrDefault(s =>
+                !string.IsNullOrEmpty(s.Key) &&
+                s.Key.Contains("journal-batch-id", StringComparison.OrdinalIgnoreCase));
 
         return Json(new
         {
-            accounts        = accountsTask.Result,
-            costCenters     = costCentersTask.Result,
-            enforceOu       = businessProfileTask.Result.Result is { EnforceOu: true }
+            accounts                 = accountsTask.Result,
+            costCenters              = costCentersTask.Result,
+            enforceOu                = businessProfileTask.Result.Result is { EnforceOu: true },
+            journalBatchSystemNumber,
+            systemNumbers
         });
     }
 

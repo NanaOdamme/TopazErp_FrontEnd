@@ -34,6 +34,7 @@ const app = Vue.createApp({
             costCenterNameList: [],
             costCenterHierarchyList: [],
             currencyRateList: [],
+            journalBatchSystemNumber: null,
 
             /* ── Journal lines ────────────────────────────────────── */
             journalEntryList: [
@@ -211,6 +212,9 @@ const app = Vue.createApp({
 
                 // Currencies
                 this.currencyRateList = currRes.data?.result?.data || currRes.data?.result || currRes.data?.data || (Array.isArray(currRes.data) ? currRes.data : []);
+
+                // Auto-populate batch number from system number key "journal-batch-id" in create mode
+                await this.initBatchNumber(d);
 
                 // Seed two default lines only if NOT in edit mode
                 if (!this.isEditMode) {
@@ -871,6 +875,64 @@ const app = Vue.createApp({
         /* ══════════════════════════════════════════════════════════
            Helpers
         ══════════════════════════════════════════════════════════ */
+
+        applySystemNumberPattern(sn) {
+            if (!sn) return '';
+            const prefix  = sn.prefix  != null ? sn.prefix  : '';
+            const suffix  = sn.suffix  != null ? sn.suffix  : '';
+            const lastNo  = sn.lastNo  != null ? sn.lastNo  : 0;
+            const padding = sn.padding != null ? parseInt(sn.padding, 10) : 0;
+
+            const pattern = (sn.formatPattern && sn.formatPattern.trim())
+                ? sn.formatPattern.trim()
+                : '{prefix}{number}{suffix}';
+
+            const paddedNo = padding > 0
+                ? String(lastNo).padStart(padding, '0')
+                : String(lastNo);
+
+            return pattern
+                .replace(/\{PREFIX\}/gi, prefix)
+                .replace(/\{NO\}/gi, paddedNo)
+                .replace(/\{number\}/gi, paddedNo)
+                .replace(/\{SUFFIX\}/gi, suffix);
+        },
+
+        async initBatchNumber(initData = null) {
+            if (this.isEditMode || this.batchNumber) return;
+
+            const findJournalSn = (list) => {
+                if (!Array.isArray(list)) return null;
+                return list.find(s => s?.key && s.key.trim().toLowerCase() === 'journal-batch-id')
+                    || list.find(s => s?.key && s.key.toLowerCase().includes('journal-batch-id'))
+                    || null;
+            };
+
+            let sn = initData?.journalBatchSystemNumber || findJournalSn(initData?.systemNumbers);
+
+            if (!sn) {
+                try {
+                    const snRes = await axios.get('/SharedResource/GetSystemNumberInfo?key=journal-batch-id');
+                    const snData = snRes.data?.result || snRes.data;
+                    sn = Array.isArray(snData) ? (findJournalSn(snData) || snData[0]) : (snData?.key ? snData : null);
+                } catch (_) {}
+            }
+
+            if (!sn) {
+                try {
+                    const sysRes = await axios.get('/SharedResource/GetSystemNumbers');
+                    const allSys = sysRes.data?.result || sysRes.data || [];
+                    sn = findJournalSn(allSys);
+                } catch (err) {
+                    console.warn('Unable to load journal-batch-id system number:', err);
+                }
+            }
+
+            if (sn && !this.batchNumber) {
+                this.journalBatchSystemNumber = sn;
+                this.batchNumber = this.applySystemNumberPattern(sn);
+            }
+        },
 
         formatCurrency(value) {
             if (value === null || value === undefined) return '0.00';
