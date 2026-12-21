@@ -241,7 +241,7 @@ createApp({
             const withHoldingVatRate = vatWh ? parseFloat(vatWh.rate || 0) : 0;
 
             let baseAmount = grossAmount;
-            let nhilAmount = 0, getflAmount = 0, vatAmount = 0, withHeldAmount = 0, vatWithHeldAmount = 0;
+            let nhilAmount = 0, getflAmount = 0, vatAmount = 0, cstAmount = 0, covidAmount = 0, withHeldAmount = 0, vatWithHeldAmount = 0;
 
             if (withHold) {
                 const totalRate = nhilRate + getflRate + vatRate + cstRate + covidRate;
@@ -249,6 +249,8 @@ createApp({
                 nhilAmount  = nhil  && nhil.enabled  ? (nhilRate  / 100) * baseAmount : 0;
                 getflAmount = getfl && getfl.enabled ? (getflRate / 100) * baseAmount : 0;
                 vatAmount   = vat   && vat.enabled   ? (vatRate   / 100) * baseAmount : 0;
+                cstAmount   = cst   && cst.enabled   ? (cstRate   / 100) * baseAmount : 0;
+                covidAmount = covid && covid.enabled ? (covidRate / 100) * baseAmount : 0;
                 withHeldAmount    = (withholdingRate    / 100) * baseAmount;
                 vatWithHeldAmount = vatWh && vatWh.enabled ? (withHoldingVatRate / 100) * baseAmount : 0;
             } else {
@@ -256,7 +258,7 @@ createApp({
             }
 
             const netAmount        = grossAmount - withHeldAmount - vatWithHeldAmount;
-            const amountWithoutTax = withHold ? grossAmount - nhilAmount - getflAmount - vatAmount : 0;
+            const amountWithoutTax = withHold ? grossAmount - nhilAmount - getflAmount - vatAmount - cstAmount - covidAmount : 0;
 
             return {
                 grossAmount:       roundNumber(grossAmount),
@@ -264,6 +266,8 @@ createApp({
                 nhilAmount:        roundNumber(nhilAmount),
                 getflAmount:       roundNumber(getflAmount),
                 vatAmount:         roundNumber(vatAmount),
+                cstAmount:         roundNumber(cstAmount),
+                covidAmount:       roundNumber(covidAmount),
                 withHeldAmount:    roundNumber(withHeldAmount),
                 vatWithHeldAmount: roundNumber(vatWithHeldAmount),
                 netAmount:         roundNumber(netAmount),
@@ -674,6 +678,8 @@ createApp({
 
                 // ── 3. Withholding Settings & Tax Flags ───────────────────────
                 const wh = v.withholdingSettings || {};
+                const whSummary = wh.summary || {};
+                const totalVatWithheldVal = parseFloat(whSummary.totalVatWithheld != null ? whSummary.totalVatWithheld : (v.totalVatWithheld || 0)) || 0;
                 hasWithHolding.value = Boolean(wh.hasWithHolding != null ? wh.hasWithHolding : v.hasWithHolding);
                 withHoldingRate.value = parseFloat(wh.withHoldingRate != null ? wh.withHoldingRate : (v.withHoldingRate || 0));
                 taxType.value = wh.taxType != null ? wh.taxType : (v.taxType || '');
@@ -682,20 +688,32 @@ createApp({
                 vatWithHoldingAccountId.value = (wh.vatWithHoldingAccountId || v.vatWithHoldingAccountId)
                     ? String(wh.vatWithHoldingAccountId || v.vatWithHoldingAccountId).toLowerCase() : '';
 
+                const findTaxFlagByMeta = (tf) => {
+                    const rawKey = String(tf?.key || '').trim().toLowerCase();
+                    const rawLabel = String(tf?.label || '').trim().toLowerCase();
+                    if (rawKey === 'vatwh' || rawKey === 'vatwithhold' || rawKey === 'vat_withhold' || rawLabel.includes('vat withhold')) {
+                        return getTaxFlag('vatWh');
+                    }
+                    return taxFlags.find(f => f.key.toLowerCase() === rawKey) || getTaxFlag(tf?.key);
+                };
+
+                let vatWhTf = null;
                 if (Array.isArray(wh.taxFlags) && wh.taxFlags.length) {
                     wh.taxFlags.forEach(tf => {
-                        const f = getTaxFlag(tf.key);
+                        const f = findTaxFlagByMeta(tf);
                         if (f) {
+                            if (f.key === 'vatWh') vatWhTf = tf;
                             f.enabled = Boolean(tf.enabled);
-                            f.rate = tf.rate != null ? parseFloat(tf.rate) : f.defaultRate;
+                            const parsedRate = tf.rate != null ? parseFloat(tf.rate) : NaN;
+                            f.rate = Number.isFinite(parsedRate) && (parsedRate > 0 || !f.enabled)
+                                ? parsedRate
+                                : f.defaultRate;
                         }
                     });
-                    const activeFlags = taxFlags.filter(f => f.enabled).map(f => f.key);
-                    if (activeFlags.length > 0) lastEnabledTaxKeys.value = activeFlags;
                 } else {
                     const setFlag = (key, enabled, rate) => {
                         const f = getTaxFlag(key);
-                        if (f) { f.enabled = enabled; f.rate = rate || f.defaultRate; }
+                        if (f) { f.enabled = Boolean(enabled); f.rate = f.enabled ? (parseFloat(rate) || f.defaultRate) : 0; }
                     };
                     setFlag('getfl', v.hasGetFundLevy, v.getFundLevyRate);
                     setFlag('vat', v.hasVat, v.vatRate);
@@ -703,8 +721,39 @@ createApp({
                     setFlag('nhil', v.hasNationalHealthInsuranceLevy, v.nationalHealthInsuranceLevyRate);
                     setFlag('cst', v.hasCommunicationServiceTax, v.communicationServiceTaxRate);
                     setFlag('covid', v.hasCovidTax, v.covidTaxRate);
-                    const activeFlags = taxFlags.filter(f => f.enabled).map(f => f.key);
-                    if (activeFlags.length > 0) lastEnabledTaxKeys.value = activeFlags;
+                }
+
+                // Ensure VAT Withhold is checked when voucher has VAT withheld in summary, taxFlags amount, or journal lines
+                const pj = v.proposedJournalEntries || v.proposedJournalEntry || res.data?.proposedJournalHeader;
+                const pjLines = Array.isArray(pj) ? pj : (pj?.lines || res.data?.proposedJournalDetails || []);
+                const hasVatWhFromJournal = Array.isArray(pjLines) && pjLines.some(l => {
+                    const credit = parseFloat(l.creditAmount || 0);
+                    if (credit <= 0) return false;
+                    if (vatWithHoldingAccountId.value && String(l.accountId || '').toLowerCase() === vatWithHoldingAccountId.value) {
+                        return true;
+                    }
+                    const desc = String(l.description || '').toLowerCase();
+                    return desc.includes('vat') && desc.includes('withhold');
+                });
+                const vatWhFlag = getTaxFlag('vatWh');
+                if (vatWhFlag && !vatWhFlag.enabled) {
+                    const hasVatWh = Boolean(wh.hasVatWithhold ?? v.hasVatWithhold)
+                        || totalVatWithheldVal > 0
+                        || (vatWhTf && parseFloat(vatWhTf.amount || 0) > 0)
+                        || hasVatWhFromJournal;
+                    if (hasVatWh) {
+                        vatWhFlag.enabled = true;
+                        if (!vatWhFlag.rate || vatWhFlag.rate <= 0) {
+                            vatWhFlag.rate = parseFloat(vatWhTf?.rate || v.withHoldingVatPercentage || withHoldingVatPercentage.value || vatWhFlag.defaultRate || 7);
+                        }
+                    }
+                }
+
+                const activeFlags = taxFlags.filter(f => f.enabled).map(f => f.key);
+                if (activeFlags.length > 0) lastEnabledTaxKeys.value = activeFlags;
+
+                if (!hasWithHolding.value && (activeFlags.length > 0 || voucherList.value.some(row => row.withHold) || withHoldingRate.value > 0 || totalVatWithheldVal > 0)) {
+                    hasWithHolding.value = true;
                 }
 
                 if (withHoldingRate.value > 0) {
@@ -724,7 +773,6 @@ createApp({
                 }));
 
                 // ── 5. Proposed Journal Entry ────────────────────────────────
-                const pj = v.proposedJournalEntries || v.proposedJournalEntry || res.data?.proposedJournalHeader;
                 if (pj) {
                     proposedJournalHeaderId.value = pj.id || pj.headerId || '';
                     if (Array.isArray(pj.detailIds)) {
@@ -1116,6 +1164,18 @@ createApp({
             });
 
             // 2. Withholding Settings & Summary (WithholdingSettings)
+            const taxTotals = voucherList.value.reduce((acc, tx) => {
+                const debitAmount = parseFloat(tx.localDebitAmount || tx.debitAmount || 0);
+                const bd = calculateVoucherBreakdown(debitAmount, tx.withHold);
+                acc.nhil  += bd.nhilAmount;
+                acc.getfl += bd.getflAmount;
+                acc.vat   += bd.vatAmount;
+                acc.cst   += bd.cstAmount;
+                acc.covid += bd.covidAmount;
+                acc.vatWh += bd.vatWithHeldAmount;
+                return acc;
+            }, { nhil: 0, getfl: 0, vat: 0, cst: 0, covid: 0, vatWh: 0 });
+
             const withholdingSettings = {
                 hasWithHolding:            Boolean(hasWithHolding.value),
                 withHoldingRate:           parseFloat(withHoldingRate.value || 0),
@@ -1127,8 +1187,7 @@ createApp({
                 totalVatAmount:            parseFloat(totalVatAmount.value || 0),
                 baseAmount:                parseFloat(amountWithoutTaxes.value || 0),
                 taxFlags: taxFlags.map(t => {
-                    const gross = parseFloat(totalDebit.value || 0);
-                    const amt = t.enabled && t.rate ? parseFloat(((gross * t.rate) / 100).toFixed(4)) : 0;
+                    const amt = t.enabled && t.rate ? roundNumber(taxTotals[t.key] || 0) : 0;
                     return {
                         key:     t.key,
                         label:   t.label,
@@ -1410,13 +1469,28 @@ createApp({
 
                 const tfList = (wh.taxFlags && wh.taxFlags.length) ? wh.taxFlags : taxFlags;
                 const getFlag = (k) => tfList.find(x => x.key === k) || getTaxFlag(k);
+                const rateOf = (k) => {
+                    const f = getFlag(k);
+                    return (f && f.enabled) ? parseFloat(f.rate || 0) : 0;
+                };
+
+                const previewLines = voucherData.details || voucherData.lines || voucherList.value || [];
+                const totalTaxRate = rateOf('nhil') + rateOf('getfl') + rateOf('vat') + rateOf('cst') + rateOf('covid');
+                let taxBaseTotal = 0;
+                if (previewLines.length) {
+                    previewLines.forEach(line => {
+                        const isWh = Boolean(line.withHold !== undefined ? line.withHold : line.isWithHeld);
+                        if (!isWh) return;
+                        const amt = parseFloat(line.localDebitAmount != null ? line.localDebitAmount : (line.debitAmount != null ? line.debitAmount : (line.amount || 0)));
+                        taxBaseTotal += totalTaxRate > 0 ? amt / (1 + totalTaxRate / 100) : amt;
+                    });
+                } else if (withheld > 0 || vatWithheld > 0 || wh.hasWithHolding) {
+                    taxBaseTotal = totalTaxRate > 0 ? gross / (1 + totalTaxRate / 100) : gross;
+                }
 
                 const getTaxAmount = (k) => {
-                    const f = getFlag(k);
-                    if (!f || !f.enabled) return '0.00';
-                    if (f.amount != null) return parseFloat(f.amount).toFixed(2);
-                    if (f.rate) return ((gross * parseFloat(f.rate)) / 100).toFixed(2);
-                    return '0.00';
+                    const r = rateOf(k);
+                    return r > 0 ? ((taxBaseTotal * r) / 100).toFixed(2) : '0.00';
                 };
 
                 const summary = {
