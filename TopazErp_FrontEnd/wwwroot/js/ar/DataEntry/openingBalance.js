@@ -275,6 +275,7 @@
 
                     currencyId: row.currencyId,
                     currencyCode: currency?.currencyCode || row.currencyCode || '',
+                    currencyName: currency?.currencyName || '',
 
                     buyRate: row.buyRate ?? currency?.buyRate ?? 1,
                     sellRate: row.sellRate ?? currency?.sellRate ?? 1,

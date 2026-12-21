@@ -1,101 +1,88 @@
-const app = Vue.createApp({
-    data() {
-        return {
-            theme: '#0645e7',
-            isLoading: false,
-            isShimmerLoading: false,
-            isEditing: false,
-            currentTenantId: 1,
-            supplierSearch: '',
+(() => {
+    'use strict';
 
-            supplierColumns: [
-                {
-                    key: 'id',
-                    label: 'ID',
-                    type: 'text',
-                    hidden: true,
-                    width: 100
-                },
-                {
-                    key: 'accountNumber',
-                    label: 'Account Number',
-                    type: 'text',
-                    width: 160,
-                    searchable: true,
-                    render: (v, row) => {
-                        const val = v || '—';
-                        const id = row?.id;
-                        if (id) {
-                            return `<a href="/GeneralLedger/CreateSupplier?id=${encodeURIComponent(id)}" class="inline-flex items-center px-2 py-0.5 rounded font-mono text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-blue-50 hover:text-blue-700 transition" title="Click to edit supplier">${val}</a>`;
-                        }
-                        return `<span class="inline-flex items-center px-2 py-0.5 rounded font-mono text-xs font-semibold bg-slate-100 text-slate-800">${val}</span>`;
-                    }
-                },
-                {
-                    key: 'name',
-                    label: 'Supplier Name',
-                    type: 'avatar',
-                    width: 260,
-                    minWidth: 220,
-                    required: true,
-                    searchable: true,
-                    subtitleKey: 'email'
-                },
-                {
-                    key: 'supplierGroupName',
-                    label: 'Supplier Group',
-                    type: 'text',
-                    width: 190,
-                    searchable: true
-                },
-                {
-                    key: 'phoneNo',
-                    label: 'Contact Number',
-                    type: 'text',
-                    width: 160,
-                    searchable: true
-                },
-                {
-                    key: 'email',
-                    label: 'Email',
-                    type: 'email',
-                    width: 240,
-                    searchable: true
-                },
-                {
-                    key: 'statusName',
-                    label: 'Status',
-                    type: 'text',
-                    width: 130,
-                    searchable: true
-                },
-                {
-                    key: 'tenantId',
-                    label: 'Tenant',
-                    type: 'number',
-                    hidden: true,
-                    width: 100
-                }
-            ],
+    const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
 
-            supplierGroupList: [],
+    const ENDPOINTS = {
+        suppliers: '/SharedResource/GetSuppliers',
+        supplierGroups: '/SharedResource/GetSupplierGroups',
+        currencies: '/SharedResource/GetCurrencies',
+        accounts: '/Ap/InitJournalEntry',
+        defaultGlSetup: '/Ap/GetDefaultGlSetup',
+        systemNumbers: '/SharedResource/GetSystemNumbers',
+        updateSystemNumber: '/SharedResource/UpdateSystemNumber',
+        createSupplier: '/SharedResource/CreateSupplier',
+        updateSupplier: '/SharedResource/UpdateSupplier',
+        deleteSupplier: '/SharedResource/DelSupplier'
+    };
 
-            statusList: [
-                { id: 1, name: 'Active' },
-                { id: 2, name: 'Inactive' },
-                { id: 3, name: 'Pending' }
-            ],
+    const pad = (n) => String(n).padStart(2, '0');
 
-            currencyList: [
-            ],
+    const isoDate = (date) => {
+        if (date === null || date === undefined || date === '') return '';
+        if (typeof date === 'string') {
+            const raw = date.trim();
+            if (!raw) return '';
+            if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+            const ms = /\/Date\((-?\d+)/.exec(raw);
+            if (ms) {
+                const d = new Date(Number(ms[1]));
+                return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            }
+            const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/.exec(raw);
+            if (dmy) return `${dmy[3]}-${pad(dmy[2])}-${pad(dmy[1])}`;
+            const ymd = /^(\d{4})[/](\d{1,2})[/](\d{1,2})/.exec(raw);
+            if (ymd) return `${ymd[1]}-${pad(ymd[2])}-${pad(ymd[3])}`;
+        }
+        const d = date instanceof Date ? date : new Date(date);
+        if (Number.isNaN(d.getTime())) return '';
+        const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+        return local.toISOString().slice(0, 10);
+    };
 
-            supplierList: [],
+    const sameId = (a, b) =>
+        a !== null && a !== undefined && b !== null && b !== undefined &&
+        String(a).toLowerCase() === String(b).toLowerCase();
 
-            form: {},
+    const asList = (value) => (Array.isArray(value) ? value : value ? [value] : []);
 
-            emptyForm: {
-                id: null,
-                tenantId: null,
+    const unwrapList = (raw, preferredKey) => {
+        if (!raw) return [];
+        if (Array.isArray(raw)) return raw;
+        if (raw.result !== undefined) return unwrapList(raw.result, preferredKey);
+        if (preferredKey && Array.isArray(raw[preferredKey])) return raw[preferredKey];
+        if (Array.isArray(raw.items)) return raw.items;
+        if (Array.isArray(raw.result)) return raw.result;
+        if (typeof raw === 'object') {
+            const firstArr = Object.values(raw).find((v) => Array.isArray(v));
+            if (firstArr) return firstArr;
+        }
+        return asList(raw);
+    };
+
+    const asText = (value) => (value === null || value === undefined ? '' : String(value));
+
+    const asNumber = (value, fallback = 0) => {
+        const cleaned = typeof value === 'string' ? value.replace(/,/g, '').trim() : value;
+        const n = Number(cleaned);
+        return Number.isFinite(n) ? n : fallback;
+    };
+
+    // Rounds to 2dp so `balance` comparisons are not tripped by float noise.
+    const money = (value) => Math.round(asNumber(value) * 100) / 100;
+
+    const SUPPLIER_TEXT_FIELDS = [
+        'accountNumber', 'name', 'address', 'tinNumber', 'vatNumber', 'phoneNo',
+        'email', 'taxOffice', 'contactPerson', 'contactPersonPhone',
+        'contactPersonEmail', 'supplierGroupName', 'currencyName', 'currencyCode',
+        'debitAccountName', 'creditAccountName', 'vatAccountName', 'irsAccountName', 'status'
+    ];
+
+    const SUPPLIER_NUMBER_FIELDS = ['balance', 'buyingRate', 'sellingRate'];
+
+    const app = Vue.createApp({
+        data() {
+            const emptyForm = {
                 accountNumber: '',
                 name: '',
                 supplierGroupId: '',
@@ -106,7 +93,7 @@ const app = Vue.createApp({
                 phoneNo: '',
                 currencyId: '',
                 email: '',
-                balance: 0,
+                balance: '0.00',
                 taxOffice: '',
                 debitAccountId: '',
                 creditAccountId: '',
@@ -116,730 +103,888 @@ const app = Vue.createApp({
                 contactPerson: '',
                 contactPersonPhone: '',
                 contactPersonEmail: ''
-            }
-        };
-    },
-
-    methods: {
-        // Generate mock IDs.
-        generateId() {
-            if (
-                typeof crypto !== 'undefined' &&
-                typeof crypto.randomUUID === 'function'
-            ) {
-                return crypto.randomUUID();
-            }
-
-            return `SUP-${Date.now()}-${Math.floor(
-                Math.random() * 100000
-            )}`;
-        },
-
-        // Create an account number for a new supplier.
-        generateAccountNumber() {
-            if (this.isEditing) {
-                this.toastHandler(
-                    'warning',
-                    'Account number generation is available for new suppliers.'
-                );
-                return;
-            }
-
-            const existingNumbers = new Set(
-                this.supplierList.map(item => item.accountNumber)
-            );
-
-            let accountNumber;
-
-            do {
-                accountNumber =
-                    `SUP${Date.now().toString().slice(-6)}` +
-                    Math.floor(Math.random() * 10);
-            } while (existingNumbers.has(accountNumber));
-
-            this.form.accountNumber = accountNumber;
-        },
-
-        // Resolve dropdown names for display in the grid.
-        enrichSupplier(supplier) {
-            const group = this.supplierGroupList.find(
-                item => String(item.id) ===
-                    String(supplier.supplierGroupId)
-            );
-
-            const status = this.statusList.find(
-                item => String(item.id) ===
-                    String(supplier.statusId)
-            );
+            };
 
             return {
-                ...supplier,
-                supplierGroupName: group?.name || 'Not assigned',
-                statusName: status?.name || 'Unknown'
+                theme: '#0645e7',
+                emptyGuid: EMPTY_GUID,
+
+                isLoading: false,
+                isShimmerLoading: false,
+                isSettingSupplier: false,
+                payload: {},
+
+                suppliers: [],
+                supplierGroups: [],
+                currencies: [],
+                accounts: [],
+
+                statusList: [
+                    { id: 1, name: 'Active' },
+                    { id: 2, name: 'Inactive' },
+                    { id: 3, name: 'Dormant' }
+                ],
+
+                supplierId: '',
+                loadedSupplierId: '',
+                tenantId: null,
+
+                defaultCurrencyId: '',
+                defaultStatusId: '',
+                defaultGlSetup: null,
+                currentSystemNumber: null,
+                isLoadingAccountNo: false,
+
+                form: { ...emptyForm }
             };
         },
 
-        // Create mock supplier records.
-        loadMockData() {
-            const samples = [
-                {
-                    id: 'SUP-001',
-                    tenantId: 1,
-                    accountNumber: 'SUP100001',
-                    name: 'Accra Office Supplies Ltd',
-                    supplierGroupId: 'SG-003',
-                    statusId: 1,
-                    address: 'Accra, Ghana',
-                    tinNumber: 'C0012345678',
-                    vatNumber: 'VAT-10001',
-                    phoneNo: '0240000001',
-                    currencyId: 1,
-                    email: 'sales@accraoffice.example',
-                    balance: 1250,
-                    taxOffice: 'Accra Central',
-                    debitAccountId: '120001',
-                    creditAccountId: '210001',
-                    vatAccountId: '220001',
-                    irsAccountId: '230001',
-                    isResident: true,
-                    contactPerson: 'Ama Mensah',
-                    contactPersonPhone: '0240000011',
-                    contactPersonEmail: 'ama@accraoffice.example'
-                },
-                {
-                    id: 'SUP-002',
-                    tenantId: 1,
-                    accountNumber: 'SUP100002',
-                    name: 'Golden Materials Ltd',
-                    supplierGroupId: 'SG-002',
-                    statusId: 1,
-                    address: 'Tema, Ghana',
-                    tinNumber: 'C0023456789',
-                    vatNumber: 'VAT-10002',
-                    phoneNo: '0240000002',
-                    currencyId: 1,
-                    email: 'orders@goldenmaterials.example',
-                    balance: 0,
-                    taxOffice: 'Tema',
-                    debitAccountId: '120002',
-                    creditAccountId: '210002',
-                    vatAccountId: '220002',
-                    irsAccountId: '230002',
-                    isResident: true,
-                    contactPerson: 'Kwame Owusu',
-                    contactPersonPhone: '0240000012',
-                    contactPersonEmail: 'kwame@goldenmaterials.example'
-                },
-                {
-                    id: 'SUP-003',
-                    tenantId: 1,
-                    accountNumber: 'SUP100003',
-                    name: 'Tech Solutions Ghana',
-                    supplierGroupId: 'SG-004',
-                    statusId: 1,
-                    address: 'East Legon, Accra',
-                    tinNumber: 'C0034567890',
-                    vatNumber: 'VAT-10003',
-                    phoneNo: '0240000003',
-                    currencyId: 1,
-                    email: 'info@techsolutions.example',
-                    balance: 3200.5,
-                    taxOffice: 'Accra East',
-                    debitAccountId: '120003',
-                    creditAccountId: '210003',
-                    vatAccountId: '220003',
-                    irsAccountId: '230003',
-                    isResident: true,
-                    contactPerson: 'Kofi Asare',
-                    contactPersonPhone: '0240000013',
-                    contactPersonEmail: 'kofi@techsolutions.example'
-                },
-                {
-                    id: 'SUP-004',
-                    tenantId: 1,
-                    accountNumber: 'SUP100004',
-                    name: 'Global Logistics Services',
-                    supplierGroupId: 'SG-005',
-                    statusId: 2,
-                    address: 'Spintex Road, Accra',
-                    tinNumber: 'C0045678901',
+        computed: {
+            isEditing() {
+                return Boolean(this.supplierId);
+            },
+            supplierColumns() {
+                return [
+                    { key: 'id', label: 'ID', type: 'text', hidden: true, width: 80, help: 'Unique supplier identifier.' },
+                    { key: 'accountNumber', label: 'Account No.', type: 'text', width: 150, required: true, searchable: true },
+                    { key: 'name', label: 'Supplier Name', type: 'avatar', width: 240, minWidth: 200, required: true, searchable: true, subtitleKey: 'email' },
+                    { key: 'supplierGroupName', label: 'Supplier Group', type: 'text', width: 180, searchable: true },
+                    { key: 'currencyName', label: 'Currency', type: 'text', width: 110, searchable: true },
+                    { key: 'phoneNo', label: 'Contact No.', type: 'text', width: 150, searchable: true },
+                    { key: 'email', label: 'Email', type: 'email', width: 220, searchable: true },
+                    { key: 'statusName', label: 'Status', type: 'text', width: 120, searchable: true },
+                    { key: 'balance', label: 'Balance', type: 'number', width: 140, decimals: 2 },
+                    { key: 'tenantId', label: 'Tenant', type: 'number', hidden: true, width: 100 }
+                ];
+            }
+        },
+
+        methods: {
+            scrollToAdd() {
+                this.$nextTick(() => {
+                    const element = document.querySelector('#add');
+                    if (!element) {
+                        console.error('Cannot find #add. Check where the div is rendered.');
+                        return;
+                    }
+                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            },
+
+            // ================================================================
+            // DATA LOADING
+            // ================================================================
+            async fetchList(url, label, preferredKey = null) {
+                try {
+                    const response = await axios.get(url);
+                    return unwrapList(response.data, preferredKey);
+                } catch (error) {
+                    this.toastHandler('error', `Failed to load ${label}.`);
+                    return [];
+                }
+            },
+
+            getSupplierGroupName(supplier) {
+                const group = this.supplierGroups.find((item) => sameId(item.id, supplier.supplierGroupId));
+                return supplier.supplierGroupName || group?.name || 'Not assigned';
+            },
+
+            getStatusName(supplier) {
+                const status = this.statusList.find((item) => sameId(item.id, supplier.status));
+                return supplier.statusName || supplier.status || status?.name || 'Unknown';
+            },
+
+            getCurrencyName(supplier) {
+                const currency = this.currencies.find((item) => sameId(item.id, supplier.currencyId));
+                return supplier.currencyName || currency?.currencyName || '';
+            },
+
+            enrichSupplier(supplier) {
+                return {
+                    ...supplier,
+                    supplierGroupName: this.getSupplierGroupName(supplier),
+                    statusName: this.getStatusName(supplier),
+                    currencyName: this.getCurrencyName(supplier),
+                    balance: money(supplier.balance)
+                };
+            },
+
+            async getSuppliers() {
+                this.isShimmerLoading = true;
+                try {
+                    const list = await this.fetchList(ENDPOINTS.suppliers, 'suppliers');
+                    this.suppliers = list
+                        .map((item) => this.enrichSupplier(item))
+                        .sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')));
+                } finally {
+                    this.isShimmerLoading = false;
+                }
+                return this.suppliers;
+            },
+
+            async getSupplierGroups() {
+                this.supplierGroups = await this.fetchList(ENDPOINTS.supplierGroups, 'supplier groups');
+                return this.supplierGroups;
+            },
+
+            async getCurrencies() {
+                this.currencies = await this.fetchList(ENDPOINTS.currencies, 'currencies');
+
+                const defaultCurrency = this.currencies.find((c) => c.isDefault === true);
+                if (defaultCurrency) {
+                    this.defaultCurrencyId = defaultCurrency.id;
+                }
+                return this.currencies;
+            },
+
+            async getAccounts() {
+                const raw = await this.fetchList(ENDPOINTS.accounts, 'accounts', 'accounts');
+
+                this.accounts = raw.map((account) => ({
+                    ...account,
+                    accountIdentifier:
+                        account.accountIdentifier ||
+                        `${asText(account.accountNo)} - ${asText(account.accountName || account.name)}`.trim().replace(/^ - /, ''),
+                    accountName: account.accountName || account.name
+                }));
+
+                this.accounts.sort((a, b) =>
+                    String(a.accountNo ?? '').localeCompare(String(b.accountNo ?? ''))
+                );
+                return this.accounts;
+            },
+
+            async getDefaultGlSetup() {
+                try {
+                    const response = await axios.get(ENDPOINTS.defaultGlSetup);
+                    const data = response.data?.result;
+
+                    if (!data) return null;
+
+                    this.defaultGlSetup = {
+                        debitAccountId:
+                            data.debitAccountId ||
+                            data.accountsPayableAccountId ||
+                            data.accountsPayableBankAccountId ||
+                            '',
+                        creditAccountId:
+                            data.creditAccountId ||
+                            data.accountsPayableBankAccountId ||
+                            data.accountsReceivableBankAccountId ||
+                            '',
+                        vatAccountId:
+                            data.vatAccountId ||
+                            data.vatPaidAccountId ||
+                            '',
+                        irsAccountId:
+                            data.irsAccountId ||
+                            data.withholdingTaxAccountId ||
+                            ''
+                    };
+
+                    if (!this.isEditing) this.applyDefaultGlSetup();
+                    return this.defaultGlSetup;
+                } catch (error) {
+                    console.error('Get default GL setup error:', error);
+                    this.toastHandler('error', 'Unable to get default GL numbers.');
+                    return null;
+                }
+            },
+
+            applyDefaultGlSetup() {
+                if (!this.defaultGlSetup) return;
+
+                this.form.debitAccountId = this.defaultGlSetup.debitAccountId || '';
+                this.form.creditAccountId = this.defaultGlSetup.creditAccountId || '';
+                this.form.vatAccountId = this.defaultGlSetup.vatAccountId || '';
+                this.form.irsAccountId = this.defaultGlSetup.irsAccountId || '';
+            },
+
+            async getSystemNumbers() {
+                try {
+                    const response = await axios.get(ENDPOINTS.systemNumbers);
+                    const systemNumbers = unwrapList(response.data);
+
+                    this.currentSystemNumber =
+                        systemNumbers.find((sn) => sn.Key === 'supplier-account-id') || null;
+
+                    return this.currentSystemNumber;
+                } catch (error) {
+                    console.error('Error fetching system numbers:', error);
+                    this.currentSystemNumber = null;
+                    return null;
+                }
+            },
+
+            getStatus() {
+                this.statusList = [...this.statusList].sort((a, b) => a.name.localeCompare(b.name));
+
+                const defaultStatus = this.statusList.find((s) => s.name.toLowerCase() === 'active' && (s.id === 1 || s.id === '1'));
+                if (defaultStatus) this.defaultStatusId = defaultStatus.id;
+            },
+
+            async loadLookups() {
+                this.getStatus();
+
+                await Promise.all([
+                    this.getSupplierGroups(),
+                    this.getCurrencies(),
+                    this.getAccounts(),
+                    this.getDefaultGlSetup(),
+                    this.getSystemNumbers()
+                ]);
+
+                await this.getSuppliers();
+            },
+
+            // ================================================================
+            // LOOKUP HELPERS
+            // ================================================================
+            getSupplierDetails(id) {
+                return this.suppliers.find((item) => sameId(item.id, id));
+            },
+            getSupplierGroupDetails(id) {
+                return this.supplierGroups.find((item) => sameId(item.id, id));
+            },
+            getCurrencyDetails(id) {
+                return this.currencies.find((item) => sameId(item.id, id));
+            },
+            getStatusDetails(id) {
+                return this.statusList.find((item) => sameId(item.id, id));
+            },
+            getAccountDetails(id) {
+                return this.accounts.find((item) => sameId(item.id, id));
+            },
+
+            async generateAccountNumber() {
+                this.isLoadingAccountNo = true
+                if (this.isEditing) {
+                    this.toastHandler('warning', 'Account number generation is available for new suppliers.');
+                    return this.form.accountNumber;
+                }
+
+                await this.getSystemNumbers();
+
+                if (this.currentSystemNumber) {
+                    this.form.accountNumber =
+                        `${this.currentSystemNumber.prefix ?? ''}` +
+                        `${this.currentSystemNumber.lastNo ?? ''}` +
+                        `${this.currentSystemNumber.suffix ?? ''}`;
+                }
+
+                if (!this.form.accountNumber) {
+                    const randomNum = Math.floor(100000 + Math.random() * 900000);
+                    this.form.accountNumber = `SUP-${randomNum}/AP`;
+                }
+
+                this.isLoadingAccountNo = false;
+                return this.form.accountNumber;
+            },
+
+            // ================================================================
+            // LOAD / RESET THE FORM
+            // ================================================================
+            async setCurrentSupplier(supplier = null) {
+                this.scrollToAdd();
+
+                if (this.isSettingSupplier) return;
+
+                let record = null;
+
+                if (supplier && typeof supplier === 'object') {
+                    record = supplier;
+                } else {
+                    const grid = this.$refs.suppliersGrid;
+                    if (!grid || typeof grid.selectedRows !== 'function') return;
+
+                    const selected = grid.selectedRows() || [];
+                    if (selected.length > 1) {
+                        this.toastHandler('warning', 'You can only edit one record at a time');
+                        return;
+                    }
+                    record = selected[0] ?? null;
+                }
+
+                if (!record) {
+                    this.toastHandler('warning', 'Please select a supplier first.');
+                    return;
+                }
+
+                this.isSettingSupplier = true;
+                this.isShimmerLoading = true;
+
+                try {
+                    this.supplierId = record.id;
+                    this.tenantId = record.tenantId ?? null;
+
+                    this.form = {
+                        accountNumber: record.accountNumber ?? '',
+                        name: record.name ?? '',
+                        supplierGroupId: record.supplierGroupId ?? '',
+                        statusId: record.status || this.defaultStatusId || '',
+                        address: record.address ?? '',
+                        tinNumber: record.tinNumber ?? '',
+                        vatNumber: record.vatNumber ?? '',
+                        phoneNo: record.phoneNo ?? '',
+                        currencyId: record.currencyId || this.defaultCurrencyId || '',
+                        email: record.email ?? '',
+                        balance: money(record.balance).toFixed(2),
+                        taxOffice: record.taxOffice ?? '',
+                        debitAccountId: record.debitAccountId ?? '',
+                        creditAccountId: record.creditAccountId ?? '',
+                        vatAccountId: record.vatAccountId ?? '',
+                        irsAccountId: record.irsAccountId ?? '',
+                        isResident: Boolean(record.isResident),
+                        contactPerson: record.contactPerson ?? '',
+                        contactPersonPhone: record.contactPersonPhone ?? '',
+                        contactPersonEmail: record.contactPersonEmail ?? ''
+                    };
+
+                    this.loadedSupplierId = this.supplierId;
+                } catch (error) {
+                    console.error('setCurrentSupplier failed:', error);
+                    this.toastHandler('error', 'Unable to load the supplier details.');
+                } finally {
+                    await this.$nextTick();
+                    this.isSettingSupplier = false;
+                    this.isShimmerLoading = false;
+                }
+            },
+
+            resetSupplierFields() {
+                this.supplierId = '';
+                this.loadedSupplierId = '';
+                this.tenantId = null;
+                this.currentSystemNumber = null;
+
+                this.form = {
+                    accountNumber: '',
+                    name: '',
+                    supplierGroupId: '',
+                    statusId: this.defaultStatusId || '',
+                    address: '',
+                    tinNumber: '',
                     vatNumber: '',
-                    phoneNo: '0240000004',
-                    currencyId: 2,
-                    email: 'accounts@globallogistics.example',
-                    balance: 450,
-                    taxOffice: 'Accra Central',
-                    debitAccountId: '120004',
-                    creditAccountId: '210004',
-                    vatAccountId: '220004',
-                    irsAccountId: '230004',
+                    phoneNo: '',
+                    currencyId: this.defaultCurrencyId || '',
+                    email: '',
+                    balance: '0.00',
+                    taxOffice: '',
+                    debitAccountId: '',
+                    creditAccountId: '',
+                    vatAccountId: '',
+                    irsAccountId: '',
                     isResident: false,
-                    contactPerson: 'Esi Boateng',
-                    contactPersonPhone: '0240000014',
-                    contactPersonEmail: 'esi@globallogistics.example'
-                },
-                {
-                    id: 'SUP-005',
-                    tenantId: 1,
-                    accountNumber: 'SUP100005',
-                    name: 'Prime Maintenance Services',
-                    supplierGroupId: 'SG-006',
-                    statusId: 3,
-                    address: 'Adenta, Accra',
-                    tinNumber: 'C0056789012',
-                    vatNumber: 'VAT-10005',
-                    phoneNo: '0240000005',
-                    currencyId: 1,
-                    email: 'support@primemaintenance.example',
-                    balance: 0,
-                    taxOffice: 'Madina',
-                    debitAccountId: '120005',
-                    creditAccountId: '210005',
-                    vatAccountId: '220005',
-                    irsAccountId: '230005',
-                    isResident: true,
-                    contactPerson: 'Abena Osei',
-                    contactPersonPhone: '0240000015',
-                    contactPersonEmail: 'abena@primemaintenance.example'
-                }
-            ];
-
-            this.supplierList = samples.map(item =>
-                this.enrichSupplier(item)
-            );
-        },
-
-        // Reset the form for a new supplier.
-        clearForm() {
-            this.isEditing = false;
-            this.supplierSearch = '';
-            this.form = { ...this.emptyForm };
-
-            this.$nextTick(() => {
-                const accountInput = document.getElementById(
-                    'accountNumber'
-                );
-
-                if (accountInput) {
-                    accountInput.focus();
-                }
-            });
-        },
-
-        // Search for an existing supplier and load it.
-        loadSupplierFromSearch() {
-            const query = this.supplierSearch.trim().toLowerCase();
-
-            if (!query) {
-                this.toastHandler(
-                    'warning',
-                    'Enter a supplier name or account number.'
-                );
-                return;
-            }
-
-            const matches = this.supplierList.filter(item =>
-                item.name.toLowerCase().includes(query) ||
-                item.accountNumber.toLowerCase().includes(query)
-            );
-
-            if (!matches.length) {
-                this.toastHandler(
-                    'warning',
-                    'No matching supplier was found.'
-                );
-                return;
-            }
-
-            if (matches.length > 1) {
-                this.toastHandler(
-                    'warning',
-                    'More than one supplier matched. Refine your search.'
-                );
-                return;
-            }
-
-            this.loadSupplier(matches[0]);
-        },
-
-        // Populate the form from a supplier record.
-        loadSupplier(supplier) {
-            if (!supplier) {
-                return;
-            }
-
-            const { supplierGroupName, statusName, ...record } = supplier;
-
-            this.form = {
-                ...this.emptyForm,
-                ...record
-            };
-
-            this.isEditing = true;
-            this.supplierSearch = supplier.name;
-
-            this.toastHandler(
-                'success',
-                'Supplier loaded for editing.'
-            );
-
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
-        },
-
-        // Validate required fields and duplicate values.
-        validateSupplier() {
-            const requiredFields = [
-                ['accountNumber', 'Account number'],
-                ['name', 'Supplier name'],
-                ['statusId', 'Supplier status'],
-                ['address', 'Supplier address'],
-                ['tinNumber', 'TIN number'],
-                ['phoneNo', 'Contact number'],
-                ['currencyId', 'Default currency'],
-                ['email', 'Email address'],
-                ['debitAccountId', 'Debit G/L'],
-                ['creditAccountId', 'Credit G/L'],
-                ['vatAccountId', 'VAT G/L'],
-                ['irsAccountId', 'IRS G/L']
-            ];
-
-            for (const [field, label] of requiredFields) {
-                const value = this.form[field];
-
-                if (
-                    value === null ||
-                    value === undefined ||
-                    String(value).trim() === ''
-                ) {
-                    this.toastHandler(
-                        'warning',
-                        `${label} is required.`
-                    );
-                    return false;
-                }
-            }
-
-            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-            if (!emailPattern.test(this.form.email)) {
-                this.toastHandler(
-                    'warning',
-                    'Enter a valid supplier email address.'
-                );
-                return false;
-            }
-
-            if (
-                this.form.contactPersonEmail &&
-                !emailPattern.test(this.form.contactPersonEmail)
-            ) {
-                this.toastHandler(
-                    'warning',
-                    'Enter a valid contact person email address.'
-                );
-                return false;
-            }
-
-            const duplicateAccount = this.supplierList.some(item =>
-                item.accountNumber.trim().toLowerCase() ===
-                this.form.accountNumber.trim().toLowerCase() &&
-                String(item.id) !== String(this.form.id)
-            );
-
-            if (duplicateAccount) {
-                this.toastHandler(
-                    'warning',
-                    'This account number is already assigned to another supplier.'
-                );
-                return false;
-            }
-
-            const duplicateName = this.supplierList.some(item =>
-                item.name.trim().toLowerCase() ===
-                this.form.name.trim().toLowerCase() &&
-                String(item.id) !== String(this.form.id)
-            );
-
-            if (duplicateName) {
-                this.toastHandler(
-                    'warning',
-                    'A supplier with this name already exists.'
-                );
-                return false;
-            }
-
-            return true;
-        },
-
-        // Save a new supplier or update an existing one.
-        async saveSupplier() {
-            if (this.isLoading || !this.validateSupplier()) {
-                return;
-            }
-
-            this.isLoading = true;
-
-            try {
-                const isUpdate = this.isEditing;
-
-                const payload = {
-                    ...this.form,
-                    name: this.form.name.trim(),
-                    accountNumber: this.form.accountNumber.trim(),
-                    email: this.form.email.trim(),
-                    address: this.form.address.trim(),
-                    tinNumber: this.form.tinNumber.trim(),
-                    phoneNo: this.form.phoneNo.trim()
+                    contactPerson: '',
+                    contactPersonPhone: '',
+                    contactPersonEmail: ''
                 };
 
-                if (isUpdate) {
-                    const index = this.supplierList.findIndex(
-                        item => String(item.id) === String(payload.id)
-                    );
+                this.applyDefaultGlSetup();
 
-                    if (index === -1) {
-                        this.toastHandler(
-                            'error',
-                            'Supplier record was not found.'
-                        );
+                const grid = this.$refs.suppliersGrid;
+                if (grid && typeof grid.clearSelection === 'function') {
+                    grid.clearSelection();
+                }
+
+                this.$nextTick(() => {
+                    const accountInput = document.getElementById('accountNumber');
+                    if (accountInput) accountInput.focus();
+                });
+            },
+
+            newSupplier() {
+                this.resetSupplierFields();
+                this.scrollToAdd();
+            },
+
+            onGridRowClick(event) {
+                const row = event?.row || event?.data || event;
+                if (row?.id) this.setCurrentSupplier(row);
+            },
+
+            // ================================================================
+            // VALIDATION & SAVE
+            // ================================================================
+            validateSupplier() {
+                const formEl = this.$refs.supplierForm;
+                if (formEl && typeof formEl.checkValidity === 'function' && !formEl.checkValidity()) {
+                    formEl.reportValidity();
+                    return false;
+                }
+
+                const requiredFields = [
+                    ['accountNumber', 'Account number'],
+                    ['name', 'Supplier name'],
+                    ['statusId', 'Supplier status'],
+                    ['address', 'Supplier address'],
+                    ['phoneNo', 'Contact number'],
+                    ['currencyId', 'Default currency'],
+                    ['email', 'Email address'],
+                    ['debitAccountId', 'Debit G/L'],
+                    ['creditAccountId', 'Credit G/L'],
+                    ['vatAccountId', 'VAT G/L'],
+                    ['irsAccountId', 'IRS G/L']
+                ];
+
+                for (const [field, label] of requiredFields) {
+                    const value = this.form[field];
+                    if (value === null || value === undefined || String(value).trim() === '') {
+                        this.toastHandler('warning', `${label} is required.`);
+                        return false;
+                    }
+                }
+
+                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+                if (!emailPattern.test(this.form.email)) {
+                    this.toastHandler('warning', 'Enter a valid supplier email address.');
+                    return false;
+                }
+
+                if (this.form.contactPersonEmail && !emailPattern.test(this.form.contactPersonEmail)) {
+                    this.toastHandler('warning', 'Enter a valid contact person email address.');
+                    return false;
+                }
+
+                const currentId = this.supplierId;
+
+                const duplicateAccount = (this.suppliers || []).some(
+                    (item) =>
+                        String(item.accountNumber ?? '').trim().toLowerCase() ===
+                        String(this.form.accountNumber ?? '').trim().toLowerCase() &&
+                        !sameId(item.id, currentId)
+                );
+
+                if (duplicateAccount) {
+                    this.toastHandler('warning', 'This account number is already assigned to another supplier.');
+                    return false;
+                }
+
+                const duplicateName = (this.suppliers || []).some(
+                    (item) =>
+                        String(item.name ?? '').trim().toLowerCase() ===
+                        String(this.form.name ?? '').trim().toLowerCase() &&
+                        !sameId(item.id, currentId)
+                );
+
+                if (duplicateName) {
+                    this.toastHandler('warning', 'A supplier with this name already exists.');
+                    return false;
+                }
+
+                return true;
+            },
+
+            mapGlAccount(accountId, idKey, nameKey, payload) {
+                if (!accountId) {
+                    payload[idKey] = this.emptyGuid || EMPTY_GUID;
+                    payload[nameKey] = 'Not Set';
+                    return;
+                }
+
+                const account = this.getAccountDetails(accountId);
+
+                if (account) {
+                    payload[idKey] = account.id;
+                    payload[nameKey] = account.accountIdentifier;
+                } else {
+                    payload[idKey] = this.emptyGuid || EMPTY_GUID;
+                    payload[nameKey] = 'Not Set';
+                }
+            },
+
+            apiErrorMessage(error, fallback) {
+                const data = error && error.response && error.response.data;
+                if (!data) return error && error.message ? `${fallback} (${error.message})` : fallback;
+                if (typeof data === 'string') return `${fallback} ${data}`.trim();
+                const abpError = data.error && (data.error.details || data.error.message);
+                return abpError || data.message || data.detail || data.title || fallback;
+            },
+
+            sanitizeSupplierPayload(payload) {
+                SUPPLIER_TEXT_FIELDS.forEach((key) => {
+                    if (key in payload) payload[key] = asText(payload[key]).trim();
+                });
+                SUPPLIER_NUMBER_FIELDS.forEach((key) => {
+                    if (key in payload) payload[key] = asNumber(payload[key]);
+                });
+                if ('isResident' in payload) payload.isResident = Boolean(payload.isResident);
+                if ('balance' in payload) payload.balance = money(payload.balance);
+                return payload;
+            },
+
+            async saveSupplier() {
+                if (this.isLoading) return;
+                if (!this.validateSupplier()) return;
+
+                this.isLoading = true;
+
+                try {
+                    if (!this.form.accountNumber) {
+                        await this.generateAccountNumber();
+                    }
+
+                    const payload = {
+                        accountNumber: asText(this.form.accountNumber).trim(),
+                        name: asText(this.form.name).trim(),
+                        address: asText(this.form.address).trim(),
+                        tinNumber: asText(this.form.tinNumber).trim(),
+                        vatNumber: asText(this.form.vatNumber).trim(),
+                        phoneNo: asText(this.form.phoneNo).trim(),
+                        email: asText(this.form.email).trim(),
+                        balance: money(this.form.balance),
+                        taxOffice: asText(this.form.taxOffice).trim(),
+                        isResident: Boolean(this.form.isResident),
+                        contactPerson: asText(this.form.contactPerson).trim(),
+                        contactPersonPhone: asText(this.form.contactPersonPhone).trim(),
+                        contactPersonEmail: asText(this.form.contactPersonEmail).trim()
+                    };
+
+                    // Currency
+                    const currencyInfo = this.getCurrencyDetails(this.form.currencyId);
+                    if (currencyInfo) {
+                        payload.currencyId = currencyInfo.id;
+                        payload.currencyName = currencyInfo.currencyName;
+                        payload.currencyCode = currencyInfo.currencyCode;
+                        payload.buyingRate = asNumber(currencyInfo.buyRate);
+                        payload.sellingRate = asNumber(currencyInfo.sellRate);
+                    } else {
+                        payload.currencyId = this.emptyGuid || EMPTY_GUID;
+                    }
+
+                    // Supplier group
+                    const groupInfo = this.getSupplierGroupDetails(this.form.supplierGroupId);
+                    if (groupInfo) {
+                        payload.supplierGroupId = groupInfo.id;
+                        payload.supplierGroupName = groupInfo.name;
+                    } else {
+                        payload.supplierGroupId = this.emptyGuid || EMPTY_GUID;
+                    }
+
+                    // GL mapping
+                    this.mapGlAccount(this.form.debitAccountId, 'debitAccountId', 'debitAccountName', payload);
+                    this.mapGlAccount(this.form.creditAccountId, 'creditAccountId', 'creditAccountName', payload);
+                    this.mapGlAccount(this.form.vatAccountId, 'vatAccountId', 'vatAccountName', payload);
+                    this.mapGlAccount(this.form.irsAccountId, 'irsAccountId', 'irsAccountName', payload);
+
+                    // Status
+                    const statusInfo =
+                        this.getStatusDetails(this.form.statusId) ||
+                        this.getStatusDetails(this.defaultStatusId);
+
+                    if (statusInfo) {
+                        payload.status = statusInfo.id;
+                        payload.statusName = statusInfo.name;
+                    }
+
+                    this.sanitizeSupplierPayload(payload);
+
+                    // ---------------- UPDATE ----------------
+                    if (this.supplierId) {
+                        payload.id = this.supplierId;
+                        if (this.tenantId) payload.tenantId = this.tenantId;
+
+                        const response = await axios.post(ENDPOINTS.updateSupplier, payload);
+                        const body = response.data || {};
+
+                        if (body.code !== undefined && body.code !== 200 && body.success !== true) {
+                            this.toastHandler('warning', body.message || 'Unable to update supplier.');
+                            return;
+                        }
+
+                        const updatedId = body.result?.id || body.id || this.supplierId;
+                        await this.getSuppliers();
+
+                        const refreshed = this.getSupplierDetails(updatedId);
+                        if (refreshed) await this.setCurrentSupplier(refreshed);
+
+                        this.toastHandler('success', body.message || 'Supplier updated successfully.');
                         return;
                     }
 
-                    // Retain system-owned fields.
-                    payload.id = this.supplierList[index].id;
-                    payload.tenantId =
-                        this.supplierList[index].tenantId;
+                    // ---------------- CREATE ----------------
+                    const response = await axios.post(ENDPOINTS.createSupplier, payload);
+                    const body = response.data || {};
 
-                    this.supplierList.splice(
-                        index,
-                        1,
-                        this.enrichSupplier(payload)
-                    );
+                    if (body.code !== 200 && body.success !== true && body.code !== undefined) {
+                        this.toastHandler('warning', body.message || 'Unable to save supplier.');
+                        return;
+                    }
 
-                    this.toastHandler(
-                        'success',
-                        'Supplier updated successfully.'
-                    );
-                } else {
-                    // Simulate server-assigned ID and tenant.
-                    delete payload.id;
-                    delete payload.tenantId;
+                    // Bump the system number only once the record exists.
+                    if (this.currentSystemNumber) {
+                        this.currentSystemNumber.lastNo = asNumber(this.currentSystemNumber.lastNo) + 1;
+                        axios.post(ENDPOINTS.updateSystemNumber, this.currentSystemNumber)
+                            .catch((err) => console.error('Failed to update system number:', err));
+                    }
 
-                    const createdRecord = {
-                        ...payload,
-                        id: this.generateId(),
-                        tenantId: this.currentTenantId
-                    };
+                    const createdId = body.result?.id || body.id;
+                    await this.getSuppliers();
 
-                    this.supplierList.unshift(
-                        this.enrichSupplier(createdRecord)
-                    );
+                    const created = createdId ? this.getSupplierDetails(createdId) : null;
+                    if (created) await this.setCurrentSupplier(created);
+                    else this.resetSupplierFields();
 
-                    this.toastHandler(
-                        'success',
-                        'Supplier created successfully.'
-                    );
+                    this.toastHandler('success', body.message || 'Supplier created successfully.');
+                } catch (error) {
+                    console.error('saveSupplier failed:', error && error.response ? error.response.data : error);
+                    this.toastHandler('error', this.apiErrorMessage(error, 'Unable to save supplier.'));
+                } finally {
+                    this.isLoading = false;
+                }
+            },
+
+            // ================================================================
+            // DELETE — blocked unless the supplier balance is exactly zero
+            // ================================================================
+            getSelectedSuppliers() {
+                const grid = this.$refs.suppliersGrid;
+                if (!grid || typeof grid.selectedRows !== 'function') return [];
+                return grid.selectedRows() || [];
+            },
+
+            /**
+             * Returns the suppliers whose balance is not zero, checking the
+             * freshest data available (the reloaded grid) so a stale balance in
+             * the UI cannot let a supplier with a balance slip through.
+             */
+            async findSuppliersWithBalance(rows) {
+                const ids = rows
+                    .map((row) => row.id)
+                    .filter((id) => id !== undefined && id !== null && id !== '')
+                    .map(String);
+
+                if (!ids.length) return [];
+
+                const fresh = await this.fetchList(ENDPOINTS.suppliers, 'suppliers');
+                const freshById = new Map(fresh.map((item) => [String(item.id).toLowerCase(), item]));
+
+                return rows
+                    .map((row) => {
+                        const latest = freshById.get(String(row.id).toLowerCase()) || row;
+                        return {
+                            id: latest.id,
+                            name: latest.name ?? row.name ?? '',
+                            accountNumber: latest.accountNumber ?? row.accountNumber ?? '',
+                            balance: money(latest.balance)
+                        };
+                    })
+                    .filter((item) => item.balance !== 0);
+            },
+
+            async deleteSelectedSuppliers() {
+                const selected = this.getSelectedSuppliers();
+
+                if (!selected.length) {
+                    this.toastHandler('warning', 'Select one or more suppliers to delete.');
+                    return;
                 }
 
-                console.log(
-                    isUpdate
-                        ? 'MOCK SUPPLIER UPDATE'
-                        : 'MOCK SUPPLIER CREATE',
-                    payload
-                );
+                // ---- balance guard -------------------------------------------
+                const blocked = await this.findSuppliersWithBalance(selected);
 
-                this.clearForm();
-            } catch (error) {
-                console.error('Supplier save failed:', error);
+                if (blocked.length) {
+                    const list = blocked
+                        .map((item) => `• ${item.name || item.accountNumber || item.id} — balance ${item.balance.toFixed(2)}`)
+                        .join('<br/>');
 
-                this.toastHandler(
-                    'error',
-                    'Unable to save supplier.'
-                );
-            } finally {
-                this.isLoading = false;
+                    this.toastHandler(
+                        'error',
+                        `Deletion is only allowed when the supplier balance is zero. ${blocked.length} selected supplier${blocked.length === 1 ? ' has' : 's have'} a non-zero balance:`
+                    );
+
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Cannot delete supplier',
+                            html:
+                                '<p class="text-sm text-left">Deletion is only allowed when the supplier balance is <strong>0.00</strong>.</p>' +
+                                `<p class="text-sm text-left mt-2">${list}</p>`,
+                            confirmButtonText: 'Close',
+                            confirmButtonColor: '#dc2626'
+                        });
+                    }
+                    return;
+                }
+
+                // ---- confirm -------------------------------------------------
+                if (typeof Swal === 'undefined') {
+                    if (!window.confirm('Delete selected supplier(s)?')) return;
+                } else {
+                    const result = await Swal.fire({
+                        title: selected.length === 1 ? 'Delete supplier?' : 'Delete selected suppliers?',
+                        text:
+                            selected.length === 1
+                                ? 'This supplier record will be deleted. Its balance is 0.00.'
+                                : `${selected.length} supplier records will be deleted. Their balances are all 0.00.`,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Yes, delete',
+                        cancelButtonText: 'Cancel',
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#64748b',
+                        reverseButtons: true,
+                        focusCancel: true
+                    });
+
+                    if (!result.isConfirmed) return;
+                }
+
+                this.isLoading = true;
+
+                try {
+                    const ids = selected.map((row) => String(row.id));
+
+                    const responses = await Promise.all(
+                        ids.map((id) =>
+                            axios.get(`${ENDPOINTS.deleteSupplier}?id=${encodeURIComponent(id)}`)
+                        )
+                    );
+
+                    const failed = responses.find(
+                        (res) => res.data && res.data.success === false
+                    );
+
+                    if (failed) {
+                        this.toastHandler('error', failed.data.message || 'Unable to delete supplier.');
+                        return;
+                    }
+
+                    const grid = this.$refs.suppliersGrid;
+                    if (grid && typeof grid.clearSelection === 'function') grid.clearSelection();
+
+                    if (this.supplierId && ids.some((id) => sameId(id, this.supplierId))) {
+                        this.resetSupplierFields();
+                    }
+
+                    await this.getSuppliers();
+
+                    this.toastHandler(
+                        'success',
+                        ids.length === 1 ? 'Supplier deleted successfully.' : 'Suppliers deleted successfully.'
+                    );
+                } catch (error) {
+                    console.error('deleteSelectedSuppliers failed:', error);
+                    this.toastHandler('error', this.apiErrorMessage(error, 'Unable to delete supplier.'));
+                } finally {
+                    this.isLoading = false;
+                }
+            },
+
+            // Kept for the inline "Delete Supplier" button on the form.
+            async confirmDeleteCurrent() {
+                if (!this.supplierId) return;
+
+                const blocked = await this.findSuppliersWithBalance([
+                    { id: this.supplierId, name: this.form.name, accountNumber: this.form.accountNumber }
+                ]);
+
+                if (blocked.length) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Cannot delete supplier',
+                            html:
+                                '<p class="text-sm text-left">Deletion is only allowed when the supplier balance is <strong>0.00</strong>.</p>' +
+                                `<p class="text-sm text-left mt-2">${this.form.name || this.form.accountNumber} — balance ${blocked[0].balance.toFixed(2)}</p>`,
+                            confirmButtonText: 'Close',
+                            confirmButtonColor: '#dc2626'
+                        });
+                    } else {
+                        this.toastHandler('error', 'Deletion is only allowed when the supplier balance is zero.');
+                    }
+                    return;
+                }
+
+                const result = typeof Swal !== 'undefined'
+                    ? await Swal.fire({
+                        title: 'Delete supplier?',
+                        text: 'This supplier record will be deleted.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Yes, delete',
+                        cancelButtonText: 'Cancel',
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#64748b',
+                        reverseButtons: true,
+                        focusCancel: true
+                    })
+                    : { isConfirmed: window.confirm('Delete this supplier?') };
+
+                if (!result.isConfirmed) return;
+
+                this.isLoading = true;
+
+                try {
+                    const response = await axios.get(
+                        `${ENDPOINTS.deleteSupplier}?id=${encodeURIComponent(this.supplierId)}`
+                    );
+
+                    if (response.data && response.data.success === false) {
+                        this.toastHandler('error', response.data.message || 'Unable to delete supplier.');
+                        return;
+                    }
+
+                    this.resetSupplierFields();
+                    await this.getSuppliers();
+
+                    this.toastHandler('success', 'Supplier deleted successfully.');
+                } catch (error) {
+                    console.error('confirmDeleteCurrent failed:', error);
+                    this.toastHandler('error', this.apiErrorMessage(error, 'Unable to delete supplier.'));
+                } finally {
+                    this.isLoading = false;
+                }
+            },
+
+            // ================================================================
+            // TOAST
+            // ================================================================
+            toastHandler(type, message = 'An unexpected error occurred.') {
+                if (typeof Swal === 'undefined') {
+                    console.log(message);
+                    return;
+                }
+
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: type === 'error' ? 'error' : type === 'warning' ? 'warning' : 'success',
+                    title: message,
+                    showConfirmButton: false,
+                    timer: 4000,
+                    timerProgressBar: true
+                });
             }
         },
 
-        // Data-grid open-form event: navigate to dedicated create or edit page.
-        onGridOpenForm(event) {
-            if (event?.mode === 'update' && event?.row?.id) {
-                window.location.href = `/GeneralLedger/CreateSupplier?id=${encodeURIComponent(event.row.id)}`;
-            } else {
-                window.location.href = '/GeneralLedger/CreateSupplier';
+        watch: {
+            supplierId(val) {
+                if (val && !this.isSettingSupplier && val !== this.loadedSupplierId) {
+                    const record = this.getSupplierDetails(val);
+                    if (record) this.setCurrentSupplier(record);
+                }
             }
         },
 
-        // Data-grid create event.
-        onGridCreate(event) {
-            const row = event?.row;
+        async mounted() {
+            this.isShimmerLoading = true;
 
-            if (!row) {
-                this.clearForm();
-                return;
+            await this.loadLookups();
+
+            this.isShimmerLoading = false;
+
+            // Deep link: /SharedResource/Suppliers?id=...
+            const queryId = new URLSearchParams(window.location.search).get('id');
+            if (queryId) {
+                const target = this.getSupplierDetails(queryId);
+                if (target) await this.setCurrentSupplier(target);
             }
-
-            this.createFromGrid(row);
-        },
-
-        // Create a supplier from a grid editor.
-        createFromGrid(row) {
-            const payload = {
-                ...this.emptyForm,
-                ...row
-            };
-
-            if (!payload.name || !payload.name.trim()) {
-                this.toastHandler(
-                    'warning',
-                    'Supplier name is required.'
-                );
-                return;
-            }
-
-            const duplicate = this.supplierList.some(item =>
-                item.name.trim().toLowerCase() ===
-                payload.name.trim().toLowerCase()
-            );
-
-            if (duplicate) {
-                this.toastHandler(
-                    'warning',
-                    'A supplier with this name already exists.'
-                );
-                return;
-            }
-
-            delete payload.id;
-            delete payload.tenantId;
-
-            const createdRecord = {
-                ...payload,
-                id: this.generateId(),
-                tenantId: this.currentTenantId
-            };
-
-            this.supplierList.unshift(
-                this.enrichSupplier(createdRecord)
-            );
-
-            this.toastHandler(
-                'success',
-                'Supplier created successfully.'
-            );
-        },
-
-        // Data-grid update event.
-        onGridUpdate(event) {
-            const row = event?.row;
-
-            if (!row) {
-                this.toastHandler(
-                    'warning',
-                    'No supplier was provided for updating.'
-                );
-                return;
-            }
-
-            const existing = this.supplierList.find(
-                item => String(item.id) === String(row.id)
-            );
-
-            if (!existing) {
-                this.toastHandler(
-                    'error',
-                    'Supplier record was not found.'
-                );
-                return;
-            }
-
-            const updated = {
-                ...existing,
-                ...row,
-                id: existing.id,
-                tenantId: existing.tenantId
-            };
-
-            if (!updated.name || !updated.name.trim()) {
-                this.toastHandler(
-                    'warning',
-                    'Supplier name is required.'
-                );
-                return;
-            }
-
-            const duplicate = this.supplierList.some(item =>
-                String(item.id) !== String(updated.id) &&
-                item.name.trim().toLowerCase() ===
-                updated.name.trim().toLowerCase()
-            );
-
-            if (duplicate) {
-                this.toastHandler(
-                    'warning',
-                    'A supplier with this name already exists.'
-                );
-                return;
-            }
-
-            const index = this.supplierList.findIndex(
-                item => String(item.id) === String(updated.id)
-            );
-
-            this.supplierList.splice(
-                index,
-                1,
-                this.enrichSupplier(updated)
-            );
-
-            this.toastHandler(
-                'success',
-                'Supplier updated successfully.'
-            );
-        },
-
-        // Data-grid delete event.
-        async onGridDelete(event) {
-            const rows = this.getRowsFromEvent(event);
-
-            if (!rows.length) {
-                this.toastHandler(
-                    'warning',
-                    'No supplier was selected for deletion.'
-                );
-                return;
-            }
-
-            await this.deleteSuppliers(rows);
-        },
-
-        // Delete the supplier currently loaded in the form.
-        async confirmDeleteCurrent() {
-            if (!this.form.id) {
-                return;
-            }
-
-            await this.deleteSuppliers([
-                { id: this.form.id, name: this.form.name }
-            ]);
-        },
-
-        // Normalize grid event payloads.
-        getRowsFromEvent(event) {
-            if (Array.isArray(event?.rows)) {
-                return event.rows;
-            }
-
-            if (event?.row) {
-                return [event.row];
-            }
-
-            if (Array.isArray(event?.data)) {
-                return event.data;
-            }
-
-            if (event?.data) {
-                return [event.data];
-            }
-
-            return [];
-        },
-
-        // Delete records locally after confirmation.
-        async deleteSuppliers(rows) {
-            const ids = [
-                ...new Set(
-                    rows
-                        .map(row => row.id)
-                        .filter(id => id !== undefined && id !== null)
-                        .map(String)
-                )
-            ];
-
-            if (!ids.length) {
-                this.toastHandler(
-                    'error',
-                    'No valid supplier IDs were provided.'
-                );
-                return;
-            }
-
-            if (typeof Swal === 'undefined') {
-                this.toastHandler(
-                    'error',
-                    'SweetAlert2 is not available.'
-                );
-                return;
-            }
-
-            const result = await Swal.fire({
-                title: ids.length === 1
-                    ? 'Delete supplier?'
-                    : 'Delete selected suppliers?',
-                text: ids.length === 1
-                    ? 'This supplier will be removed from the local list.'
-                    : `${ids.length} suppliers will be removed from the local list.`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Yes, delete',
-                cancelButtonText: 'Cancel',
-                confirmButtonColor: '#dc2626',
-                cancelButtonColor: '#64748b',
-                reverseButtons: true,
-                focusCancel: true
-            });
-
-            if (!result.isConfirmed) {
-                return;
-            }
-
-            this.supplierList = this.supplierList.filter(
-                item => !ids.includes(String(item.id))
-            );
-
-            if (ids.includes(String(this.form.id))) {
-                this.clearForm();
-            }
-
-            this.toastHandler(
-                'success',
-                ids.length === 1
-                    ? 'Supplier deleted successfully.'
-                    : 'Suppliers deleted successfully.'
-            );
-        },
-
-        // SweetAlert2 notifications.
-        toastHandler(
-            type,
-            message = 'An unexpected error occurred.'
-        ) {
-            if (typeof Swal === 'undefined') {
-                console.log(message);
-                return;
-            }
-
-            Swal.fire({
-                toast: true,
-                position: 'top-end',
-                icon: type || 'success',
-                title: message,
-                showConfirmButton: false,
-                timer: 4000,
-                timerProgressBar: true
-            });
         }
-    },
+    });
 
-    mounted() {
-        this.form = { ...this.emptyForm };
-        this.loadMockData();
-    }
-});
-
-app.use(DataGridPlugin);
-
-app.mount('#app');
+    app.use(DataGridPlugin);
+    app.use(WSelectPlugin);
+    app.mount('#app');
+})();

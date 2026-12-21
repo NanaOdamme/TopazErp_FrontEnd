@@ -154,7 +154,8 @@
                     buyRate: c.buyRate,
                     sellRate: c.sellRate
                 }));
-
+                const defaultCurrency = this.currencies.find(c => c.isDefault);
+                this.currencyId = defaultCurrency.id;
                 // ---- OU HIERARCHY: Parent / Child ----
                 // e.g. ACAD -> ACAD / CES, ACAD / CES / Lab
                 const byId = new Map(rawUnits.map(u => [String(u.id), u]));
@@ -275,6 +276,7 @@
 
                     currencyId: row.currencyId,
                     currencyCode: currency?.currencyCode || row.currencyCode || '',
+                    currencyName: currency?.currencyName || '',
 
                     buyRate: row.buyRate ?? currency?.buyRate ?? 1,
                     sellRate: row.sellRate ?? currency?.sellRate ?? 1,

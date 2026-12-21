@@ -260,17 +260,18 @@
                     return [];
                 }
             },
+           
             async getPayments() {
                 this.isShimmerLoading = true;
-                this.paymentList = await this.fetchList(ENDPOINTS.payments, 'Payments');
-                this.paymentList.filter(p => !p.isCanceled);
+                const data = await this.fetchList(ENDPOINTS.payments, 'Payments');
+                this.paymentList = data.filter(p => !p.isCanceled);
                 this.isShimmerLoading = false;
                 return this.paymentList;
             },
             async getArInvoices() {
                 const list = await this.fetchList(ENDPOINTS.invoices, 'AR invoices');
                 if (list.length || !this.invoices.length) this.invoices = list
-                this.invoices.filter(p => !p.isCanceled);
+                this.invoices = list.filter(p => !p.isCanceled);
                 return this.invoices;
             },
             async loadLookups() {
@@ -296,6 +297,8 @@
                     buyRate: c.buyRate,
                     sellRate: c.sellRate,
                 }));
+                const defaultCurrency = this.currencies.find(c => c.isDefault);
+                this.currencyId = defaultCurrency.id;
                 const byId = new Map(rawUnits.map(u => [String(u.id), u]));
                 const getPath = (unit, visited = new Set()) => {
                     const names = [];

@@ -114,9 +114,9 @@ const app = Vue.createApp({
 
 
 
-    mounted() {
+    async mounted() {
         this.isShimmerLoading = true;
-        this.getAgingData();
+        await this.getAgingData();
         this.isShimmerLoading = false;
 
 

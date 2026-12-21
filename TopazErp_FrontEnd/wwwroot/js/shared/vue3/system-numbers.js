@@ -28,7 +28,7 @@
                 },
                 {
                     key: 'itemName',
-                    label: 'Module',
+                    label: 'Name',
                     type: 'text',
                     searchable: true,
                     editable: false,
