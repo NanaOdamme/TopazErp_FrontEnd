@@ -278,6 +278,8 @@
                                 <td>
                                     <input type="number" class="jl-input text-right"
                                            v-model.number="line.localDebit"
+                                           @@input="onLineAmountInput(index, 'localDebit')"
+                                           @@change="onLineAmountInput(index, 'localDebit')"
                                            :disabled="isPosted || (isMultiCurrency && !isLocalFieldEnabled(index))"
                                            min="0" step="0.01" />
                                 </td>
@@ -286,6 +288,8 @@
                                 <td>
                                     <input type="number" class="jl-input text-right"
                                            v-model.number="line.localCredit"
+                                           @@input="onLineAmountInput(index, 'localCredit')"
+                                           @@change="onLineAmountInput(index, 'localCredit')"
                                            :disabled="isPosted || (isMultiCurrency && !isLocalFieldEnabled(index))"
                                            min="0" step="0.01" />
                                 </td>
@@ -294,6 +298,8 @@
                                 <td v-if="isMultiCurrency">
                                     <input type="number" class="jl-input text-right"
                                            v-model.number="line.foreignDebit"
+                                           @@input="onLineAmountInput(index, 'foreignDebit')"
+                                           @@change="onLineAmountInput(index, 'foreignDebit')"
                                            :disabled="isPosted || !isForeignFieldEnabled(index)"
                                            min="0" step="0.01" />
                                 </td>
@@ -302,6 +308,8 @@
                                 <td v-if="isMultiCurrency">
                                     <input type="number" class="jl-input text-right"
                                            v-model.number="line.foreignCredit"
+                                           @@input="onLineAmountInput(index, 'foreignCredit')"
+                                           @@change="onLineAmountInput(index, 'foreignCredit')"
                                            :disabled="isPosted || !isForeignFieldEnabled(index)"
                                            min="0" step="0.01" />
                                 </td>
@@ -316,7 +324,10 @@
 
                                 <!-- Cheque No -->
                                 <td>
-                                    <input type="text" class="jl-input" v-model="line.chequeNo" :disabled="isPosted" />
+                                    <input type="text" class="jl-input" v-model="line.chequeNo"
+                                           @@input="onLineFieldInput(index, 'chequeNo')"
+                                           @@change="onLineFieldInput(index, 'chequeNo')"
+                                           :disabled="isPosted" />
                                 </td>
 
                                 <!-- Action -->

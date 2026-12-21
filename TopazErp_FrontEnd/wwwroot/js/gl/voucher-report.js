@@ -826,7 +826,7 @@
             [vatInfo.enabled   ? `VAT (${vatInfo.rate}%)` : 'VAT', fmt(s.vat != null ? s.vat : 0)],
             [cstInfo.enabled   ? `CST (${cstInfo.rate}%)` : 'CST', fmt(s.cst != null ? s.cst : 0)],
             [covidInfo.enabled ? `COVID levy (${covidInfo.rate}%)` : 'COVID levy', fmt(s.covid != null ? s.covid : 0)],
-            [hasWh             ? `Income withheld (${whRate}%)` : 'Income withheld', fmt(s.incomeWithholding != null ? s.incomeWithholding : (voucher.totalWithheld || 0))],
+            [hasWh             ? `Withholding tax (${whRate}%)` : 'Withholding tax', fmt(s.incomeWithholding != null ? s.incomeWithholding : (voucher.totalWithheld || 0))],
             [vatWhInfo.enabled ? `VAT withheld (${vatWhInfo.rate}%)` : 'VAT withheld', fmt(s.vatWithholding != null ? s.vatWithholding : (voucher.totalVatWithheld || 0))],
             ['Retention', fmt(s.retained != null ? s.retained : (voucher.totalRetained || 0))],
             [isReceipt ? 'Net received' : 'Net amount paid', fmt(net)],

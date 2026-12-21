@@ -1039,7 +1039,7 @@ createApp({
                 batchNumber: batchNo.value, batchDate: voucherEntryDate.value, isTemporary: true,
                 totalCredit: totalNetAmount.value + vatWhAmt + whAmt + retAmt,
                 totalDebit: totalDebit.value,
-                id: voucherId.value || this.emptyGuid,
+                id: this.emptyGuid,
                 transactionSource: "GL",
                 journalDetails: journalEntryList.value,
             };

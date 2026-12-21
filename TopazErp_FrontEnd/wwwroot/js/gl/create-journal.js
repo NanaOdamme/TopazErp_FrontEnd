@@ -15,7 +15,9 @@ const app = Vue.createApp({
                 referenceNumber: false,
                 ouId: false,
                 description: false,
-                transactionDate: false
+                transactionDate: false,
+                chequeNo: false,
+                amount: false
             },
 
             /* ── Header fields ────────────────────────────────────── */
@@ -212,7 +214,7 @@ const app = Vue.createApp({
 
                 // Seed two default lines only if NOT in edit mode
                 if (!this.isEditMode) {
-                    this.row2Customized = { referenceNumber: false, ouId: false, description: false, transactionDate: false };
+                    this.row2Customized = { referenceNumber: false, ouId: false, description: false, transactionDate: false, chequeNo: false, amount: false };
                     this.journalEntryList = [];
                     this.addLine();
                     this.addLine();
@@ -370,7 +372,7 @@ const app = Vue.createApp({
                 }
 
                 // In edit mode, lines are loaded from server — mark row 2 as independently populated
-                this.row2Customized = { referenceNumber: true, ouId: true, description: true, transactionDate: true };
+                this.row2Customized = { referenceNumber: true, ouId: true, description: true, transactionDate: true, chequeNo: true, amount: true };
 
             } catch (err) {
                 console.error('Failed to load journal details:', err);
@@ -419,6 +421,68 @@ const app = Vue.createApp({
                 if (!this.row2Customized[field]) {
                     this.journalEntryList[1][field] = this.journalEntryList[0][field];
                 }
+            }
+        },
+
+        /** Returns effective local debit/credit amounts for a line (using foreign × buyRate in MC mode). */
+        getEffectiveLocalAmounts(line) {
+            let localDr = parseFloat(line?.localDebit) || 0;
+            let localCr = parseFloat(line?.localCredit) || 0;
+            if (this.isMultiCurrency && line) {
+                const buyRate = parseFloat(line.buyRate);
+                const currency = this.currencyRateList.find(c =>
+                    c.id === line.currencyId || (line.currencyId && String(c.id).toLowerCase() === String(line.currencyId).toLowerCase())
+                );
+                if (currency && !currency.isDefault && buyRate > 0) {
+                    localDr = parseFloat(((parseFloat(line.foreignDebit) || 0) * buyRate).toFixed(4));
+                    localCr = parseFloat(((parseFloat(line.foreignCredit) || 0) * buyRate).toFixed(4));
+                }
+            }
+            return { localDr, localCr };
+        },
+
+        /** Auto-balances row 2 (index 1) from row 1's debit/credit amounts unless row 2 was customized. */
+        onLineAmountInput(index, field) {
+            if (this.isLoadingDetails || this.journalEntryList.length < 2) return;
+
+            const row1 = this.journalEntryList[0];
+            const row2 = this.journalEntryList[1];
+            if (!row1 || !row2) return;
+
+            if (index === 1) {
+                const val = row2[field];
+                const { localDr: r1Dr, localCr: r1Cr } = this.getEffectiveLocalAmounts(row1);
+                const expectedNet = +(r1Dr - r1Cr).toFixed(4);
+                const { localDr: r2Dr, localCr: r2Cr } = this.getEffectiveLocalAmounts(row2);
+                const row2Net = +(r2Cr - r2Dr).toFixed(4);
+                const isCleared = (val === '' || val === null || val === undefined || (parseFloat(val) || 0) === 0)
+                    && r2Dr === 0 && r2Cr === 0
+                    && (parseFloat(row2.foreignDebit) || 0) === 0
+                    && (parseFloat(row2.foreignCredit) || 0) === 0;
+                this.row2Customized.amount = !isCleared && Math.abs(row2Net - expectedNet) > 0.0001;
+                return;
+            }
+
+            if (index === 0 && !this.row2Customized.amount) {
+                const { localDr, localCr } = this.getEffectiveLocalAmounts(row1);
+                if (this.isMultiCurrency && (field === 'foreignDebit' || field === 'foreignCredit')) {
+                    row1.localDebit = localDr;
+                    row1.localCredit = localCr;
+                }
+
+                const net = +(localDr - localCr).toFixed(4);
+                const targetDebit = net < 0 ? Math.abs(net) : 0;
+                const targetCredit = net > 0 ? net : 0;
+
+                if (this.isMultiCurrency && !this.isLocalFieldEnabled(1)) {
+                    const r2Rate = parseFloat(row2.buyRate);
+                    if (r2Rate > 0) {
+                        row2.foreignDebit = targetDebit > 0 ? parseFloat((targetDebit / r2Rate).toFixed(4)) : 0;
+                        row2.foreignCredit = targetCredit > 0 ? parseFloat((targetCredit / r2Rate).toFixed(4)) : 0;
+                    }
+                }
+                row2.localDebit = targetDebit;
+                row2.localCredit = targetCredit;
             }
         },
 
