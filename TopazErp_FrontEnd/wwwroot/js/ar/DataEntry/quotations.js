@@ -78,6 +78,10 @@
                 emptyGuid: EMPTY_GUID,
                 theme: '#0EA5E9',
                 theme1: '#545454',
+
+                // 'list' = quotation table view, 'form' = quotation editor (hide/show, no scrolling)
+                viewMode: 'list',
+
                 tenantId: null,
                 accounts: [],
                 customers: [],
@@ -183,11 +187,22 @@
             formatMoney(value) {
                 return new Intl.NumberFormat('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(toNumber(value));
             },
-            scrollToAdd() {
-                this.$nextTick(() => {
-                    const el = document.getElementById('quotation-editor');
-                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
+
+            // ================================================================
+            // VIEW SWITCHING (hide/show instead of scrolling)
+            // ================================================================
+            showForm() {
+                this.viewMode = 'form';
+            },
+
+            showList() {
+                this.viewMode = 'list';
+            },
+
+            backToList() {
+                // Discard the current editor contents, then show the list.
+                this.createNewQuotation();
+                this.showList();
             },
 
             // ---------- lookups ----------
@@ -460,7 +475,7 @@
                 this.totalQuotationAmount = 0;
                 this.setMessage('Creating a new quotation.', 'info');
                 if (this.$refs.quotations && this.$refs.quotations.clearSelection) this.$refs.quotations.clearSelection();
-                this.scrollToAdd();
+                this.showForm();
             },
             getSelectedQuotation() {
                 const g = this.$refs.quotations;
@@ -472,13 +487,16 @@
                 if (!g || typeof g.selectedRows !== 'function') { this.setMessage('Grid not ready.', 'error'); return; }
                 const rows = g.selectedRows();
                 if (rows.length !== 1) { this.toastHandler('warning', 'Select one quotation to edit.'); return; }
-                this.loadQuotation(rows[0]); this.scrollToAdd();
+                // Only open the editor when the quotation actually loaded (e.g. an
+                // already-converted quotation stays on the list with its warning).
+                const loaded = this.loadQuotation(rows[0]);
+                if (loaded) this.showForm();
             },
             loadQuotation(q) {
-                if (!q) return;
+                if (!q) return false;
                 if (q.isConvertedToInvoice){
-                    this.toastHandler('warning', 'Cannot edit invoiced quotations.')
-                    return;
+                    this.toastHandler('warning', 'Cannot edit invoiced quotations.');
+                    return false;
                 }
                 this.isEditing = true;
                 this.quotationId = q.id || '';
@@ -529,6 +547,7 @@
                 this.detailsList = lines.map(d => ({ ...d, isTax: false, taxId: '', lineType: 'line' }));
                 this.recalculateQuotation();
                 this.setMessage(`Editing ${this.quotationNumber || 'selected quotation'}.`, 'info');
+                return true;
             },
 
             buildDetailPayload(refFallback) {
@@ -591,10 +610,10 @@
             },
             async saveQuotation() {
                 this.setMessage('', 'info');
-                if (!this.customerId) { this.setMessage('Choose a customer before saving.', 'error'); this.scrollToAdd(); return; }
-                if (!this.currencyId) { this.setMessage('Choose a currency before saving.', 'error'); this.scrollToAdd(); return; }
+                if (!this.customerId) { this.setMessage('Choose a customer before saving.', 'error'); this.showForm(); return; }
+                if (!this.currencyId) { this.setMessage('Choose a currency before saving.', 'error'); this.showForm(); return; }
                 const lines = this.detailsList.filter(d => !this.isLegacyTaxRow(d));
-                if (!lines.length) { this.setMessage('Add at least one quotation detail row before saving.', 'error'); this.scrollToAdd(); return; }
+                if (!lines.length) { this.setMessage('Add at least one quotation detail row before saving.', 'error'); this.showForm(); return; }
                 if (lines.some(d => !d.quantity)) { this.toastHandler('warning', 'One or more items have quantity 0.'); return; }
                 if (lines.some(d => !d.unitPrice && d.unitPrice !== null)) { this.toastHandler('warning', 'One or more items have unit price 0.'); return; }
                 if (lines.some(d => !d.description || !d.description.trim())) { this.toastHandler('warning', 'One or more items have no description.'); return; }
@@ -607,8 +626,9 @@
                     const ok = res.data && (res.data.result?.code === 200 || res.data.success !== false);
                     if (ok) {
                         this.toastHandler('success', this.isEditing ? 'Quotation updated.' : 'Quotation saved.');
-                        this.quotationNumber = payload.quotationNumber;
                         await this.getQuotations();
+                        this.createNewQuotation();
+                        this.showList();
                     } else {
                         this.toastHandler('error', res.data?.result?.message || res.data?.message || 'Unable to save quotation.');
                     }
@@ -635,7 +655,7 @@
                     if (g.clearSelection) g.clearSelection();
                     this.toastHandler('success', 'Deleted successfully.');
                     await this.getQuotations();
-                    if (selected.some(s => String(s.id) === String(this.quotationId))) this.createNewQuotation();
+                    if (selected.some(s => String(s.id) === String(this.quotationId))) { this.createNewQuotation(); this.showList(); }
                 } catch (e) {
                     this.toastHandler('error', e.response?.data?.message || 'Failed to delete quotation(s).');
                 }

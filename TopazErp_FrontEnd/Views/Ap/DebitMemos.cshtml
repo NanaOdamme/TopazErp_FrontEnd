@@ -12,34 +12,51 @@
         </div>
     </div>
 
-   
         <div class="card" data-card-title="Debit Memo" id="app">
-            <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
-                <button type="button" @@click="applyMemo" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
-                    <i class="bi bi-box-arrow-in-down-right mr-1"></i>Apply To Invoice
-                </button>
-            
+
+            <!-- ============================================================
+                 LIST VIEW (table) — hidden while the apply panel is showing.
+                 Create / edit / delete keep happening inline in this grid.
+                 ============================================================ -->
+            <div v-show="viewMode === 'list'">
+                <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
+                    <button type="button" @@click="applyMemo" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
+                        <i class="bi bi-box-arrow-in-down-right mr-1"></i>Apply To Invoice
+                    </button>
+                </div>
+
+                <data-grid
+                    ref="debitMemos"
+                    title="Debit Memos"
+                    :columns="memoColumns"
+                    :data="debitMemos"
+                    :theme="theme"
+                    row-id="id"
+                    label-key="supplierName"
+                    storage-key="debit-memo-register"
+                    item-label="debit memo"
+                    item-label-plural="debit memos"
+                    :page-size="10"
+                    :selectable="true"
+                    :row-disabled="isInvoiceDebit"
+                    @@create="onCreate"
+                    @@update="onUpdate"
+                    @@delete="onDelete" :loading="isShimmerLoading">
+                </data-grid>
             </div>
-            <data-grid
-                ref="debitMemos"
-                title="Debit Memos"
-                :columns="memoColumns"
-                :data="debitMemos"
-                :theme="theme"
-                row-id="id"
-                label-key="supplierName"
-                storage-key="debit-memo-register"
-                item-label="debit memo"
-                item-label-plural="debit memos"
-                :page-size="10"
-                :selectable="true"
-                :row-disabled="isInvoiceDebit"
-                @@create="onCreate"
-                @@update="onUpdate"
-                @@delete="onDelete" :loading="isShimmerLoading">
-            </data-grid>
+
+            <!-- ============================================================
+                 FORM VIEW (apply panel) — hidden while the table is showing
+                 ============================================================ -->
+            <div v-show="viewMode === 'form'">
              <div id="apply" class="my-5">
-                    <p class="my-4 text-blue-500">Apply Debit Memo to Invoice</p>
+                    <div class="flex items-center justify-between my-4">
+                        <p class="text-blue-500 font-medium">Apply Debit Memo to Invoice</p>
+                        <button type="button" @@click="backToList"
+                                class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                            <i class="bi bi-arrow-left mr-1"></i>Back to List
+                        </button>
+                    </div>
 
                         <!-- ======================= HEADER FIELDS ======================= -->
                         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 my-4">
@@ -55,7 +72,7 @@
                                 </label>
                                 <input id="accountNo" v-model="accountNo" type="text" class="input-control" disabled/>
                             </div>
-                               <div>                    
+                               <div>
                                 <label for="transactionDate" class="label mb-1.5 block text-sm font-semibold text-gray-700">
                                     Transaction Date
                                 </label>
@@ -67,7 +84,7 @@
                                 </label>
                                 <input id="currencyName" v-model="currencyName" type="text" class="input-control" disabled/>
                             </div>
-                    
+
                             <div>
                                 <label for="buyRate" class="label mb-1.5 block text-sm font-semibold text-gray-700">
                                     Buy Rate
@@ -75,7 +92,7 @@
                                 <input id="buyRate" v-model="buyRate" type="number" step="0.0001" class="input-control" disabled/>
                             </div>
                             <div>
-                                
+
                                 <label for="amount" class="label mb-1.5 block text-sm font-semibold text-gray-700">
                                     Amount
                                 </label>
@@ -87,7 +104,7 @@
                                 </label>
                                 <input id="description" v-model="description" type="text" class="input-control" disabled/>
                             </div>
-                        
+
                             <div>
                                 <label for="batchNumber" class="label mb-1.5 block text-sm font-semibold text-gray-700">
                                     Batch Number
@@ -116,17 +133,14 @@
                                     </label>
                                     <input id="invoiceNo" v-model="invoiceNo" type="text" class="input-control" disabled/>
                                 </div>
-                    
-                    
-                                                           
-                                                            
+
                                 <div>
                                     <label for="invoiceCurrencyName" class="label mb-1.5 block text-sm font-semibold text-gray-700">
                                         Invoice Currency
                                     </label>
                                     <input id="invoiceCurrencyName" v-model="invoiceCurrencyName" type="text" class="input-control" disabled/>
                                 </div>
-                    
+
                                 <div>
                                     <label for="invoiceBuyRate" class="label mb-1.5 block text-sm font-semibold text-gray-700">
                                         Invoice Buy Rate
@@ -145,9 +159,9 @@
                                     </label>
                                     <input id="invoiceBalance" v-model="invoiceBalance" type="number" step="0.0001" class="input-control" disabled/>
                                 </div>
-                                
+
                             </div>
-                     
+
                  <div v-if="isApplying" class="flex justify-end my-2">
                      <button
                          type="button"
@@ -159,9 +173,9 @@
                         Apply Debit Memo
                      </button>
                  </div>
-                        
-            
                 </div>
+            </div>
+            <!-- /form view -->
         </div>
     </div>
 

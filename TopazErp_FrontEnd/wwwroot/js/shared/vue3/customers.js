@@ -110,6 +110,9 @@
                 theme: '#0EA5E9',
                 emptyGuid: EMPTY_GUID,
 
+                // 'list' = table view, 'form' = add/edit view (hide/show, no scrolling)
+                viewMode: 'list',
+
                 isLoading: false,
                 isShimmerLoading: false,
                 isSettingCustomer: false,
@@ -161,15 +164,24 @@
         },
 
         methods: {
-            scrollToAdd() {
+            // ================================================================
+            // VIEW SWITCHING (hide/show instead of scrolling)
+            // ================================================================
+            showForm() {
+                this.viewMode = 'form';
                 this.$nextTick(() => {
-                    const element = document.querySelector('#add');
-                    if (!element) {
-                        console.error('Cannot find #add. Check where the div is rendered.');
-                        return;
-                    }
-                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    const el = document.getElementById('accountNumber');
+                    if (el) el.focus({ preventScroll: true });
                 });
+            },
+
+            showList() {
+                this.viewMode = 'list';
+            },
+
+            backToList() {
+                this.viewMode = 'list';
+                this.resetCustomerFields();
             },
 
             // ================================================================
@@ -317,9 +329,7 @@
                     const systemNumbers = unwrapList(response.data);
 
                     this.currentSystemNumber =
-                        systemNumbers.find((sn) => sn.itemName === 'ArAccountNumbers') ||
-                        systemNumbers.find((sn) => sn.itemName === 'CustomerAccountNumbers') ||
-                        null;
+                        systemNumbers.find((sn) => sn.key === 'customer-account-id') || null;
 
                     return this.currentSystemNumber;
                 } catch (error) {
@@ -370,40 +380,43 @@
             },
 
             async generateAccountNumber() {
+                if (this.isEditing) {
+                    this.toastHandler('warning', 'Account number generation is available for new customers.');
+                    return this.form.accountNumber;
+                }
+
                 this.isLoadingAccountNo = true;
 
                 try {
-                    if (this.isEditing) {
-                        this.toastHandler('warning', 'Account number generation is available for new Customer.');
-                        return this.form.accountNumber;
-                    }
+                    const systemResponse = await axios.get('/SharedResource/GetSystemNumbers');
+                    const systemNumbers = systemResponse.data || [];
 
-                    await this.getSystemNumbers();
+                    const systemNumber = systemNumbers.find(
+                        sn => sn.Key === 'customer-account-id'
+                    );
 
-                    if (this.currentSystemNumber) {
-                        const systemNumber = this.currentSystemNumber;
+                    this.currentSystemNumber = systemNumber || null;
 
-                        const prefix = systemNumber.prefix ?? '';
-                        const suffix = systemNumber.suffix ?? '';
-                        const padding = Number(systemNumber.padding) || 0;
-                        const lastNo = Number(systemNumber.lastNo) || 0;
-
-                        // Apply padding
-                        const number = String(lastNo).padStart(padding, '0');
-
-                        // Apply format pattern
-                        const formatPattern = systemNumber.formatPattern || '{PREFIX}{NO}{SUFFIX}';
-
-                        this.form.accountNumber = formatPattern
-                            .replace('{PREFIX}', prefix)
-                            .replace('{NO}', number)
-                            .replace('{SUFFIX}', suffix);
-
+                    if (systemNumber) {
+                        // Use system number details
+                        this.form.accountNumber =
+                            `${systemNumber.prefix ?? ''}` +
+                            `${systemNumber.lastNo ?? ''}` +
+                            `${systemNumber.suffix ?? ''}`;
                     } else {
-                        // Fallback when no system number configuration exists
+                        // Generate random account number
                         const randomNum = Math.floor(100000 + Math.random() * 900000);
-                        this.form.accountNumber = `CUS-${randomNum}/AR`;
+                        this.form.accountNumber = `ACC-${randomNum}/AR`;
                     }
+
+                    return this.form.accountNumber;
+
+                } catch (error) {
+                    console.error('Error generating account number:', error);
+
+                    // Generate random number if fetching system numbers fails
+                    const randomNum = Math.floor(100000 + Math.random() * 900000);
+                    this.form.accountNumber = `ACC-${randomNum}/AR`;
 
                     return this.form.accountNumber;
 
@@ -416,8 +429,6 @@
             // LOAD / RESET THE FORM
             // ================================================================
             async setCurrentCustomer(customer = null) {
-                this.scrollToAdd();
-
                 if (this.isSettingCustomer) return;
 
                 let record = null;
@@ -473,6 +484,9 @@
                     };
 
                     this.loadedCustomerId = this.customerId;
+
+                    // Show the form (hide the table) now that the record is loaded.
+                    this.showForm();
                 } catch (error) {
                     console.error('setCurrentCustomer failed:', error);
                     this.toastHandler('error', 'Unable to load the customer details.');
@@ -499,15 +513,17 @@
                 const grid = this.$refs.customersGrid;
                 if (grid && typeof grid.clearSelection === 'function') grid.clearSelection();
 
+                // Only focus when the form is actually visible.
                 this.$nextTick(() => {
+                    if (this.viewMode !== 'form') return;
                     const accountInput = document.getElementById('accountNumber');
-                    if (accountInput) accountInput.focus();
+                    if (accountInput) accountInput.focus({ preventScroll: true });
                 });
             },
 
             newCustomer() {
                 this.resetCustomerFields();
-                this.scrollToAdd();
+                this.showForm();
             },
 
             onGridRowClick(event) {
@@ -687,8 +703,6 @@
                     this.mapGlAccount(this.form.vatAccountId, 'vatAccountId', 'vatAccountName', payload);
                     this.mapGlAccount(this.form.irsAccountId, 'irsAccountId', 'irsAccountName', payload);
 
-
-
                     this.sanitizeCustomerPayload(payload);
 
                     // ---------------- UPDATE ----------------
@@ -704,11 +718,9 @@
                             return;
                         }
 
-                        const updatedId = body.result?.id || body.id || this.customerId;
                         await this.getCustomers();
-
-                        const refreshed = this.getCustomerDetails(updatedId);
-                        if (refreshed) await this.setCurrentCustomer(refreshed);
+                        this.resetCustomerFields();
+                        this.showList();
 
                         this.toastHandler('success', body.message || 'Customer info updated.');
                         return;
@@ -730,12 +742,9 @@
                             .catch((err) => console.error('Failed to update system number:', err));
                     }
 
-                    const createdId = body.result?.id || body.id;
                     await this.getCustomers();
-
-                    const created = createdId ? this.getCustomerDetails(createdId) : null;
-                    if (created) await this.setCurrentCustomer(created);
-                    else this.resetCustomerFields();
+                    this.resetCustomerFields();
+                    this.showList();
 
                     this.toastHandler('success', body.message || 'Customer data saved.');
                 } catch (error) {
@@ -870,6 +879,7 @@
                     }
 
                     await this.getCustomers();
+                    this.showList();
 
                     this.toastHandler(
                         'success',
@@ -926,6 +936,7 @@
                     }
 
                     this.resetCustomerFields();
+                    this.showList();
                     await this.getCustomers();
 
                     this.toastHandler('success', 'Customer info deleted.');
@@ -975,6 +986,7 @@
             this.isShimmerLoading = false;
 
             // Deep link: /SharedResource/Customers?id=...
+            // setCurrentCustomer() now switches to the form view automatically.
             const queryId = new URLSearchParams(window.location.search).get('id');
             if (queryId) {
                 const target = this.getCustomerDetails(queryId);

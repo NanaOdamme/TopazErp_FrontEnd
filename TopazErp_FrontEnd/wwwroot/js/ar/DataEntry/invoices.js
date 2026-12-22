@@ -117,6 +117,10 @@
                 emptyGuid: EMPTY_GUID,
                 theme: '#0EA5E9',
                 theme1: '#545454',
+
+                // 'list' = invoice table view, 'form' = invoice editor (hide/show, no scrolling)
+                viewMode: 'list',
+
                 tenantId: null,
                 accounts: [],
                 customers: [],
@@ -179,7 +183,7 @@
                 defaultGlSetup: null,
                 creditAccountId: EMPTY_GUID,
                 taxRowIdMap: {},
-                isShimmerLoading:false,
+                isShimmerLoading: false,
 
                 // ---- credit limit -------------------------------------------
                 // Captured when the customer is picked. Drives the warning and
@@ -325,12 +329,23 @@
                 });
             },
 
-            scrollToAdd() {
-                this.$nextTick(() => {
-                    const element = document.getElementById('invoice-editor');
-                    if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
+            // ================================================================
+            // VIEW SWITCHING (hide/show instead of scrolling)
+            // ================================================================
+            showForm() {
+                this.viewMode = 'form';
             },
+
+            showList() {
+                this.viewMode = 'list';
+            },
+
+            backToList() {
+                // Discard the current editor contents, then show the list.
+                this.createNewInvoice();
+                this.showList();
+            },
+
             setMessage(message, type = 'info') {
                 this.formMessage = message;
                 this.formMessageType = type;
@@ -392,7 +407,6 @@
                     accountName: a.accountName || a.name
                 }));
 
-
                 this.customers = rawCustomers.map(s => ({
                     ...s,
                     name: (s.name || '').trim()
@@ -452,8 +466,6 @@
 
                 this.taxLevyList = this.freshTaxLevies();
                 if (!this.isEditing) this.applyNewInvoiceDefaults();
-
-
             },
             freshTaxLevies() {
                 return this.taxCatalog.map((tax) => ({ ...tax, isApplied: false }));
@@ -867,7 +879,7 @@
                 this.totalInvoiceAmount = 0; this.amount = 0; this.paidAmount = 0; this.invoiceBalance = 0; this.withHeldAmount = 0;
                 this.creditLimitInfo = null; this.creditLimitWarned = false;
                 if (this.$refs.invoices && this.$refs.invoices.clearSelection) this.$refs.invoices.clearSelection();
-                this.scrollToAdd();
+                this.showForm();
             },
             getSelectedInvoice() {
                 const grid = this.$refs.invoices;
@@ -884,7 +896,7 @@
                     this.toastHandler('warning', 'Select one invoice to edit.'); return;
                 }
                 this.loadInvoice(selectedRows[0]);
-                this.scrollToAdd();
+                this.showForm();
             },
             loadInvoice(invoice) {
                 if (!invoice) return;
@@ -1019,10 +1031,10 @@
             saveInvoice() {
                 this.isLoading = true;
                 this.setMessage('', 'info');
-                if (!this.customerId) { this.setMessage('Choose a customer before saving.', 'error'); this.scrollToAdd(); return; }
-                if (!this.currencyId) { this.setMessage('Choose a currency before saving.', 'error'); this.scrollToAdd(); return; }
+                if (!this.customerId) { this.setMessage('Choose a customer before saving.', 'error'); this.showForm(); this.isLoading = false; return; }
+                if (!this.currencyId) { this.setMessage('Choose a currency before saving.', 'error'); this.showForm(); this.isLoading = false; return; }
                 const lineRows = this.detailsList.filter((detail) => !this.isLegacyTaxRow(detail));
-                if (!lineRows.length) { this.setMessage('Add at least one invoice detail row before saving.', 'error'); this.scrollToAdd(); return; }
+                if (!lineRows.length) { this.setMessage('Add at least one invoice detail row before saving.', 'error'); this.showForm(); this.isLoading = false; return; }
                 let hasZeroQuantity = lineRows.some(detail => !detail.quantity && detail.quantity !== null);
                 if (hasZeroQuantity) {
                     this.toastHandler('warning', 'One or more items have quantity 0. Please correct before saving.');
@@ -1080,7 +1092,7 @@
                 const account = this.accounts.find((item) => item.id === this.accountId);
                 // The wand sets this.invoiceNumber; if the user never used it we still fall
                 // back to the same generator, so nothing is silently invented elsewhere.
-              /*  if (!this.invoiceNumber) this.invoiceNumber = this.peekInvoiceNumber();
+                /*  if (!this.invoiceNumber) this.invoiceNumber = this.peekInvoiceNumber();
                 const invoiceNumber = this.invoiceNumber;
                 const batchNumber = this.batchNumber || `BATCH-${invoiceNumber.split('-').pop()}`;*/
                 const invoiceReference = this.peekInvoiceNumber();
@@ -1097,8 +1109,8 @@
                 });
                 const vatLevy = this.appliedVatLevy();
                 const invoice = {
-                    invoiceNumber:this.invoiceNumber, batchNumber:this.batchNumber,
-                    status:0,
+                    invoiceNumber: this.invoiceNumber, batchNumber: this.batchNumber,
+                    status: 0,
                     customerId: this.customerId, customerName: customer ? customer.name : this.customerName,
                     accountNumber: customer ? customer.accountNumber || '' : this.accountNumber,
                     address: customer ? customer.address || '' : this.address,
@@ -1137,6 +1149,8 @@
                             this.toastHandler('', 'Invoice updated.');
                             this.isLoading = false;
                             await this.getArInvoices();
+                            this.createNewInvoice();
+                            this.showList();
                         })
                         .catch(async err => {
                             this.toastHandler('error', 'Unable to update invoice.');
@@ -1145,13 +1159,14 @@
                         });
 
                 } else {
-                    axios.post('/Ar/CreateInvoice', invoice,
-                    )
+                    axios.post('/Ar/CreateInvoice', invoice)
                         .then(async response => {
                             if (response.data.result.code === 200) {
                                 this.toastHandler('', 'Invoice saved.');
                                 this.isLoading = false;
                                 await this.getArInvoices();
+                                this.createNewInvoice();
+                                this.showList();
                             } else {
                                 this.toastHandler('error', response.data.result.message);
                                 this.isLoading = false;
@@ -1161,7 +1176,6 @@
                         .catch(err => {
                             this.isLoading = false;
                             this.toastHandler('error', 'Unable to save invoice.');
-
                         });
                 }
             },

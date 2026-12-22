@@ -19,51 +19,67 @@ Layout = "~/Views/Shared/_adminArLayout.cshtml";
 
     <div id="app">
         <div class="card" data-card-title="Quotations">
-            <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
-                <button type="button" @@click="createNewQuotation" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
-                    <i class="bi bi-plus-lg mr-1"></i>New
-                </button>
-                <button type="button" @@click="setCurrentQuotation" class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
-                    <i class="bi bi-pencil-square mr-1"></i>Edit
-                </button>
-                <button type="button" @@click="deleteSelectedQuotations" class="border border-rose-600 text-rose-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-600 hover:text-white">
-                    <i class="bi bi-trash mr-1"></i>Delete
-                </button>
-                <button type="button" @@click="convertToInvoice" class="border border-emerald-600 text-emerald-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-emerald-600 hover:text-white">
-                    <i class="bi bi-arrow-left-right mr-1"></i>Convert to Invoice
-                </button>
-            
+
+            <!-- ============================================================
+                 LIST VIEW (table) — hidden while the editor is showing
+                 ============================================================ -->
+            <div v-show="viewMode === 'list'">
+                <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
+                    <button type="button" @@click="createNewQuotation" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
+                        <i class="bi bi-plus-lg mr-1"></i>New
+                    </button>
+                    <button type="button" @@click="setCurrentQuotation" class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                        <i class="bi bi-pencil-square mr-1"></i>Edit
+                    </button>
+                    <button type="button" @@click="deleteSelectedQuotations" class="border border-rose-600 text-rose-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-600 hover:text-white">
+                        <i class="bi bi-trash mr-1"></i>Delete
+                    </button>
+                    <button type="button" @@click="convertToInvoice" class="border border-emerald-600 text-emerald-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-emerald-600 hover:text-white">
+                        <i class="bi bi-arrow-left-right mr-1"></i>Convert to Invoice
+                    </button>
+
+                </div>
+
+                <data-grid
+                    ref="quotations"
+                    title="Quotation List"
+                    :columns="quotationColumns"
+                    :data="quotationList"
+                    :child="quotationDetailChild"
+                    :theme="theme"
+                    row-id="id"
+                    label-key="quotationNumber"
+                    item-label="quotation"
+                    item-label-plural="quotations"
+                    :page-size="5"
+                    :selectable="true"
+                    :actions="false"
+                    data-density="compact"
+                    :allow-add="false"
+                    :allow-edit="false"
+                    :allow-delete="false"
+                    :loading="isShimmerLoading">
+                </data-grid>
             </div>
 
-            <data-grid
-                ref="quotations"
-                title="Quotation List"
-                :columns="quotationColumns"
-                :data="quotationList"
-                :child="quotationDetailChild"
-                :theme="theme"
-                row-id="id"
-                label-key="quotationNumber"
-                item-label="quotation"
-                item-label-plural="quotations"
-                :page-size="5"
-                :selectable="true"
-                :actions="false"
-                data-density="compact"
-                :allow-add="false"
-                :allow-edit="false"
-                :allow-delete="false"
-                :loading="isShimmerLoading">
-            </data-grid>
-
+            <!-- ============================================================
+                 FORM VIEW (editor) — hidden while the table is showing
+                 ============================================================ -->
+            <div v-show="viewMode === 'form'">
             <div id="add" class="my-5">
-                <section id="quotation-editor" class="scroll-mt-4 rounded-xl p-4 sm:p-5">
+                <section id="quotation-editor" class="rounded-xl p-4 sm:p-5">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="text-base font-semibold text-slate-900">{{ isEditing ? 'Edit quotation' : 'New quotation' }}</h2>
                             <p v-if="quotationNumber" class="text-xs text-slate-500 mt-1">Ref: {{ quotationNumber }} <span v-if="isConvertedToInvoice" class="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700"><i class="bi bi-check-circle mr-1"></i>Converted to Invoice</span></p>
                         </div>
-                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{{ quotationNumber || 'Quotation number assigned on save' }}</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" @@click="backToList"
+                                    class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                                <i class="bi bi-arrow-left mr-1"></i>Back to List
+                            </button>
+                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{{ quotationNumber || 'Quotation number assigned on save' }}</span>
+                        </div>
                     </div>
 
                     <div v-if="formMessage" class="mb-4 rounded-lg border px-3 py-2 text-sm"
@@ -113,7 +129,7 @@ Layout = "~/Views/Shared/_adminArLayout.cshtml";
                             <textarea v-model.trim="notes" rows="2" placeholder="Notes / terms & conditions" class="input-control rounded-lg"></textarea>
                         </label>
 
-                    
+
                         <label v-if="isEditing" class="label flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2.5 text-sm text-slate-700">
                             <input v-model="isConvertedToInvoice" type="checkbox" disabled class="input-control"> Converted to Invoice
                         </label>
@@ -189,6 +205,8 @@ Layout = "~/Views/Shared/_adminArLayout.cshtml";
                     </div>
                 </section>
             </div>
+            </div>
+            <!-- /form view -->
         </div>
     </div>
 </div>

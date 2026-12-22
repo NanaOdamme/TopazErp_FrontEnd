@@ -5,133 +5,167 @@
 
 <div class="content" id="app">
     <!-- Page Header & Breadcrumbs -->
-    <div class="mb-6 content-header">
-        <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
-            <span>GL</span>
-            <i class="bi bi-chevron-right text-xs"></i>
-            <span class="text-blue-600 font-medium">Dashboard</span>
+  <section class="relative mb-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-700/70 dark:bg-slate-800">
+    <div class="pointer-events-none absolute -right-24 -top-32 h-72 w-72 rounded-full bg-gradient-to-br from-blue-400/25 via-cyan-300/15 to-transparent blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-36 left-1/3 h-64 w-64 rounded-full bg-gradient-to-tr from-emerald-300/20 to-transparent blur-3xl"></div>
+    <div class="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-gradient-to-l from-slate-50 to-transparent dark:from-slate-900/40 dark:to-transparent"></div>
+
+    <div class="relative flex flex-wrap items-start justify-between gap-6 p-6">
+        <div class="min-w-0">
+            <h2 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                General Ledger
+            </h2>
+            <p class="mt-1 max-w-xl text-sm text-slate-500 dark:text-slate-400">
+                Financial control centre — journals, vouchers, account balances and chart of accounts at a glance.
+            </p>
+
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    <span class="relative flex h-1.5 w-1.5">
+                        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                    </span>
+                    Live
+                </span>
+
+                <span v-if="periodLabel"
+                      class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                    <i class="bi bi-calendar3"></i>
+                    {{ periodLabel }}
+                </span>
+            </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <div class="page-title">
-                <h2 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-                    General Ledger Dashboard
-                </h2>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    Financial control center — journals, vouchers, payables and chart of accounts at a glance.
-                </p>
-            </div>
-
-            <div class="flex items-center gap-2.5">
-                <span v-if="periodLabel"
-                      class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-gray-300">
-                    <i class="bi bi-calendar3 text-blue-500"></i>
-                    <span>{{ periodLabel }}</span>
-                </span>
-                <button type="button"
-                        @@click="loadData"
-                        :disabled="isLoading"
-                        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition disabled:cursor-not-allowed disabled:opacity-60">
-                    <i class="bi" :class="isLoading ? 'bi-arrow-repeat animate-spin' : 'bi-arrow-clockwise'"></i>
-                    <span>{{ isLoading ? 'Loading...' : 'Refresh' }}</span>
-                </button>
-            </div>
+        <div class="flex flex-wrap items-end gap-2.5">
+            <button type="button"
+                    v-on:click="loadData"
+                    :disabled="isLoading"
+                    class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:from-blue-600 hover:to-emerald-600 hover:shadow-blue-600/30 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60 dark:focus:ring-blue-900/50">
+                <i class="bi bi-arrow-clockwise" :class="{ 'animate-spin': isLoading }"></i>
+                <span>{{ isLoading ? 'Loading...' : 'Refresh' }}</span>
+            </button>
         </div>
     </div>
+</section>
 
     <!-- Quick Actions -->
-    <div class="card mb-6" data-card-title="Quick Actions">
-        <div class="flex flex-wrap items-center gap-2.5 p-4">
-            <a href="/GeneralLedger/CreateJournal"
-               class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400 dark:hover:bg-slate-700">
-                <i class="bi bi-journal-plus"></i> New Journal
-            </a>
-            <a href="/GeneralLedger/SupplierPaymentVoucher"
-               class="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-400 dark:hover:bg-slate-700">
-                <i class="bi bi-cash-stack"></i> Supplier Payment Voucher
-            </a>
-            <a href="/GeneralLedger/JournalHistory"
-               class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
-                <i class="bi bi-clock-history"></i> Journal History
-            </a>
-            <a href="/GeneralLedger/VoucherHistory"
-               class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
-                <i class="bi bi-receipt"></i> Voucher History
-            </a>
-            <a href="/GeneralLedger/CoaDetails"
-               class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
-                <i class="bi bi-diagram-3"></i> Chart of Accounts
-            </a>
-            <a href="/GeneralLedger/Suppliers"
-               class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
-                <i class="bi bi-truck"></i> Suppliers
-            </a>
-        </div>
+   <div class="mb-6 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700/70 dark:bg-slate-800" data-card-title="Quick Actions">
+    <div class="flex flex-wrap items-center gap-2">
+
+        <a href="/GeneralLedger/CreateJournal"
+           class="group inline-flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-100 hover:shadow-sm dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/20">
+            <i class="bi bi-journal-plus transition group-hover:scale-110"></i>
+            New Journal
+        </a>
+
+        <a href="/GeneralLedger/SupplierPaymentVoucher"
+           class="group inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-100 hover:shadow-sm dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20">
+            <i class="bi bi-cash-stack transition group-hover:scale-110"></i>
+            Supplier Payment Voucher
+        </a>
+
+        <a href="/GeneralLedger/JournalHistory"
+           class="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300 dark:hover:bg-slate-700/60">
+            <i class="bi bi-clock-history"></i>
+            Journal History
+        </a>
+
+        <a href="/GeneralLedger/VoucherHistory"
+           class="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300 dark:hover:bg-slate-700/60">
+            <i class="bi bi-receipt"></i>
+            Voucher History
+        </a>
+
+        <a href="/GeneralLedger/CoaDetails"
+           class="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300 dark:hover:bg-slate-700/60">
+            <i class="bi bi-diagram-3"></i>
+            Chart of Accounts
+        </a>
+
+        <a href="/GeneralLedger/Suppliers"
+           class="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300 dark:hover:bg-slate-700/60">
+            <i class="bi bi-truck"></i>
+            Suppliers
+        </a>
+
     </div>
-
+</div>
     <!-- KPI Cards -->
-    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <!-- GL Accounts -->
-        <div class="card flex items-center gap-4 p-5">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400">
-                <i class="bi bi-journal-bookmark-fill text-2xl"></i>
-            </div>
-            <div class="min-w-0">
-                <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Active GL Accounts</p>
-                <h3 v-if="!isLoading" class="text-2xl font-bold text-gray-900 dark:text-white">{{ formatInt(accountCount) }}</h3>
-                <div v-else class="h-8 w-20 animate-pulse rounded bg-slate-200 dark:bg-slate-700"></div>
-                <p class="mt-0.5 text-xs text-gray-400">Posted to the chart of accounts</p>
-            </div>
-        </div>
+   <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
-        <!-- Journal Batches -->
-        <div class="card flex items-center gap-4 p-5">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
-                <i class="bi bi-journal-text text-2xl"></i>
-            </div>
+    <!-- Active GL Accounts -->
+    <article class="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/60 dark:border-slate-700/70 dark:bg-slate-800 dark:hover:shadow-slate-900/60">
+        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 to-cyan-500"></div>
+        <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-                <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Journal Batches</p>
-                <h3 v-if="!isLoading" class="text-2xl font-bold text-gray-900 dark:text-white">{{ formatInt(journalHeaders.length) }}</h3>
-                <div v-else class="h-8 w-20 animate-pulse rounded bg-slate-200 dark:bg-slate-700"></div>
-                <p v-if="!isLoading" class="mt-0.5 text-xs">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Active GL Accounts</p>
+                <h3 v-if="!isLoading" class="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">{{ formatInt(accountCount) }}</h3>
+                <div v-else class="mt-2 h-9 w-20 animate-pulse rounded bg-slate-200 dark:bg-slate-700"></div>
+                <p class="mt-1 truncate text-xs text-slate-400 dark:text-slate-500">Posted to the chart of accounts</p>
+            </div>
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition duration-300 group-hover:scale-110 group-hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-300">
+                <i class="bi bi-journal-bookmark-fill text-lg"></i>
+            </span>
+        </div>
+    </article>
+
+    <!-- Journal Batches -->
+    <article class="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/60 dark:border-slate-700/70 dark:bg-slate-800 dark:hover:shadow-slate-900/60">
+        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 to-teal-500"></div>
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Journal Batches</p>
+                <h3 v-if="!isLoading" class="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">{{ formatInt(journalHeaders.length) }}</h3>
+                <div v-else class="mt-2 h-9 w-20 animate-pulse rounded bg-slate-200 dark:bg-slate-700"></div>
+                <p v-if="!isLoading" class="mt-1 truncate text-xs">
                     <span class="font-semibold text-emerald-600 dark:text-emerald-400">{{ postedCount }} posted</span>
-                    <span class="text-gray-400"> · </span>
+                    <span class="text-slate-400"> · </span>
                     <span class="font-semibold text-amber-600 dark:text-amber-400">{{ pendingCount }} pending</span>
                 </p>
             </div>
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition duration-300 group-hover:scale-110 group-hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <i class="bi bi-journal-text text-lg"></i>
+            </span>
         </div>
+    </article>
 
-        <!-- Vouchers (30 days) -->
-        <div class="card flex items-center gap-4 p-5">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
-                <i class="bi bi-credit-card-2-front text-2xl"></i>
-            </div>
+    <!-- Vouchers -->
+    <article class="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/60 dark:border-slate-700/70 dark:bg-slate-800 dark:hover:shadow-slate-900/60">
+        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-400 to-emerald-500"></div>
+        <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-                <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Vouchers · Last 30 Days</p>
-                <h3 v-if="!isLoading" class="text-2xl font-bold text-gray-900 dark:text-white">{{ formatInt(voucherTotalCount) }}</h3>
-                <div v-else class="h-8 w-20 animate-pulse rounded bg-slate-200 dark:bg-slate-700"></div>
-                <p v-if="!isLoading" class="mt-0.5 text-xs font-mono font-semibold text-gray-600 dark:text-gray-300">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Vouchers · Last 30 Days</p>
+                <h3 v-if="!isLoading" class="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">{{ formatInt(voucherTotalCount) }}</h3>
+                <div v-else class="mt-2 h-9 w-20 animate-pulse rounded bg-slate-200 dark:bg-slate-700"></div>
+                <p v-if="!isLoading" class="mt-1 truncate text-xs font-mono font-semibold text-slate-600 dark:text-slate-300">
                     GHS {{ formatNumber(voucherTotalValue) }}
                 </p>
             </div>
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600 transition duration-300 group-hover:scale-110 group-hover:bg-cyan-100 dark:bg-cyan-500/10 dark:text-cyan-300">
+                <i class="bi bi-credit-card-2-front text-lg"></i>
+            </span>
         </div>
+    </article>
 
-        <!-- Payables -->
-        <div class="card flex items-center gap-4 p-5">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
-                <i class="bi bi-cash-coin text-2xl"></i>
-            </div>
+    <!-- Total Payables -->
+    <article class="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/60 dark:border-slate-700/70 dark:bg-slate-800 dark:hover:shadow-slate-900/60">
+        <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 to-green-600"></div>
+        <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-                <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Total Payables</p>
-                <h3 v-if="!isLoading" class="text-xl font-bold font-mono text-gray-900 dark:text-white">{{ formatNumber(payables.totalBalance || 0) }}</h3>
-                <div v-else class="h-8 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700"></div>
-                <p v-if="!isLoading" class="mt-0.5 text-xs text-gray-400">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Total Payables</p>
+                <h3 v-if="!isLoading" class="mt-2 text-2xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">{{ formatNumber(payables.totalBalance || 0) }}</h3>
+                <div v-else class="mt-2 h-9 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700"></div>
+                <p v-if="!isLoading" class="mt-1 truncate text-xs text-slate-400 dark:text-slate-500">
                     {{ payables.activeSupplierCount || 0 }} active of {{ payables.supplierCount || 0 }} suppliers
                 </p>
             </div>
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition duration-300 group-hover:scale-110 group-hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <i class="bi bi-cash-coin text-lg"></i>
+            </span>
         </div>
-    </div>
+    </article>
 
+</div>
     <!-- Charts Row -->
     <div class="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <!-- Journal value by month -->

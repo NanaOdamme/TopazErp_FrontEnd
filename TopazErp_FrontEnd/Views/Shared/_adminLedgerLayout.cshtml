@@ -115,18 +115,10 @@
     <link rel="stylesheet" href="~/css/shell.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/card.css" asp-append-version="true" />
 
-    <!-- Syncfusion EJ1 / Essential JavaScript & Report Viewer -->
-    <script src="~/ejassets/scripts/jsrender.min.js"></script>
-    <script src="~/ejassets/scripts/ej.web.all.min.js"></script>
-    <script src="~/js/bold.report-viewer.min.js"></script>
-    <link href="~/ejassets/ejthemes/office-365/ej.web.all.min.css" rel="stylesheet" />
+  
     <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 
-    <script>
-        var abp = abp || {};
-        abp.appPath = '@Url.Content("~/")';
-        var reportApiBaseUrl = 'http://108.181.191.134:78/api/ReportApi';
-    </script>
+
 
     @await RenderSectionAsync("Styles", required: false)
 
@@ -223,7 +215,7 @@
     </style>
 </head>
 
-<body class="h-full min-h-full bg-slate-50 font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200">
+<body class="h-full min-h-full font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200">
 
 @* ══════════════════════════════ SIDEBAR ══════════════════════════════ *@
 <aside class="app-sidebar" id="appSidebar" aria-label="Main navigation">

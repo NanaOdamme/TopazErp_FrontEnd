@@ -109,6 +109,9 @@
                 theme: '#0645e7',
                 emptyGuid: EMPTY_GUID,
 
+                // 'list' = table view, 'form' = add/edit view (hide/show, no scrolling)
+                viewMode: 'list',
+
                 isLoading: false,
                 isShimmerLoading: false,
                 isSettingSupplier: false,
@@ -160,15 +163,24 @@
         },
 
         methods: {
-            scrollToAdd() {
+            // ================================================================
+            // VIEW SWITCHING (hide/show instead of scrolling)
+            // ================================================================
+            showForm() {
+                this.viewMode = 'form';
                 this.$nextTick(() => {
-                    const element = document.querySelector('#add');
-                    if (!element) {
-                        console.error('Cannot find #add. Check where the div is rendered.');
-                        return;
-                    }
-                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    const el = document.getElementById('accountNumber');
+                    if (el) el.focus({ preventScroll: true });
                 });
+            },
+
+            showList() {
+                this.viewMode = 'list';
+            },
+
+            backToList() {
+                this.viewMode = 'list';
+                this.resetSupplierFields();
             },
 
             // ================================================================
@@ -307,7 +319,7 @@
 
                     this.currentSystemNumber =
                         systemNumbers.find((sn) => sn.key === 'supplier-account-id') || null;
-               
+
                     return this.currentSystemNumber;
                 } catch (error) {
                     console.error('Error fetching system numbers:', error);
@@ -402,8 +414,6 @@
             // LOAD / RESET THE FORM
             // ================================================================
             async setCurrentSupplier(supplier = null) {
-                this.scrollToAdd();
-
                 if (this.isSettingSupplier) return;
 
                 let record = null;
@@ -458,6 +468,9 @@
                     };
 
                     this.loadedSupplierId = this.supplierId;
+
+                    // Show the form (hide the table) now that the record is loaded.
+                    this.showForm();
                 } catch (error) {
                     console.error('setCurrentSupplier failed:', error);
                     this.toastHandler('error', 'Unable to load the supplier details.');
@@ -504,15 +517,17 @@
                     grid.clearSelection();
                 }
 
+                // Only focus when the form is actually visible.
                 this.$nextTick(() => {
+                    if (this.viewMode !== 'form') return;
                     const accountInput = document.getElementById('accountNumber');
-                    if (accountInput) accountInput.focus();
+                    if (accountInput) accountInput.focus({ preventScroll: true });
                 });
             },
 
             newSupplier() {
                 this.resetSupplierFields();
-                this.scrollToAdd();
+                this.showForm();
             },
 
             onGridRowClick(event) {
@@ -710,11 +725,9 @@
                             return;
                         }
 
-                        const updatedId = body.result?.id || body.id || this.supplierId;
                         await this.getSuppliers();
-
-                        const refreshed = this.getSupplierDetails(updatedId);
-                        if (refreshed) await this.setCurrentSupplier(refreshed);
+                        this.resetSupplierFields();
+                        this.showList();
 
                         this.toastHandler('success', body.message || 'Supplier updated successfully.');
                         return;
@@ -736,12 +749,9 @@
                             .catch((err) => console.error('Failed to update system number:', err));
                     }
 
-                    const createdId = body.result?.id || body.id;
                     await this.getSuppliers();
-
-                    const created = createdId ? this.getSupplierDetails(createdId) : null;
-                    if (created) await this.setCurrentSupplier(created);
-                    else this.resetSupplierFields();
+                    this.resetSupplierFields();
+                    this.showList();
 
                     this.toastHandler('success', body.message || 'Supplier created successfully.');
                 } catch (error) {
@@ -876,6 +886,7 @@
                     }
 
                     await this.getSuppliers();
+                    this.showList();
 
                     this.toastHandler(
                         'success',
@@ -944,6 +955,7 @@
                     }
 
                     this.resetSupplierFields();
+                    this.showList();
                     await this.getSuppliers();
 
                     this.toastHandler('success', 'Supplier deleted successfully.');
@@ -993,6 +1005,7 @@
             this.isShimmerLoading = false;
 
             // Deep link: /SharedResource/Suppliers?id=...
+            // setCurrentSupplier() now switches to the form view automatically.
             const queryId = new URLSearchParams(window.location.search).get('id');
             if (queryId) {
                 const target = this.getSupplierDetails(queryId);

@@ -98,6 +98,9 @@
                 theme: '#0645e7',
                 theme1: '#373737',
 
+                // 'list' = voucher register view, 'form' = add/edit voucher (hide/show, no scrolling)
+                viewMode: 'list',
+
                 isLoading: false,
                 isShimmerLoading: false,
                 emptyGuid: EMPTY_GUID,
@@ -290,16 +293,27 @@
             /* ==================================================================
              * SHELL
              * ================================================================== */
-            scrollToAdd() {
-                this.$nextTick(() => {
-                    const element = document.querySelector('#add');
-                    if (!element) {
-                        console.error('Cannot find #add. Check where the div is rendered.');
-                        return;
-                    }
-                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
+            // ================================================================
+            // VIEW SWITCHING (hide/show instead of scrolling)
+            // ================================================================
+            showForm() {
+                this.viewMode = 'form';
             },
+
+            showList() {
+                this.viewMode = 'list';
+            },
+
+            backToList() {
+                this.viewMode = 'list';
+                this.resetVoucherFields();
+
+                const grid = this.$refs.vouchers;
+                if (grid && typeof grid.clearSelection === 'function') {
+                    grid.clearSelection();
+                }
+            },
+
             toastHandler(type, message = 'An unexpected error occurred.') {
                 if (typeof Swal === 'undefined') {
                     console.log(`[${type}] ${message}`);
@@ -506,7 +520,7 @@
                 this.voucherList = list.map(voucher => {
                     const entryDate = loadedDate(voucher.voucherEntryDate);
                     const payDate = loadedDate(voucher.paymentDate);
-                    const voucherDate = entryDate
+                    const voucherDate = entryDate;
 
                     const row = {
                         ...voucher,
@@ -608,9 +622,9 @@
             getInvoiceDetails(id) {
                 return (this.invoiceList || []).find(a => sameId(a.id, id));
             },
-          /*  getVoucherDetails(id) {
-                return (this.voucherList || []).find(a => sameId(a.id, id));
-            },*/
+            /*  getVoucherDetails(id) {
+                  return (this.voucherList || []).find(a => sameId(a.id, id));
+              },*/
             getVoucherDetails() {
                 const grid = this.$refs.vouchers;
                 if (!grid) return null;
@@ -904,7 +918,6 @@
                     voucher.isDeleted !== true &&
                     !sameId(voucher.id, this.voucherId)
                 );
-                
 
                 if (openVoucher) {
                     this.toastHandler('warning', 'Please post the outstanding payment for this invoice before proceeding.');
@@ -1016,7 +1029,6 @@
             async setCurrentVoucher(voucher) {
                 if (this.isSettingVoucher) return;
 
-                this.scrollToAdd();
                 let info = null;
                 if (voucher && typeof voucher === 'object') {
                     info = voucher;
@@ -1037,7 +1049,7 @@
                     this.toastHandler('warning', 'Please select a voucher first.');
                     return;
                 }
-                
+
                 // Suppress watchers while hydrating
                 this.isSettingVoucher = true;
 
@@ -1202,6 +1214,9 @@
 
                     this.loadedVoucherDetails = Array.isArray(info.details) ? info.details : [];
                     this.loadedVoucherId = info.id;
+
+                    // Show the form (hide the table) now that the voucher is loaded.
+                    this.showForm();
                 } catch (error) {
                     console.error('setCurrentVoucher failed:', error);
                     this.toastHandler('error', 'Unable to load the voucher details.');
@@ -1303,7 +1318,7 @@
 
             newVoucher() {
                 this.resetVoucherFields();
-                this.scrollToAdd();
+                this.showForm();
             },
 
             clearForm() {
@@ -1479,33 +1494,22 @@
                     // ---------- UPDATE ----------
                     if (this.voucherId) {
                         payload.id = this.voucherId;
-                        const response = await axios.put(ENDPOINTS.updateVoucher, payload);
-                        const body = response.data || {};
-                        const updatedId = body.id || body.voucherId || this.voucherId;
+                        await axios.put(ENDPOINTS.updateVoucher, payload);
 
                         await this.getVouchers();
-                        const row = await this.findVoucherById(updatedId);
-                        if (row) await this.setCurrentVoucher(row);
+                        this.resetVoucherFields();
+                        this.showList();
 
                         this.toastHandler('', 'Voucher updated.');
                         return;
                     }
 
                     // ---------- CREATE ----------
-                    const response = await axios.post(ENDPOINTS.createVoucher, payload);
-                    const body = response.data || {};
-                    const createdId = body.id || body.voucherId;
+                    await axios.post(ENDPOINTS.createVoucher, payload);
 
                     await this.getVouchers();
-
-                    const created = createdId ? await this.findVoucherById(createdId) : null;
-
-                    if (created) {
-                        await this.setCurrentVoucher(created);
-                    } else {
-                        if (createdId) this.voucherId = createdId;
-                        if (body.voucherNumber) this.voucherNumber = body.voucherNumber;
-                    }
+                    this.resetVoucherFields();
+                    this.showList();
 
                     this.toastHandler('', 'Voucher saved.');
 
@@ -1658,7 +1662,7 @@
                     this.isShimmerLoading = false;
                 }
             },
-            /* ==================================================================  
+            /* ==================================================================
              * POST
              * ================================================================== */
             async postSelectedVouchers() {
@@ -1713,7 +1717,7 @@
                             'error',
                             res.data.result.message || 'unable to post vouchers.'
                         );
-                        return
+                        return;
                     }
 
                     if (grid.clearSelection) {

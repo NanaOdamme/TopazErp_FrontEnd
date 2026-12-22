@@ -2,11 +2,6 @@
     ViewBag.Title = "Payment Vouchers";
     Layout = "~/Views/Shared/_adminApLayout.cshtml";
 }
-<style>
-    #add {
-        scroll-margin-top: 80px;
-    }
-</style>
 
 <div class="content">
     <div class="mb-6 content-header">
@@ -19,53 +14,68 @@
 
     <div id="app" class="space-y-6">
         <div class="card" data-card-title="Payment Vouchers">
-
-            <!-- ============================== TOOLBAR ============================== -->
-            <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
-                <button type="button" @@click="newVoucher" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
-                    <i class="bi bi-plus-lg mr-1"></i>New
-                </button>
-                <button type="button" @@click="setCurrentVoucher()" class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
-                    <i class="bi bi-pencil-square mr-1"></i>Edit
-                </button>
-                <button type="button" @@click="deleteVoucher()" class="border border-rose-600 text-rose-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-600 hover:text-white">
-                    <i class="bi bi-trash mr-1"></i>Delete
-                </button>
-                <button type="button" @@click="postSelectedVouchers" class="border border-indigo-600 text-indigo-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-indigo-600 hover:text-white">
-                    <i class="bi bi-send-check mr-1"></i>Post
-                </button>
-        
-                <button type="button" @@click="clearForm" class="border border-gray-400 text-gray-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-gray-500 hover:text-white">
-                    <i class="bi bi-arrow-counterclockwise mr-1"></i>Reset
-                </button>
-            </div>
-
-            <!-- ============================== VOUCHER REGISTER ============================== -->
             <div id="voucherApp">
-                <data-grid
-                    ref="vouchers"
-                    title="Payment Vouchers"
-                    :columns="voucherColumns"
-                    :data="voucherList"
-                    :child="voucherDetailsGrid"
-                    :theme="theme"
-                    row-id="id"
-                    label-key="voucherNumber"
-                    storage-key="ap-payment-voucher-register"
-                    item-label="voucher"
-                    item-label-plural="vouchers"
-                    add-label="Add Voucher"
-                    :page-size="5"
-                    :selectable="true"
-                    :allow-add="false"
-                    :allow-edit="false"
-                    :allow-delete="false"
-                    group-header="voucherYear"
-                    :loading="isShimmerLoading">
-                </data-grid>
 
+                <!-- ============================================================
+                     LIST VIEW (table) — hidden while the form is showing
+                     ============================================================ -->
+                <div v-show="viewMode === 'list'">
+                    <!-- ============================== TOOLBAR ============================== -->
+                    <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
+                        <button type="button" @@click="newVoucher" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
+                            <i class="bi bi-plus-lg mr-1"></i>New
+                        </button>
+                        <button type="button" @@click="setCurrentVoucher()" class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                            <i class="bi bi-pencil-square mr-1"></i>Edit
+                        </button>
+                        <button type="button" @@click="deleteVoucher()" class="border border-rose-600 text-rose-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-600 hover:text-white">
+                            <i class="bi bi-trash mr-1"></i>Delete
+                        </button>
+                        <button type="button" @@click="postSelectedVouchers" class="border border-indigo-600 text-indigo-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-indigo-600 hover:text-white">
+                            <i class="bi bi-send-check mr-1"></i>Post
+                        </button>
+
+                        <button type="button" @@click="clearForm" class="border border-gray-400 text-gray-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-gray-500 hover:text-white">
+                            <i class="bi bi-arrow-counterclockwise mr-1"></i>Reset
+                        </button>
+                    </div>
+
+                    <!-- ============================== VOUCHER REGISTER ============================== -->
+                    <data-grid
+                        ref="vouchers"
+                        title="Payment Vouchers"
+                        :columns="voucherColumns"
+                        :data="voucherList"
+                        :child="voucherDetailsGrid"
+                        :theme="theme"
+                        row-id="id"
+                        label-key="voucherNumber"
+                        storage-key="ap-payment-voucher-register"
+                        item-label="voucher"
+                        item-label-plural="vouchers"
+                        add-label="Add Voucher"
+                        :page-size="5"
+                        :selectable="true"
+                        :allow-add="false"
+                        :allow-edit="false"
+                        :allow-delete="false"
+                        group-header="voucherYear"
+                        :loading="isShimmerLoading">
+                    </data-grid>
+                </div>
+
+                <!-- ============================================================
+                     FORM VIEW — hidden while the table is showing
+                     ============================================================ -->
+                <div v-show="viewMode === 'form'">
                 <div id="add" class="my-5">
-                    <p class="my-4 text-blue-500">Add / Update</p>
+                    <div class="flex items-center justify-between my-4">
+                        <p class="text-blue-500 font-medium">{{ voucherId ? 'Edit Voucher' : 'New Voucher' }}</p>
+                        <button type="button" @@click="backToList"
+                                class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                            <i class="bi bi-arrow-left mr-1"></i>Back to List
+                        </button>
+                    </div>
 
                     <div class="paymentVoucherForm">
 
@@ -323,7 +333,7 @@
                         </div>
 
                         <!-- ======================= TAX LEVIES ======================= -->
-                    
+
                         <div class="mb-4">
                           <div class="flex gap-5">
                             <div>
@@ -340,7 +350,7 @@
                                   <label class="label mb-1.5 block text-sm font-semibold text-gray-700">
                                       {{ tax.name }}
                                   </label>
-                              
+
                                   <button
                                       type="button"
                                       :class="[
@@ -404,12 +414,12 @@
                                     class="input-control"
                                 />
                             </div>
-                        
+
                           </div>
-                        
+
                         </div>
-                   
-                      
+
+
                         <!-- ======================= PAYMENT DETAILS ======================= -->
                         <p class="my-2 text-blue-500">Payment Details</p>
 
@@ -652,7 +662,7 @@
                     </div>
                 </div>
 
-                <!-- ======================= SAVE ======================= -->
+                <!-- ======================= SAVE (inside the form view) ======================= -->
                 <div class="flex justify-end my-2">
                     <button
                         type="button"
@@ -664,6 +674,8 @@
                         {{ isLoading ? 'Saving Voucher...' : (voucherId ? 'Update Voucher' : 'Raise Voucher') }}
                     </button>
                 </div>
+                </div>
+                <!-- /form view -->
             </div>
         </div>
     </div>

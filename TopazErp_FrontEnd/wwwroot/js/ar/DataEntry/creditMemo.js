@@ -74,6 +74,10 @@
         data() {
             return {
                 theme: '#0EA5E9',
+
+                // 'list' = credit memo table view, 'form' = apply-to-invoice panel (hide/show, no scrolling)
+                viewMode: 'list',
+
                 creditMemos: [], // FIXED: was debitMemos
                 isLoading: false,
                 payload: {},
@@ -556,26 +560,47 @@
                 return this.invoiceList.find(a => a.id === id);
             },
 
+            // ================================================================
+            // VIEW SWITCHING (hide/show instead of scrolling)
+            // ================================================================
+            showForm() {
+                this.viewMode = 'form';
+            },
+
+            showList() {
+                this.viewMode = 'list';
+            },
+
+            backToList() {
+                this.viewMode = 'list';
+                this.isApplying = false;
+
+                const grid = this.$refs.creditMemos;
+                if (grid && typeof grid.clearSelection === 'function') {
+                    grid.clearSelection();
+                }
+            },
+
             async applyMemo() {
-                this.isApplying = true;
-                await this.setCurrentMemo();
-                await this.$nextTick();
-                const element = document.querySelector('#apply');
-                if (!element) {
-                    console.error('Cannot find #apply. Check where the div is rendered.');
+                // Load the selected memo first; only open the apply panel (hide the
+                // table) when a memo was actually loaded — this also keeps the
+                // "Please select a credit memo first." warning on the list view.
+                const loaded = await this.setCurrentMemo();
+
+                if (!loaded) {
+                    this.isApplying = false;
                     return;
                 }
-                element.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start'
-                });
+
+                this.isApplying = true;
+                this.showForm();
             },
             getMemoDetails(id) {
                 const grid = this.$refs.creditMemos;
                 if (!grid) return null;
                 return grid.selectedRows()[0] ?? null;
             },
-            async setCurrentMemo(creditMemo = null) { 
+            async setCurrentMemo(creditMemo = null) {
                 if (this.isSettingCreditMemo) return false;
 
                 let creditMemoInfo = null;
@@ -677,7 +702,7 @@
             getBankBranchDetails(id) {
                 return this.bankBranchList.find(a => a.id === id);
             },
-            async applyCreditMemo() { 
+            async applyCreditMemo() {
                 this.isLoading = true;
                 if (this.amountToApply > this.invoiceBalance) {
                     this.toastHandler('warning', 'Credit memo amount exceeds the invoice balance.');
@@ -765,12 +790,15 @@
                 payload.customerId = this.customerId; // FIXED: was supplierId
                 payload.id = this.creditMemoId;
 
+                let appliedSuccessfully = false;
+
                 try{
                     const res = await axios.put(
                         ENDPOINTS.applyMemo,
                         payload,
                     );
                     if (res.data.result.code === 200) {
+                        appliedSuccessfully = true;
                         this.toastHandler('', 'Credit Memo Applied.');
                         this.isLoading = false;
                     } else {
@@ -778,6 +806,10 @@
                         this.isLoading = false;
                     }
                     await this.getCreditMemos();
+
+                    // On success, return to the (refreshed) list; on failure stay on
+                    // the apply panel so the user can correct and retry.
+                    if (appliedSuccessfully) this.backToList();
                 }
                 catch(error) {
                     this.toastHandler('error', 'Unable to Apply Credit Memo.');
@@ -809,7 +841,7 @@
         async mounted() {
             this.isShimmerLoading = true;
             await this.loadLookups();
-            await this.getCreditMemos(); // FIXED: was getDebitMemos
+            await this.getCreditMemos();
             this.isShimmerLoading = false;
         }
     });

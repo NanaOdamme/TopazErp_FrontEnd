@@ -2,11 +2,6 @@
     ViewBag.Title = "Payments";
     Layout = "~/Views/Shared/_adminArLayout.cshtml";
 }
-<style>
-    #add {
-        scroll-margin-top: 80px;
-    }
-</style>
 <div class="content">
     <div class="mb-6 content-header">
         <div class="flex items-center gap-2 text-sm text-gray-500 mb-2">
@@ -20,50 +15,65 @@
 
     <div id="app" class="space-y-6">
             <div class="card" data-card-title="Payments">
-        
-            <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
-                <button type="button" @@click="scrollToAdd" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
-                    <i class="bi bi-plus-lg mr-1"></i>New
-                </button>
-                <button type="button" @@click="setCurrentPayment()" class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
-                    <i class="bi bi-pencil-square mr-1"></i>Edit
-                </button>
-            
-                <button type="button" @@click="cancelSelectedPayments" class="border border-rose-600 text-rose-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-600 hover:text-white">
-                    <i class="bi bi-x-circle mr-1"></i>Cancel
-                </button>
-                <button type="button" @@click="postSelectedPayments" class="border border-indigo-600 text-indigo-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-indigo-600 hover:text-white">
-                    <i class="bi bi-send-check mr-1"></i>Post
-                </button>
-            
-            </div>
                 <div id="paymentApp">
-                    <data-grid
-                        ref="payments"
-                        title="Payments"
-                        :columns="paymentColumns"
-                        :data="paymentList"
-                        :child="paymentInvoices"
-                        :theme="theme"
-                        row-id="id"
-                        label-key="batchNumber"
-                        storage-key="ap-payment-register"
-                        item-label="payment"
-                        item-label-plural="payments"
-                        add-label="Add Payment"
-                        :page-size="5"
-                        :selectable="true"
-                        :allow-add="false" :allow-edit="false" :allow-delete="false"
-                        group-header="currencyName"
-                        :loading="isShimmerLoading">
-                    </data-grid>
-                    
+
+                    <!-- ============================================================
+                         LIST VIEW (table) — hidden while the form is showing
+                         ============================================================ -->
+                    <div v-show="viewMode === 'list'">
+                        <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
+                            <button type="button" @@click="newPayment" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
+                                <i class="bi bi-plus-lg mr-1"></i>New
+                            </button>
+                            <button type="button" @@click="setCurrentPayment()" class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                                <i class="bi bi-pencil-square mr-1"></i>Edit
+                            </button>
+
+                            <button type="button" @@click="cancelSelectedPayments" class="border border-rose-600 text-rose-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-600 hover:text-white">
+                                <i class="bi bi-x-circle mr-1"></i>Cancel
+                            </button>
+                            <button type="button" @@click="postSelectedPayments" class="border border-indigo-600 text-indigo-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-indigo-600 hover:text-white">
+                                <i class="bi bi-send-check mr-1"></i>Post
+                            </button>
+                        </div>
+
+                        <data-grid
+                            ref="payments"
+                            title="Payments"
+                            :columns="paymentColumns"
+                            :data="paymentList"
+                            :child="paymentInvoices"
+                            :theme="theme"
+                            row-id="id"
+                            label-key="batchNumber"
+                            storage-key="ap-payment-register"
+                            item-label="payment"
+                            item-label-plural="payments"
+                            add-label="Add Payment"
+                            :page-size="5"
+                            :selectable="true"
+                            :allow-add="false" :allow-edit="false" :allow-delete="false"
+                            group-header="currencyName"
+                            :loading="isShimmerLoading">
+                        </data-grid>
+                    </div>
+
+                    <!-- ============================================================
+                         FORM VIEW — hidden while the table is showing
+                         ============================================================ -->
+                    <div v-show="viewMode === 'form'">
                     <div id="add" class="my-5">
-                    <p class="my-4 text-blue-500">Add / Update</p>
+                        <div class="flex items-center justify-between my-4">
+                            <p class="text-blue-500 font-medium">{{ paymentId ? 'Edit Payment' : 'Add Payment' }}</p>
+                            <button type="button" @@click="backToList"
+                                    class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                                <i class="bi bi-arrow-left mr-1"></i>Back to List
+                            </button>
+                        </div>
                        <div class="paymentForm">
-                   
+
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 my-4">
-        
+
                 <!-- Customer -->
                 <div>
                     <w-select
@@ -74,9 +84,9 @@
                         label="Customer:"
                         required>
                     </w-select>
-                
+
                 </div>
-        
+
                 <!-- Account Number -->
                 <div>
                     <label for="accountNumber" class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -91,7 +101,7 @@
                          class="input-control"
                     />
                 </div>
-        
+
                 <!-- Payment Date -->
                 <div>
                     <label for="paymentDate" class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -105,7 +115,7 @@
                         class="input-control"
                     />
                 </div>
-        
+
                 <!-- Batch Number -->
                 <div>
                     <label for="batchNumber" class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -120,10 +130,10 @@
                          class="input-control"
                     />
                 </div>
-        
+
                 <!-- Invoice Type -->
                 <div>
-                
+
                     <w-select
                         @@change="onInvoiceTypeChange"
                         v-model="invoiceTypeId"
@@ -134,7 +144,7 @@
                         required>
                     </w-select>
                 </div>
-        
+
                 <!-- Rate -->
                 <div>
                     <label for="invoiceRate" class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -148,7 +158,7 @@
                          class="input-control"
                     />
                 </div>
-        
+
                 <!-- Amount to Pay -->
                 <div>
                     <label for="amountToPay" class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -162,12 +172,12 @@
                         class="input-control"
                     />
                 </div>
-        
+
                 <!-- Pay Currency -->
                 <div>
-            
+
                     <w-select
-                        @@change="onCurrencyChange" 
+                        @@change="onCurrencyChange"
                         v-model="currencyId"
                         :options="currencies"
                         display-key="currencyName"
@@ -176,7 +186,7 @@
                         required>
                     </w-select>
                 </div>
-        
+
                 <!-- Pay Currency Rate -->
                 <div>
                     <label for="buyRate" class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -190,7 +200,7 @@
                         class="input-control"
                     />
                 </div>
-        
+
                 <!-- Apply Payment -->
                 <div>
                    <label  class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -208,7 +218,7 @@
                             />
                             Automatic
                         </label>
-        
+
                         <label for="manual" class="label flex cursor-pointer items-center gap-2 text-sm text-gray-700">
                             <input
                                 id="manual"
@@ -222,7 +232,7 @@
                         </label>
                     </div>
                 </div>
-        
+
                 <!-- Mode of Payment -->
                 <div>
                    <label  class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -240,7 +250,7 @@
                             />
                             Cash
                         </label>
-        
+
                         <label for="cheque" class="label flex cursor-pointer items-center gap-2 text-sm text-gray-700">
                             <input
                                 id="cheque"
@@ -254,7 +264,7 @@
                         </label>
                     </div>
                 </div>
-        
+
                 <!-- Cheque Number -->
                 <div v-if="cheque">
                     <label for="chequeNumber" class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -268,7 +278,7 @@
                         class="input-control"
                     />
                 </div>
-        
+
                 <!-- Organizational Unit -->
                 <div v-if="isOu">
 
@@ -281,10 +291,10 @@
                         required>
                     </w-select>
                 </div>
-        
+
                 <!-- Bank -->
                 <div>
-                
+
                     <w-select
                         @@change="onBankChange"
                         v-model="bankId"
@@ -295,7 +305,7 @@
                        >
                     </w-select>
                 </div>
-        
+
                 <!-- Bank Branch -->
                 <div>
                     <w-select
@@ -307,7 +317,7 @@
                        >
                     </w-select>
                 </div>
-               
+
                 <!-- Reference Number -->
                 <div>
                     <label for="refNumber" class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -321,7 +331,7 @@
                         class="input-control"
                     />
                 </div>
-        
+
                 <!-- Outstanding Credit Memo -->
                 <div>
                     <label for="outstandingCreditMemo" class="label mb-1.5 block text-sm font-semibold text-gray-700">
@@ -336,7 +346,7 @@
                          class="input-control"
                     />
                 </div>
-        
+
                 <!-- Bank GL -->
                 <div>
                     <w-select
@@ -348,7 +358,7 @@
                         required>
                     </w-select>
                 </div>
-        
+
                 <!-- Multi-Currency -->
                 <div class="dark:bg-slate-800 flex items-center gap-2 self-end rounded-lg border dark:border-slate-800 border-gray-200 bg-gray-50 px-3 py-3">
                     <input
@@ -363,7 +373,7 @@
                     </label>
                 </div>
                 <div>
-                
+
                     <w-select
                         v-if="isOu"
                         v-model="ouId"
@@ -377,16 +387,16 @@
             </div>
 
                        </div>
-                       
-                       
-                       
+
+
+
                         <hr/>
                         <button  type="button" @@click="ApplyPayment" class="mt-2 bg-zinc-500 px-2 py-1 rounded text-white">
                             Apply Payment
                         </button>
-                      
+
                         <div class="my-5">
-                        
+
                             <data-grid
                                 ref="invoiceGrid"
                                 title="Invoices Available for Payment"
@@ -408,8 +418,8 @@
                             </data-grid>
                         </div>
                     </div>
-        </div>
-                                                            
+
+                <!-- Actions (now inside the form view, so they hide with it) -->
                 <div class="flex justify-end my-2">
                     <button
                         @@click="savePayment"
@@ -420,11 +430,12 @@
                         {{ isLoading ? 'Saving Payment...' : 'Save Payment' }}
                     </button>
                 </div>
-                
+                    </div>
+                    <!-- /form view -->
+
                 </div>
             </div>
         </div>
-      
+</div>
 
 <script src="~/js/ar/DataEntry/payments.js" asp-append-version="true"></script>
-

@@ -80,6 +80,10 @@
             return {
                 theme: '#0EA5E9',
                 theme1: '#383636',
+
+                // 'list' = payments table view, 'form' = add/edit payment (hide/show, no scrolling)
+                viewMode: 'list',
+
                 customers: [],
                 accounts: [],
                 currencies: [],
@@ -232,16 +236,35 @@
             }
         },
         methods: {
-            scrollToAdd() {
-                this.$nextTick(() => {
-                    const element = document.querySelector('#add');
-                    if (!element) {
-                        console.error('Cannot find #add. Check where the div is rendered.');
-                        return;
-                    }
-                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
+            // ================================================================
+            // VIEW SWITCHING (hide/show instead of scrolling)
+            // ================================================================
+            showForm() {
+                this.viewMode = 'form';
             },
+
+            showList() {
+                this.viewMode = 'list';
+            },
+
+            newPayment() {
+                // Blank payment + (re)populate the invoices grid for the customer
+                // still selected, then show the form.
+                this.resetPaymentFields();
+                if (this.customerId) this.getGridData(this.customerId);
+                this.showForm();
+            },
+
+            backToList() {
+                this.viewMode = 'list';
+                this.resetPaymentFields();
+
+                const grid = this.$refs.payments;
+                if (grid && typeof grid.clearSelection === 'function') {
+                    grid.clearSelection();
+                }
+            },
+
             getBusinessProfile() {
                 axios.get('/SharedResource/GetBusinessProfile').then(response => {
                     if (response.data) {
@@ -260,7 +283,7 @@
                     return [];
                 }
             },
-           
+
             async getPayments() {
                 this.isShimmerLoading = true;
                 const data = await this.fetchList(ENDPOINTS.payments, 'Payments');
@@ -658,7 +681,6 @@
             // PATCH 3: setCurrentPayment - loads allocated + OTHER open invoices
             // ================================================================
             async setCurrentPayment(payment = null) {
-                this.scrollToAdd();
                 if (this.isSettingPayment) return;
                 let paymentInfo = null;
                 if (payment && typeof payment === 'object') paymentInfo = payment;
@@ -726,7 +748,7 @@
                     this.syncInvoiceType(typeId, paymentInfo.invoiceRate ?? paymentInfo.buyRate, paymentInfo.invoiceTypeName);
 
                     // Refresh invoices so balances are current, fallback to cache if fetch fails
-                    const freshInvoices = await this.fetchList(ENDPOINTS.invoices, 'AP invoices');
+                    const freshInvoices = await this.fetchList(ENDPOINTS.invoices, 'AR invoices');
                     if (freshInvoices.length) this.invoices = freshInvoices;
 
                     const allocated = paymentInfo.invoiceList || paymentInfo.invoices || paymentInfo.paymentInvoices || [];
@@ -759,6 +781,9 @@
 
                     // Ensure filtered view still contains the other invoices (updateFilteredInvoices already called)
                     // If user wants to see *all* customer invoices regardless of type, they can clear Invoice Type filter.
+
+                    // Show the form (hide the table) now that the payment is loaded.
+                    this.showForm();
                 } catch (error) {
                     console.error('setCurrentPayment failed:', error);
                     this.toastHandler('error', 'Unable to load the payment details.');
@@ -1031,21 +1056,16 @@
                     if (this.paymentId) {
                         payload.id = this.paymentId;
                         const response = await axios.post(ENDPOINTS.updatePayment, payload);
-                        const body = response.data || {};
-                        const updatedId = body.id || body.paymentId || this.paymentId;
                         await this.getPayments();
-                        const refreshed = (body.id || body.paymentId) ? body : await this.findPaymentById(updatedId);
-                        if (refreshed) await this.setCurrentPayment(refreshed);
+                        this.resetPaymentFields();
+                        this.showList();
                         this.toastHandler('', 'Invoice Payment updated.');
                         return;
                     }
                     const response = await axios.post(ENDPOINTS.createPayment, payload);
-                    const body = response.data.result || {};
-                    const createdId = body.id || body.paymentId || (body.payment && body.payment.id);
                     await this.getPayments();
-                    const created = createdId ? await this.findPaymentById(createdId) : null;
-                    if (created) await this.setCurrentPayment(created);
-                    else if (createdId) this.paymentId = createdId;
+                    this.resetPaymentFields();
+                    this.showList();
                     this.toastHandler('', 'Invoice Payment Created.');
                 } catch (error) {
                     console.error('savePayment failed:', error && error.response ? error.response.data : error);

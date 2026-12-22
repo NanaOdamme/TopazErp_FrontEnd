@@ -108,6 +108,10 @@
                 emptyGuid: EMPTY_GUID,
                 theme: '#0645e7',
                 theme1: '#171717',
+
+                // 'list' = invoice table view, 'form' = invoice editor (hide/show, no scrolling)
+                viewMode: 'list',
+
                 tenantId: null,
                 accounts: [],
                 suppliers: [],
@@ -307,12 +311,23 @@
                 });
             },
 
-            scrollToAdd() {
-                this.$nextTick(() => {
-                    const element = document.getElementById('invoice-editor');
-                    if (element) element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
+            // ================================================================
+            // VIEW SWITCHING (hide/show instead of scrolling)
+            // ================================================================
+            showForm() {
+                this.viewMode = 'form';
             },
+
+            showList() {
+                this.viewMode = 'list';
+            },
+
+            backToList() {
+                // Discard the current editor contents, then show the list.
+                this.createNewInvoice();
+                this.showList();
+            },
+
             setMessage(message, type = 'info') {
                 this.formMessage = message;
                 this.formMessageType = type;
@@ -432,8 +447,6 @@
 
                 this.taxLevyList = this.freshTaxLevies();
                 if (!this.isEditing) this.applyNewInvoiceDefaults();
-
-
             },
             freshTaxLevies() {
                 return this.taxCatalog.map((tax) => ({ ...tax, isApplied: false }));
@@ -758,7 +771,7 @@
                 this.taxLevyList = this.freshTaxLevies(); this.computedTaxLevies = []; this.detailsList = [];
                 this.totalInvoiceAmount = 0; this.amount = 0; this.paidAmount = 0; this.invoiceBalance = 0; this.withHeldAmount = 0;
                 if (this.$refs.invoices && this.$refs.invoices.clearSelection) this.$refs.invoices.clearSelection();
-                this.scrollToAdd();
+                this.showForm();
             },
             getSelectedInvoice() {
                 const grid = this.$refs.invoices;
@@ -775,7 +788,7 @@
                     this.toastHandler('warning', 'Select one invoice to edit.'); return;
                 }
                 this.loadInvoice(selectedRows[0]);
-                this.scrollToAdd();
+                this.showForm();
             },
             loadInvoice(invoice) {
                 if (!invoice) return;
@@ -919,10 +932,10 @@
             saveInvoice() {
                 this.isLoading = true;
                 this.setMessage('', 'info');
-                if (!this.supplierId) { this.setMessage('Choose a supplier before saving.', 'error'); this.scrollToAdd(); return; }
-                if (!this.currencyId) { this.setMessage('Choose a currency before saving.', 'error'); this.scrollToAdd(); return; }
+                if (!this.supplierId) { this.setMessage('Choose a supplier before saving.', 'error'); this.showForm(); this.isLoading = false; return; }
+                if (!this.currencyId) { this.setMessage('Choose a currency before saving.', 'error'); this.showForm(); this.isLoading = false; return; }
                 const lineRows = this.detailsList.filter((detail) => !this.isLegacyTaxRow(detail));
-                if (!lineRows.length) { this.setMessage('Add at least one invoice detail row before saving.', 'error'); this.scrollToAdd(); return; }
+                if (!lineRows.length) { this.setMessage('Add at least one invoice detail row before saving.', 'error'); this.showForm(); this.isLoading = false; return; }
                 let hasZeroQuantity = lineRows.some(detail => !detail.quantity && detail.quantity !== null);
                 if (hasZeroQuantity) {
                     this.toastHandler('warning', 'One or more items have quantity 0. Please correct before saving.');
@@ -969,8 +982,8 @@
                 });
                 const vatLevy = this.appliedVatLevy();
                 const invoice = {
-                    invoiceNumber:this.invoiceNumber, batchNumber:this.batchNumber,
-                    status:0,
+                    invoiceNumber: this.invoiceNumber, batchNumber: this.batchNumber,
+                    status: 0,
                     supplierId: this.supplierId, supplierName: supplier ? supplier.name : this.supplierName,
                     accountNumber: supplier ? supplier.accountNumber || '' : this.accountNumber,
                     address: supplier ? supplier.address || '' : this.address,
@@ -1009,6 +1022,8 @@
                             this.toastHandler('', 'Invoice updated.');
                             this.isLoading = false;
                             await this.getApInvoices();
+                            this.createNewInvoice();
+                            this.showList();
                         })
                         .catch(async err => {
                             this.toastHandler('error', 'Unable to update invoice.');
@@ -1017,13 +1032,14 @@
                         });
 
                 } else {
-                    axios.post('/Ap/CreateInvoice', invoice,
-                    )
+                    axios.post('/Ap/CreateInvoice', invoice)
                         .then(async response => {
                             if (response.data.result.code === 200) {
                                 this.toastHandler('', 'Invoice saved.');
                                 this.isLoading = false;
                                 await this.getApInvoices();
+                                this.createNewInvoice();
+                                this.showList();
                             } else {
                                 this.toastHandler('error', response.data.result.message);
                                 this.isLoading = false;
@@ -1033,7 +1049,6 @@
                         .catch(err => {
                             this.isLoading = false;
                             this.toastHandler('error', 'Unable to save invoice.');
-
                         });
                 }
             },
