@@ -455,17 +455,36 @@
                 if (disposed) return;
                 try {
                     const voucherData = props.voucher;
+                    const nhilR  = voucherData.hasNationalHealthInsuranceLevy ? parseFloat(voucherData.nationalHealthInsuranceLevyRate || 0) : 0;
+                    const getflR = voucherData.hasGetFundLevy ? parseFloat(voucherData.getFundLevyRate || 0) : 0;
+                    const vatR   = voucherData.hasVat ? parseFloat(voucherData.vatRate || 0) : 0;
+                    const cstR   = voucherData.hasCommunicationServiceTax ? parseFloat(voucherData.communicationServiceTaxRate || 0) : 0;
+                    const covidR = voucherData.hasCovidTax ? parseFloat(voucherData.covidTaxRate || 0) : 0;
+                    const totalTaxRate = nhilR + getflR + vatR + cstR + covidR;
+                    const vLines = voucherData.details || voucherData.lines || [];
+                    let taxBase = 0;
+                    if (vLines.length) {
+                        vLines.forEach(line => {
+                            const isWh = Boolean(line.withHold !== undefined ? line.withHold : line.isWithHeld);
+                            if (!isWh) return;
+                            const amt = parseFloat(line.localDebitAmount != null ? line.localDebitAmount : (line.debitAmount != null ? line.debitAmount : (line.amount || 0)));
+                            taxBase += totalTaxRate > 0 ? amt / (1 + totalTaxRate / 100) : amt;
+                        });
+                    } else if (voucherData.hasWithHolding || voucherData.totalWithheld > 0 || voucherData.totalVatWithheld > 0) {
+                        const g = parseFloat(voucherData.grossAmount || 0);
+                        taxBase = totalTaxRate > 0 ? g / (1 + totalTaxRate / 100) : g;
+                    }
                     const summary = {
                         gross: voucherData.grossAmount,
                         net: voucherData.netAmount,
                         retained: voucherData.totalRetained,
                         incomeWithholding: voucherData.totalWithheld,
                         vatWithholding: voucherData.totalVatWithheld,
-                        nhil: (voucherData.hasNationalHealthInsuranceLevy && voucherData.nationalHealthInsuranceLevyRate) ? ((voucherData.grossAmount * voucherData.nationalHealthInsuranceLevyRate) / 100).toFixed(2) : '0.00',
-                        getfund: (voucherData.hasGetFundLevy && voucherData.getFundLevyRate) ? ((voucherData.grossAmount * voucherData.getFundLevyRate) / 100).toFixed(2) : '0.00',
-                        vat: (voucherData.hasVat && voucherData.vatRate) ? ((voucherData.grossAmount * voucherData.vatRate) / 100).toFixed(2) : '0.00',
-                        cst: (voucherData.hasCommunicationServiceTax && voucherData.communicationServiceTaxRate) ? ((voucherData.grossAmount * voucherData.communicationServiceTaxRate) / 100).toFixed(2) : '0.00',
-                        covid: (voucherData.hasCovidTax && voucherData.covidTaxRate) ? ((voucherData.grossAmount * voucherData.covidTaxRate) / 100).toFixed(2) : '0.00',
+                        nhil: nhilR > 0 ? ((taxBase * nhilR) / 100).toFixed(2) : '0.00',
+                        getfund: getflR > 0 ? ((taxBase * getflR) / 100).toFixed(2) : '0.00',
+                        vat: vatR > 0 ? ((taxBase * vatR) / 100).toFixed(2) : '0.00',
+                        cst: cstR > 0 ? ((taxBase * cstR) / 100).toFixed(2) : '0.00',
+                        covid: covidR > 0 ? ((taxBase * covidR) / 100).toFixed(2) : '0.00',
                     };
                     report.value = window.TopazReportViewer.buildVoucherReport(voucherData, summary, companyProfile || companyName);
                 } catch (e) {

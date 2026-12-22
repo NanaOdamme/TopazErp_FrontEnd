@@ -22,7 +22,6 @@ const app = Vue.createApp({
                 { label: 'Savings Account', value: 'Savings', color: 'emerald' },
                 { label: 'Call Account', value: 'Call', color: 'violet' },
                 { label: 'Fixed Deposit', value: 'Fixed Deposit', color: 'amber' },
-                { label: 'Escrow Account', value: 'Escrow', color: 'teal' },
                 { label: 'Other', value: 'Other', color: 'slate' }
             ]
         };
