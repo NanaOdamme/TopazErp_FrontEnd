@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <title>Supplier Payment Receipt</title>
+    <title>Supplier Payment Receipts</title>
     <style>
         .report-sheet {
             font-family: "Segoe UI", Arial, Helvetica, sans-serif;
@@ -11,7 +11,7 @@
             box-sizing: border-box;
         }
 
-        /* ---------- repeating header (logo left, rest centered) ---------- */
+        /* ---------- repeating header ---------- */
         .report-header {
             display: flex;
             align-items: flex-start;
@@ -20,16 +20,8 @@
             padding-bottom: 8px;
             margin-bottom: 8px;
         }
-
-        .report-header .logo {
-            width: 120px;
-            object-fit: contain;
-            flex: 0 0 auto;
-        }
-
-        .report-header .header-center {
-            flex: 1;
-        }
+        .report-header .logo { width: 120px; object-fit: contain; flex: 0 0 auto; }
+        .report-header .header-center { flex: 1; }
         .report-header .company-name {
             font-size: 22px; font-weight: 700; color: #111827; letter-spacing: .2px;
             margin: 0 0 4px;
@@ -42,6 +34,47 @@
         }
         .report-title-sub { font-size: 11px; color: #6b7280; text-align: right; margin-top: 4px; }
 
+        /* ---------- table: holds every receipt ---------- */
+        .report-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        .report-table tr { page-break-inside: avoid; break-inside: avoid; }
+        .report-table td {
+            padding: 5px 4px;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f5f9;
+            color: #000000;
+        }
+        .report-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .report-table .ctr { text-align: center; }
+        .report-table .strong { font-weight: 700; color: #111827; }
+        .report-table .alt td { background: #f8fafc; }
+
+        /* Invisible heading row: only sets the column widths. */
+        .report-table .widths th { padding: 0; border: 0; height: 0; line-height: 0; font-size: 0; }
+
+        /* Every receipt after the first starts on a new page. */
+        .report-table tr.receipt-start { page-break-before: always; break-before: page; }
+
+        /* Keep headings with the row below them. */
+        .report-table tr.keep-next,
+        .report-table tr.columns-row { page-break-after: avoid; break-after: avoid; }
+
+        /* Full-width cells: details, amount in words, signatures */
+        .report-table .block-row td { padding: 0; border: 0; }
+
+        .report-table .columns-row td {
+            font-weight: 700;
+            padding: 6px 4px;
+            border-bottom: 1.5px solid #6b7280;
+            color: #111827;
+            white-space: nowrap;
+            background-color: #f9fafb;
+        }
+        .report-table .subtotal-row td { background: #e5e7eb; font-weight: 600; color: #111827; }
+        .report-table .total-row td {
+            background: rgb(45 45 45 / 0.24); font-weight: 700; color: #000;
+            border-top: 2px solid #1a1a1a;
+        }
+
         /* ---------- receipt meta strip ---------- */
         .receipt-meta {
             display: grid;
@@ -50,10 +83,7 @@
             border: 1px solid #d1d5db;
             border-radius: 3px;
             margin: 10px 0 14px;
-            page-break-inside: avoid;
-            break-inside: avoid;
         }
-
         .receipt-meta .meta-item {
             padding: 7px 10px;
             border-right: 1px solid #e5e7eb;
@@ -62,7 +92,6 @@
         }
         .receipt-meta .meta-item:nth-child(4n) { border-right: none; }
         .receipt-meta .meta-item:nth-last-child(-n + 4) { border-bottom: none; }
-
         .receipt-meta .meta-label {
             display: block;
             font-size: 9px;
@@ -81,42 +110,6 @@
             word-break: break-word;
         }
 
-        /* ---------- table ---------- */
-        .report-table { width: 100%; border-collapse: collapse; font-size: 10px; }
-        .report-table th {
-            text-align: left;
-            font-weight: 700;
-            padding: 6px 4px;
-            border-bottom: 1.5px solid #6b7280;
-            color: #111827;
-            white-space: nowrap;
-            background-color: #f9fafb;
-        }
-        .report-table td {
-            padding: 5px 4px;
-            vertical-align: middle;
-            border-bottom: 1px solid #f1f5f9;
-            color: #000000;
-        }
-        .report-table tbody tr:nth-child(even) td { background: #f8fafc; }
-        .report-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-        .report-table .ctr { text-align: center; }
-        .report-table .strong { font-weight: 700; color: #111827; }
-
-        /* group header (invoice section) */
-        .report-table .group-header td {
-            color: #2d2d2d; font-weight: 700; font-size: 11px;
-            padding: 8px 7px;
-        }
-        /* subtotal for one section */
-        .report-table .subtotal-row td {
-            background: #e5e7eb; font-weight: 600; color: #111827;
-        }
-        .report-table .total-row td {
-            background: rgb(45 45 45 / 0.24) !important; font-weight: 700; color: #000;
-            border-top: 2px solid #1a1a1a;
-        }
-
         /* ---------- amount in words + paid figure ---------- */
         .receipt-amount {
             display: flex;
@@ -125,13 +118,8 @@
             border: 1px solid #d1d5db;
             border-left: 4px solid #1f1f1f;
             margin-top: 12px;
-            page-break-inside: avoid;
-            break-inside: avoid;
         }
-        .receipt-amount .words {
-            flex: 1;
-            padding: 9px 12px;
-        }
+        .receipt-amount .words { flex: 1; padding: 9px 12px; }
         .receipt-amount .words .label,
         .receipt-amount .paid .label {
             display: block;
@@ -165,14 +153,13 @@
         }
 
         /* ---------- GL distribution ---------- */
-        .gl-block { margin-top: 16px; page-break-inside: avoid; break-inside: avoid; }
         .gl-title {
             font-size: 11px;
             font-weight: 700;
             color: #111827;
             text-transform: uppercase;
             letter-spacing: .5px;
-            margin-bottom: 5px;
+            padding: 16px 0 5px;
         }
 
         /* ---------- signatures ---------- */
@@ -180,9 +167,7 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 30px;
-            margin-top: 34px;
-            page-break-inside: avoid;
-            break-inside: avoid;
+            padding: 34px 0 16px;
         }
         .sign-grid .sign-block { text-align: center; }
         .sign-grid .sign-line { height: 34px; border-bottom: 1px solid #9ca3af; margin-bottom: 5px; }
@@ -212,107 +197,21 @@
         </div>
     </header>
 
-    <p class="report-title">{{reportTitle}}</p>
-
-    <!-- Payment / supplier meta -->
-    <section class="receipt-meta">
-        <div class="meta-item">
-            <span class="meta-label">Paid To (Supplier)</span>
-            <span class="meta-value">{{supplierName}}</span>
-        </div>
-        <div class="meta-item">
-            <span class="meta-label">Batch / Voucher No</span>
-            <span class="meta-value">{{batchNumber}}</span>
-        </div>
-        <div class="meta-item">
-            <span class="meta-label">Payment Date</span>
-            <span class="meta-value">{{paymentDate}}</span>
-        </div>
-        <div class="meta-item">
-            <span class="meta-label">Mode of Payment</span>
-            <span class="meta-value">{{modeOfPayment}}</span>
-        </div>
-
-        <div class="meta-item">
-            <span class="meta-label">Cheque / Ref No</span>
-            <span class="meta-value">{{chequeNo}}</span>
-        </div>
-        <div class="meta-item">
-            <span class="meta-label">Bank</span>
-            <span class="meta-value">{{bankName}}</span>
-        </div>
-        <div class="meta-item">
-            <span class="meta-label">Bank Branch</span>
-            <span class="meta-value">{{bankBranch}}</span>
-        </div>
-        <div class="meta-item">
-            <span class="meta-label">Currency / Rate</span>
-            <span class="meta-value">{{currencyName}} ({{currencyCode}}) @ {{payRate}}</span>
-        </div>
-    </section>
-
-    <!-- Invoices settled by this payment (one row per invoice, injected) -->
+    <!-- ALL RECEIPTS: every section is a table row, built in ap-payments.js -->
     <table class="report-table">
         <thead>
-        <tr>
-            <th style="width: 34px;" class="ctr">#</th>
-            <th>Invoice No</th>
-            <th class="ctr">Invoice Date</th>
-            <th class="ctr">Invoice Type</th>
-            <th class="num">Rate</th>
-            <th class="num">Invoice Amount</th>
-            <th class="num">Amount Applied</th>
+        <tr class="widths">
+            <th style="width: 7%"></th>
+            <th style="width: 21%"></th>
+            <th style="width: 13%"></th>
+            <th style="width: 14%"></th>
+            <th style="width: 9%"></th>
+            <th style="width: 18%"></th>
+            <th style="width: 18%"></th>
         </tr>
         </thead>
         <tbody>{{RowsHtml}}</tbody>
     </table>
-
-    <!-- Amount in words + total paid -->
-    <section class="receipt-amount">
-        <div class="words">
-            <span class="label">Amount in Words</span>
-            <span class="value">{{amountInWords}}</span>
-        </div>
-        <div class="paid">
-            <span class="label">Total Amount Paid</span>
-            <span class="value">{{currencyCode}} {{TotalAmountPaid}}</span>
-        </div>
-    </section>
-
-    <!-- GL distribution -->
-    <section class="gl-block">
-        <div class="gl-title">Accounting Distribution</div>
-        <table class="report-table">
-            <thead>
-            <tr>
-                <th style="width: 70px;" class="ctr">Entry</th>
-                <th>GL Account</th>
-                <th class="num" style="width: 140px;">Debit</th>
-                <th class="num" style="width: 140px;">Credit</th>
-            </tr>
-            </thead>
-            <tbody>{{GlRowsHtml}}</tbody>
-        </table>
-    </section>
-
-    <!-- Signatures -->
-    <section class="sign-grid">
-        <div class="sign-block">
-            <div class="sign-line"></div>
-            <div class="sign-role">Prepared By</div>
-            <div class="sign-hint">Name / Signature / Date</div>
-        </div>
-        <div class="sign-block">
-            <div class="sign-line"></div>
-            <div class="sign-role">Approved By</div>
-            <div class="sign-hint">Name / Signature / Date</div>
-        </div>
-        <div class="sign-block">
-            <div class="sign-line"></div>
-            <div class="sign-role">Received By (Supplier)</div>
-            <div class="sign-hint">Name / Signature / Date</div>
-        </div>
-    </section>
 
     <!-- Repeats on every page, pinned to the bottom -->
     <footer class="report-footer">
@@ -322,5 +221,5 @@
     </footer>
 
 </main>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5b61de25a05287f',t:'MTc5NDgyODEzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5b61de25a05287f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6e7206768749330',t:'MTc5ODAyNjM5NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e7206768749330',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

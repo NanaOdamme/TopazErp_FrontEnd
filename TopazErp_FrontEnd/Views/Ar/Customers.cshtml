@@ -23,15 +23,15 @@
                     <!-- Toolbar -->
                     <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
                         <button type="button" @@click="newCustomer"
-                                class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
+                                class="border bg-blue-600 text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-700 hover:text-white">
                             <i class="bi bi-plus-lg mr-1"></i>New
                         </button>
                         <button type="button" @@click="setCurrentCustomer()"
-                                class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                                class="border bg-slate-600 text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-700 hover:text-white">
                             <i class="bi bi-pencil-square mr-1"></i>Edit
                         </button>
                         <button type="button" @@click="deleteSelectedCustomers"
-                                class="border border-rose-600 text-rose-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-600 hover:text-white">
+                                class="border bg-rose-600 text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-700 hover:text-white">
                             <i class="bi bi-trash mr-1"></i>Delete
                         </button>
                     </div>
@@ -48,7 +48,7 @@
                         item-label="customer"
                         item-label-plural="customers"
                         add-label="Add Customer"
-                        :page-size="10"
+                        :page-size="25"
                         :selectable="true"
                         :allow-add="false" :allow-edit="false" :allow-delete="false"
                         :loading="isShimmerLoading">

@@ -1,6 +1,11 @@
 (() => {
     'use strict';
 
+    const ALL_INVOICES = 'all';
+
+    // How many invoice detail requests run at the same time.
+    const MAX_PARALLEL_REQUESTS = 5;
+
     const pad = (value) => String(value).padStart(2, '0');
 
     const MONTHS = {
@@ -93,20 +98,85 @@
         });
     };
 
-    const formatDetailRow = (item, idx) => ({
-        index: item.index > 0 ? item.index : idx + 1,
-        rowNumber: idx + 1,
-        description: item.description ?? '',
-        referenceNumber: item.referenceNumber ?? '',
-        quantity: formatQuantity(item.quantity),
-        unitPrice: formatAmount(item.unitPrice),
-        amount: formatAmount(item.amount),
-        discount: formatAmount(item.discount),
-        subTotal: formatAmount(item.subTotal),
-        rowClass: 'data-row',
-    });
+    // The viewer inserts values as HTML, so text must be escaped.
+    const esc = (value) => String(value ?? '').replace(/[&<>"'{}]/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+        "'": '&#39;', '{': '&#123;', '}': '&#125;',
+    }[c]));
 
-    const TRANSPARENT_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    // Every printed line of every invoice is one table row with cells c1..c6.
+    // s1, s5 and s6 are colspans; rowClass decides which cells are visible.
+    const makeRow = (rowClass, cells = {}, spans = {}) => {
+        const row = { rowClass, s1: 1, s5: 1, s6: 1, ...spans };
+
+        ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].forEach((name) => {
+            row[name] = esc(cells[name]);
+        });
+
+        return row;
+    };
+
+    const infoRow = (left, label, value, extraClass = '') => makeRow(
+        `info-row ${extraClass}`.trim(),
+        { c1: left, c5: label, c6: value },
+        { s1: 3, s5: 2 }
+    );
+
+    // Turns one invoice into its rows: details, items, total, words, notes.
+    const buildInvoiceRows = (invoice, invoiceIndex) => {
+        // Every invoice after the first starts on a new page.
+        const titleClass = invoiceIndex > 0 ? 'title-row invoice-start' : 'title-row';
+
+        // Empty supplier lines are left out so there are no gaps.
+        const left = [
+            invoice.supplierAddress,
+            `Account No.: ${invoice.accountNumber} | VAT No.: ${invoice.vatNumber}`,
+            invoice.contactPerson,
+            invoice.supplierPhoneNo,
+            invoice.supplierEmail,
+        ].filter(Boolean);
+
+        const right = [
+            ['Invoice No.:', invoice.invoiceNumber],
+            ['Invoice Date:', invoice.invoiceDate],
+            ['Due Date:', invoice.projectedPayDate],
+            ['P.O. No.:', invoice.purchaseOrderNumber],
+            ['Ref. No.:', invoice.referenceNumber],
+            ['Currency:', invoice.currencyName],
+        ];
+
+        return [
+            makeRow(titleClass, { c1: invoice.supplierName, c6: 'INVOICE' }, { s1: 3, s6: 3 }),
+
+            ...right.map(([label, value], i) => infoRow(
+                left[i], label, value, i === right.length - 1 ? 'info-last' : ''
+            )),
+
+            makeRow('columns-row', {
+                c1: 'Item No.', c2: 'Description', c3: 'Qty',
+                c4: 'Price', c5: 'Discount', c6: 'Ext. Amount',
+            }),
+
+            ...invoice.details.map((item, idx) => makeRow('data-row', {
+                c1: `${item.index > 0 ? item.index : idx + 1}.`,
+                c2: item.description,
+                c3: formatQuantity(item.quantity),
+                c4: formatAmount(item.unitPrice),
+                c5: formatAmount(item.discount),
+                c6: formatAmount(item.subTotal),
+            })),
+
+            makeRow('total-row', {
+                c1: `Total Amount (${invoice.currencyName ?? ''}):`,
+                c6: invoice.totalInvoiceAmount,
+            }, { s1: 5 }),
+            makeRow('words-label-row', { c1: 'Total Amount Due' }, { s1: 6 }),
+            makeRow('words-row', { c1: invoice.amountInWords }, { s1: 6 }),
+            makeRow('notes-row', { c1: 'Notes:' }, { s1: 6 }),
+        ];
+    };
+
+    const TRANSPARENT_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';
 
     const toLogoDataUri = (logo) => {
         if (!logo || typeof logo !== 'string') return TRANSPARENT_PIXEL;
@@ -120,6 +190,27 @@
         return `data:image/jpeg;base64,${trimmed}`;
     };
 
+    const firstOrSelf = (value) => (Array.isArray(value) ? value[0] : value) || {};
+
+    // Runs worker over items, a few at a time, and keeps the original order.
+    const mapWithLimit = async (items, limit, worker) => {
+        const results = new Array(items.length);
+        let next = 0;
+
+        const run = async () => {
+            while (next < items.length) {
+                const i = next++;
+                results[i] = await worker(items[i]);
+            }
+        };
+
+        await Promise.all(
+            Array.from({ length: Math.min(limit, items.length) }, run)
+        );
+
+        return results;
+    };
+
     const app = Vue.createApp({
         data() {
             return {
@@ -129,6 +220,7 @@
 
                 reportApiBaseUrl: '',
 
+                // The first entry is "All Invoices", then the real invoices.
                 invoiceList: [],
                 invoiceId: '',
                 invoiceNumber: '',
@@ -168,6 +260,11 @@
                 return [];
             },
 
+            clearReport() {
+                this.showReport = false;
+                this.reportData = [];
+            },
+
             async getReportHeader() {
                 const url = `/Ap/GetReportHeader?title=${encodeURIComponent(this.reportTitle)}`;
                 const response = await axios.get(url);
@@ -180,21 +277,27 @@
                 try {
                     const response = await axios.get('/Ap/GetInvoices');
 
-                    const invoices = this.unwrapList(response.data);
-
-                    this.invoiceList = invoices
+                    const invoices = this.unwrapList(response.data)
                         .filter((invoice) => invoice.isCanceled === false)
                         .map((invoice) => ({
                             id: invoice.id,
                             invoiceNumber: invoice.invoiceNumber,
                         }));
 
-                    if (this.invoiceList.length > 0) {
-                        const firstInvoice = this.invoiceList[0];
+                    if (invoices.length > 0) {
+                        this.invoiceList = [
+                            { id: ALL_INVOICES, invoiceNumber: 'All Invoices' },
+                            ...invoices,
+                        ];
 
-                        this.invoiceId = firstInvoice.id;
-                        this.invoiceNumber = firstInvoice.invoiceNumber;
+                        // Start with all invoices. To start with a single
+                        // invoice instead, use this.invoiceList[1].
+                        const selected = this.invoiceList[0];
+
+                        this.invoiceId = selected.id;
+                        this.invoiceNumber = selected.invoiceNumber;
                     } else {
+                        this.invoiceList = [];
                         this.invoiceId = '';
                         this.invoiceNumber = '';
                     }
@@ -209,6 +312,78 @@
                 }
             },
 
+            // Loads one invoice. Returns null when it has no details.
+            // getFallbackHeader is only called if the invoice has no header.
+            async loadInvoice(id, getFallbackHeader) {
+                const url = `/Ap/GetApInvoiceDetails?id=${encodeURIComponent(id)}`;
+                const response = await axios.get(url);
+                const raw = response?.data?.result ?? response?.data;
+                const data = Array.isArray(raw) ? (raw[0] || null) : raw;
+
+                if (!data || (!data.invoiceNumber && !Array.isArray(data.invoiceDetails))) {
+                    return null;
+                }
+
+                let headerObj = firstOrSelf(data.reportHeader);
+
+                if (!headerObj.companyName && !headerObj.companyLogo) {
+                    headerObj = firstOrSelf(await getFallbackHeader());
+                }
+
+                return this.buildInvoice(data, headerObj);
+            },
+
+            // Picks and formats the fields the report needs from one API invoice.
+            buildInvoice(invoice, headerObj) {
+                // supplierInfo/vendorInfo/customerInfo are all accepted so
+                // whichever name the AP DTO uses still works.
+                const supplier = invoice.supplierInfo || invoice.vendorInfo || invoice.customerInfo || {};
+                const details = Array.isArray(invoice.invoiceDetails) ? invoice.invoiceDetails : [];
+
+                return {
+                    headerObj,
+                    details,
+
+                    invoiceNumber: invoice.invoiceNumber,
+                    invoiceDate: isoDate(invoice.invoiceDate),
+                    // AP: the date the bill is due / expected to be paid.
+                    projectedPayDate: isoDate(
+                        invoice.projectedPayDate ??
+                        invoice.dueDate ??
+                        invoice.paymentDueDate
+                    ),
+                    purchaseOrderNumber: invoice.purchaseOrderNumber || '—',
+                    referenceNumber: invoice.referenceNumber || '—',
+                    currencyName: invoice.currencyName,
+                    totalInvoiceAmount: formatAmount(invoice.totalInvoiceAmount),
+                    amountInWords: invoice.amountInWords,
+
+                    supplierName:
+                        supplier.supplierName ?? supplier.vendorName ?? supplier.customerName,
+                    supplierAddress:
+                        supplier.supplierAddress ?? supplier.vendorAddress ?? supplier.customerAddress,
+                    supplierPhoneNo:
+                        supplier.supplierPhoneNo ?? supplier.vendorPhoneNo ?? supplier.customerPhoneNo,
+                    supplierEmail: supplier.email,
+                    accountNumber: supplier.accountNumber || '—',
+                    vatNumber: supplier.vatNumber || '—',
+                    contactPerson: supplier.contactPerson,
+                };
+            },
+
+            // Company details and date, shared by every page.
+            buildPageHeader(headerObj) {
+                return {
+                    companyName: esc(headerObj.companyName),
+                    companyLogo: toLogoDataUri(headerObj.companyLogo),
+                    primaryPhoneNo: esc(headerObj.primaryPhoneNo),
+                    address: esc(headerObj.address),
+                    email: esc(headerObj.email),
+                    CurrentDate: today,
+                    reportTitle: this.reportTitle,
+                };
+            },
+
             async getReportData() {
                 if (this.isLoading) return;
 
@@ -217,119 +392,71 @@
                     return;
                 }
 
-                this.isLoading = true;
+                const invoices = this.invoiceList.filter((invoice) =>
+                    invoice.id !== ALL_INVOICES &&
+                    (this.invoiceId === ALL_INVOICES || invoice.id === this.invoiceId)
+                );
 
-                const selectedReportPath = this.reportPathConfig.invoiceReportPath;
-                const url = `/Ap/GetApInvoiceDetails?id=${encodeURIComponent(this.invoiceId)}`;
+                this.isLoading = true;
+                this.clearReport();
 
                 try {
-                    const response = await axios.get(url);
-                    const raw = response?.data?.result ?? response?.data;
-                    const data = Array.isArray(raw) ? (raw[0] || null) : raw;
+                    // Request the fallback header once, not once per invoice.
+                    let headerRequest = null;
+                    const getFallbackHeader = () => {
+                        headerRequest = headerRequest || this.getReportHeader();
+                        return headerRequest;
+                    };
 
-                    if (!data || (!data.invoiceNumber && !Array.isArray(data.invoiceDetails))) {
-                        this.reportData = [];
-                        this.showReport = false;
+                    const skipped = [];
+                    let lastError = null;
+
+                    // One failed invoice must not stop the others.
+                    const loaded = await mapWithLimit(
+                        invoices,
+                        MAX_PARALLEL_REQUESTS,
+                        async (invoice) => {
+                            try {
+                                const report = await this.loadInvoice(invoice.id, getFallbackHeader);
+                                if (!report) skipped.push(invoice.invoiceNumber);
+                                return report;
+                            } catch (error) {
+                                console.error(`Invoice ${invoice.invoiceNumber} failed:`, error);
+                                lastError = error;
+                                skipped.push(invoice.invoiceNumber);
+                                return null;
+                            }
+                        }
+                    );
+
+                    const reports = loaded.filter(Boolean);
+
+                    if (!reports.length) {
+                        if (lastError) throw lastError;
+
                         this.toastHandler('warning', 'No invoice details were returned.');
                         return;
                     }
 
-                    // Exclude smtpCredentials from report data; extract header,
-                    // supplier block and line items. supplierInfo/vendorInfo/
-                    // customerInfo are all accepted so whichever name the AP
-                    // DTO uses still works.
-                    const {
-                        smtpCredentials,
-                        reportHeader,
-                        supplierInfo,
-                        vendorInfo,
-                        customerInfo,
-                        invoiceDetails,
-                        ...invoice
-                    } = data;
+                    this.reportPath = this.reportPathConfig.invoiceReportPath;
+                    // First item = page header, the rest = rows. This is the
+                    // same format the single invoice report used.
+                    this.reportData = [
+                        this.buildPageHeader(reports[0].headerObj),
+                        ...reports.flatMap(buildInvoiceRows),
+                    ];
+                    this.showReport = true;
 
-                    let headerObj = Array.isArray(reportHeader)
-                        ? (reportHeader[0] || {})
-                        : (reportHeader || {});
-
-                    if (!headerObj.companyName && !headerObj.companyLogo) {
-                        const fallbackHeader = await this.getReportHeader();
-                        headerObj = Array.isArray(fallbackHeader)
-                            ? (fallbackHeader[0] || {})
-                            : (fallbackHeader || {});
-                    }
-
-                    const supplier = supplierInfo || vendorInfo || customerInfo || {};
-                    const details = Array.isArray(invoiceDetails) ? invoiceDetails : [];
-                    const formattedRows = details.map(formatDetailRow);
-
-                    const headerItem = {
-                        ...headerObj,
-                        companyLogo: toLogoDataUri(headerObj.companyLogo),
-                        email: headerObj.email ?? '',
-                        CurrentDate: today,
-                        reportTitle: this.reportTitle,
-
-                        invoiceNumber: invoice.invoiceNumber ?? '',
-                        invoiceDate: isoDate(invoice.invoiceDate),
-                        // AP: the equivalent of the AR "projected pay date" is
-                        // the date the bill is due / expected to be paid.
-                        projectedPayDate: isoDate(
-                            invoice.projectedPayDate ??
-                            invoice.dueDate ??
-                            invoice.paymentDueDate
-                        ),
-                        purchaseOrderNumber: invoice.purchaseOrderNumber || '—',
-                        referenceNumber: invoice.referenceNumber || '—',
-                        currencyName: invoice.currencyName ?? '',
-                        totalInvoiceAmount: formatAmount(invoice.totalInvoiceAmount),
-                        balance: formatAmount(invoice.balance),
-                        amountInWords: invoice.amountInWords ?? '',
-                        // AP-only extras the template can bind if present.
-                        batchNumber: invoice.batchNumber ?? '',
-                        supplierInvoiceNumber: invoice.supplierInvoiceNumber ?? '',
-                        withholdingTax: formatAmount(invoice.withholdingTax),
-                        vatAmount: formatAmount(invoice.vatAmount),
-
-                        // Supplier block. Prefixed supplier* names prevent
-                        // overwriting the company header email/name.
-                        supplierName:
-                            supplier.supplierName ?? supplier.vendorName ?? supplier.customerName ?? '',
-                        supplierAddress:
-                            supplier.supplierAddress ?? supplier.vendorAddress ?? supplier.customerAddress ?? '',
-                        supplierPhoneNo:
-                            supplier.supplierPhoneNo ?? supplier.vendorPhoneNo ?? supplier.customerPhoneNo ?? '',
-                        accountNumber: supplier.accountNumber || '—',
-                        vatNumber: supplier.vatNumber || '—',
-                        contactPerson: supplier.contactPerson ?? '',
-                        supplierEmail: supplier.email ?? '',
-
-                        // Aliases so an AP template written against the AR
-                        // field names (customerName, customerAddress, ...)
-                        // renders without edits.
-                        customerName:
-                            supplier.supplierName ?? supplier.vendorName ?? supplier.customerName ?? '',
-                        customerAddress:
-                            supplier.supplierAddress ?? supplier.vendorAddress ?? supplier.customerAddress ?? '',
-                        customerPhoneNo:
-                            supplier.supplierPhoneNo ?? supplier.vendorPhoneNo ?? supplier.customerPhoneNo ?? '',
-                        customerEmail: supplier.email ?? '',
-                    };
-
-                    const reportData = [headerItem, ...formattedRows];
-
-                    this.reportPath = selectedReportPath;
-                    this.reportData = reportData;
-                    this.showReport = reportData.length > 0 && Boolean(headerItem.invoiceNumber || formattedRows.length);
-
-                    if (!this.showReport) {
-                        this.toastHandler('warning', 'No invoice data found.');
+                    if (skipped.length) {
+                        this.toastHandler(
+                            'warning',
+                            `${skipped.length} of ${invoices.length} invoices could not be loaded: ${skipped.join(', ')}`
+                        );
                     }
                 } catch (error) {
                     console.error('Invoice report error:', error);
 
-                    this.reportData = [];
-                    this.showReport = false;
+                    this.clearReport();
 
                     this.toastHandler(
                         'error',
@@ -359,8 +486,8 @@
         },
 
         async mounted() {
-
             await this.getInvoices();
+
             if (this.invoiceId) {
                 await this.getReportData();
             }

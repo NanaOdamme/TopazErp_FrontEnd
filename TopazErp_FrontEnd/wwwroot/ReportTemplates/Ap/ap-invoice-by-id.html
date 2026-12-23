@@ -2,13 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8"/>
-    <title>Invoice</title>
+    <title>Invoices</title>
 
     <style>
-        @page {
-            size: A4 portrait;
-            margin: 12mm;
-        }
+        @page { size: A4 portrait; margin: 12mm; }
 
         .report-sheet {
             font-family: 'Times New Roman';
@@ -18,7 +15,7 @@
             background: #ffffff;
         }
 
-        /* ---------- repeating header (logo left, company details next to it) ---------- */
+        /* ---------- company header ---------- */
         .report-header {
             display: flex;
             align-items: flex-start;
@@ -27,18 +24,8 @@
             padding-bottom: 8px;
             margin-bottom: 10px;
         }
-
-        .report-header .logo {
-            width: 120px;
-            max-height: 72px;
-            object-fit: contain;
-            flex: 0 0 auto;
-        }
-
-        .report-header .header-center {
-            flex: 1;
-        }
-
+        .report-header .logo { width: 120px; max-height: 72px; object-fit: contain; flex: 0 0 auto; }
+        .report-header .header-center { flex: 1; }
         .report-header .company-name {
             font-size: 22px;
             font-weight: 700;
@@ -46,239 +33,86 @@
             letter-spacing: .2px;
             margin: 0 0 4px;
         }
+        .report-header .company-meta { font-size: 12px; color: #4b5563; line-height: 1.55; }
 
-        .report-header .company-meta {
-            font-size: 12px;
-            color: #4b5563;
-            line-height: 1.55;
-        }
-
-        /* ---------- customer & invoice info ---------- */
-        .customer-section {
-            border-bottom: 3px solid #1f1f1f;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 24px;
-            margin-top: 6px;
-            padding-bottom: 14px;
-            margin-bottom: 20px;
-        }
-
-        .customer-details {
-            text-align: left;
-            flex: 1;
-        }
-
-        .customer-heading {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .5px;
-            color: #6b7280;
-            margin-bottom: 6px;
-        }
-
-        .customer-name {
-            font-size: 13px;
-            font-weight: 700;
-            color: #000000;
-            margin-bottom: 4px;
-        }
-
-        .customer-meta {
-            font-size: 10.5px;
-            color: #000000;
-            line-height: 1.6;
-        }
-
-        .customer-meta div:empty {
-            display: none;
-        }
-
-        .invoice-meta {
-            text-align: right;
-            min-width: 220px;
-        }
-
-        .invoice-title {
-            font-size: 22px;
-            font-weight: 700;
-            color: #5e5e5e;
-            letter-spacing: .6px;
-            margin: 0 0 8px;
-            font-family: "Bodoni MT";
-        }
-
-        .invoice-meta-table {
-            margin-left: auto;
-            border-collapse: collapse;
-            font-size: 10.5px;
-        }
-
-        .invoice-meta-table td {
-            padding: 2px 0;
-            color: #000000;
-        }
-
-        .invoice-meta-table td.meta-label {
-            text-align: right;
-            font-weight: 600;
-            color: #000000;
-            padding-right: 12px;
-            white-space: nowrap;
-        }
-
-        .invoice-meta-table td.meta-value {
-            text-align: right;
-            font-weight: 700;
-            color: #000000;
-            white-space: nowrap;
-        }
-
-        /* ---------- line items table ---------- */
-        .report-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 10px;
-            margin-top: 8px;
-        }
-
-        .report-table thead {
-            display: table-header-group;
-        }
-
-        .report-table tr {
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }
-
-        .report-table th {
-            text-align: left;
-            font-weight: 700;
-            padding: 7px 6px;
-            border-bottom: 1.5px solid #6b7280;
-            color: #000000;
-            white-space: nowrap;
-            background-color: #f9fafb;
-        }
-
-        .report-table td {
-            padding: 7px 6px;
-            vertical-align: top;
-            color: #000000;
-        }
-
-        .report-table th.num,
+        /* ---------- invoice rows ---------- */
+        .report-table { width: 100%; border-collapse: collapse; font-size: 10px; color: #000000; }
+        .report-table tr { page-break-inside: avoid; break-inside: avoid; }
+        .report-table td { padding: 7px 6px; vertical-align: top; text-align: left; }
         .report-table td.num {
             text-align: right;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
+        .report-table .c2 { word-break: break-word; }
 
-        .report-table .index-col {
-            width: 30px;
+        /* Invisible heading row: only sets the column widths. */
+        .report-table .widths th { padding: 0; border: 0; height: 0; line-height: 0; font-size: 0; }
+
+        /* Every invoice after the first starts on a new page. */
+        .report-table tr.invoice-start { page-break-before: always; break-before: page; }
+
+        /* Cells that a row type does not use. */
+        .title-row .c2, .title-row .c3, .title-row .c4, .title-row .c5,
+        .info-row .c2, .info-row .c3, .info-row .c4,
+        .total-row .c2, .total-row .c3, .total-row .c4, .total-row .c5,
+        .words-label-row .num, .words-label-row .c2,
+        .words-row .num, .words-row .c2,
+        .notes-row .num, .notes-row .c2 { display: none; }
+
+        /* Supplier name and INVOICE title */
+        .report-table .title-row td { padding: 4px 0; vertical-align: middle; }
+        .report-table .title-row .c1 { font-size: 13px; font-weight: 700; }
+        .report-table .title-row .c6 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #5e5e5e;
+            letter-spacing: .6px;
+            font-family: "Bodoni MT";
+        }
+
+        /* Supplier details (left) and invoice details (right) */
+        .report-table .info-row td { padding: 2px 0; font-size: 10.5px; }
+        .report-table .info-row .c5 { font-weight: 600; padding-right: 12px; }
+        .report-table .info-row .c6 { font-weight: 700; }
+        .report-table .info-last td { padding-bottom: 14px; border-bottom: 3px solid #1f1f1f; }
+
+        /* Column headings and items */
+        .report-table .columns-row td {
+            font-weight: 700;
             white-space: nowrap;
-            color: #000000;
-        }
-
-        .report-table .reference {
-            text-align: left;
-            white-space: nowrap;
-        }
-
-        .report-table .desc-col {
-            text-align: left;
-            word-break: break-word;
-        }
-
-        .report-table .subtotal-col {
-            font-weight: 600;
-        }
-
-        /* ---------- summary & amount in words ---------- */
-        /*.invoice-summary {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 24px;
-            margin-top: 22px;
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }*/
-
-        .amount-words-box {
-            flex: 1;
             background-color: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-left: 3px solid #1f2937;
-            padding: 10px 12px;
-            font-size: 10.5px;
-            line-height: 1.5;
+            border-bottom: 1.5px solid #6b7280;
+            padding-top: 14px;
         }
+        .report-table .data-row .c1 { white-space: nowrap; }
+        .report-table .data-row .c6 { font-weight: 600; }
 
-        .amount-words-label {
+        /* Total, amount in words, notes */
+        .report-table .total-row td {
+            border-top: 1.5px solid #9ca3af;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+        .report-table .words-label-row td {
+            background-color: #f9fafb;
+            border-left: 3px solid #1f2937;
+            padding: 10px 12px 0;
             font-size: 9.5px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: .4px;
             color: #4b5563;
-            margin-bottom: 3px;
         }
-
-        .amount-words-value {
+        .report-table .words-row td {
+            background-color: #f9fafb;
+            border-left: 3px solid #1f2937;
+            padding: 3px 12px 10px;
+            font-size: 10.5px;
             font-weight: 600;
             color: #111827;
         }
-
-        .totals-box {
-            min-width: 250px;
-        }
-
-        .totals-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 10.5px;
-        }
-
-        .totals-table td {
-            padding: 5px 6px;
-        }
-
-        .totals-table td.total-label {
-            text-align: left;
-            color: #4b5563;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .totals-table td.total-value {
-            text-align: right;
-            color: #000000;
-            font-weight: 600;
-            white-space: nowrap;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .totals-table tr.grand-total td {
-            border-top: 1.5px solid #9ca3af;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #000000;
-            padding-top: 7px;
-            padding-bottom: 7px;
-        }
-
-        .totals-table tr.balance-due td {
-            border-top: 1px solid #d1d5db;
-            border-bottom: 2.5px solid #1f2937;
-            background-color: #f3f4f6;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #000000;
-            padding-top: 7px;
-            padding-bottom: 7px;
-        }
+        .report-table .notes-row td { font-size: 11px; padding: 14px 0 20px; }
 
         /* ---------- footer ---------- */
         .report-footer {
@@ -291,31 +125,9 @@
             font-size: 11px;
             color: #6b7280;
         }
-
-        .footer-date {
-            text-align: left;
-            flex: 1;
-        }
-
-        .footer-brand {
-            text-align: center;
-            flex: 1;
-        }
-
-        .footer-page {
-            text-align: right;
-            flex: 1;
-            font-weight: 600;
-            color: #374151;
-        }
-        .notes{
-            font-size: 11px;
-            margin-top: 12px;
-        }
-        .messages{
-            font-size: 11px;
-            margin-top: 12px;
-        }
+        .footer-date { text-align: left; flex: 1; }
+        .footer-brand { text-align: center; flex: 1; }
+        .footer-page { text-align: right; flex: 1; font-weight: 600; color: #374151; }
     </style>
 </head>
 
@@ -334,122 +146,39 @@
         </div>
     </header>
 
-    <!-- CUSTOMER & INVOICE DETAILS -->
-    <section class="customer-section">
-        <div class="customer-details">
-           <!-- <div class="customer-heading">Bill To</div>-->
-            <div class="customer-name">{{supplierName}}</div>
-            <div class="customer-meta">
-                <div>{{supplierAddress}}</div>
-                <div>Account No.: {{accountNumber}} &nbsp;|&nbsp; VAT No.: {{vatNumber}}</div>
-                <div>{{contactPerson}}</div>
-                <div>{{customerPhoneNo}}</div>
-                <div>{{customerEmail}}</div>
-            </div>
-        </div>
-
-        <div class="invoice-meta">
-            <div class="invoice-title">INVOICE</div>
-            <table class="invoice-meta-table">
-                <tr>
-                    <td class="meta-label">Invoice No.:</td>
-                    <td class="meta-value">{{invoiceNumber}}</td>
-                </tr>
-                <tr>
-                    <td class="meta-label">Invoice Date:</td>
-                    <td class="meta-value">{{invoiceDate}}</td>
-                </tr>
-                <tr>
-                    <td class="meta-label">Due Date:</td>
-                    <td class="meta-value">{{projectedPayDate}}</td>
-                </tr>
-                <tr>
-                    <td class="meta-label">P.O. No.:</td>
-                    <td class="meta-value">{{purchaseOrderNumber}}</td>
-                </tr>
-                <tr>
-                    <td class="meta-label">Ref. No.:</td>
-                    <td class="meta-value">{{referenceNumber}}</td>
-                </tr>
-                <tr>
-                    <td class="meta-label">Currency:</td>
-                    <td class="meta-value">{{currencyName}}</td>
-                </tr>
-            </table>
-        </div>
-    </section>
-
-    <!-- INVOICE LINE ITEMS -->
+    <!-- ALL INVOICES: every line is one row, built in ap-invoices.js -->
     <table class="report-table">
         <thead>
-        <tr>
-            <th class="index-col">Item No.</th>
-            <th class="desc-col">Description</th>
-            <th class="num">Qty</th>
-            <th class="num">Price</th>
-            <th class="num">Discount</th>
-            <th class="num">Ext. Amount</th>
+        <tr class="widths">
+            <th style="width:9%"></th>
+            <th style="width:41%"></th>
+            <th style="width:9%"></th>
+            <th style="width:13%"></th>
+            <th style="width:12%"></th>
+            <th style="width:16%"></th>
         </tr>
         </thead>
 
         <tbody>
         <tr data-repeat="rows" class="{{@rowClass}}">
-            <td class="index-col">{{@index}}.</td>
-            <td class="desc-col">{{@description}}</td>
-            <td class="num">{{@quantity}}</td>
-            <td class="num">{{@unitPrice}}</td>
-            <td class="num">{{@amount}}</td>
-            <td class="num subtotal-col">{{@subTotal}}</td>
+            <td class="c1" colspan="{{@s1}}">{{@c1}}</td>
+            <td class="c2">{{@c2}}</td>
+            <td class="c3 num">{{@c3}}</td>
+            <td class="c4 num">{{@c4}}</td>
+            <td class="c5 num" colspan="{{@s5}}">{{@c5}}</td>
+            <td class="c6 num" colspan="{{@s6}}">{{@c6}}</td>
         </tr>
         </tbody>
     </table>
 
-    <!-- TOTALS & AMOUNT IN WORDS -->
-    <section class="invoice-summary">
-      
-
-        <div class="totals-box">
-            <table class="totals-table">
-                <tr class="grand-total">
-                    <td class="total-label">Total Amount ({{currencyName}}):</td>
-                    <td class="total-value">{{totalInvoiceAmount}}</td>
-                </tr>
-            </table>
-        </div>
-        <div class="amount-words-box">
-            <div class="amount-words-label">Total Amount Due</div>
-            <div class="amount-words-value">{{amountInWords}}</div>
-        </div>
-    </section>
-    
-    <section>
-        <div class="notes">
-            <p>Notes: </p>
-        </div>
-    </section>
-
-    <section>
-        <div class="messages">
-            
-        </div>
-    </section>
-
     <!-- FOOTER -->
     <footer class="report-footer">
-        <div class="footer-date">
-            {{CurrentDate}}
-        </div>
-
-        <div class="footer-brand">
-            Topaz AccountingPro (AP)
-        </div>
-
-        <div class="footer-page">
-            Page {{PageNumber}} of {{PageBreakCount}}
-        </div>
+        <div class="footer-date">{{CurrentDate}}</div>
+        <div class="footer-brand">Topaz AccountingPro (AP)</div>
+        <div class="footer-page">Page {{PageNumber}} of {{PageBreakCount}}</div>
     </footer>
 
 </div>
 
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6e713a6dc127503',t:'MTc5ODAyNTg3Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e713a6dc127503',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

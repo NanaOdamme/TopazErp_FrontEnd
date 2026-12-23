@@ -20,11 +20,13 @@
                  Create / edit / delete keep happening inline in this grid.
                  ============================================================ -->
             <div v-show="viewMode === 'list'">
-                <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
-                    <button type="button" @@click="applyMemo" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
+                <div class="flex justify-end gap-1 mb-2 flex-wrap">
+                    <button type="button" @@click="applyMemo" class="border bg-blue-600 text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-700 hover:text-white">
                         <i class="bi bi-box-arrow-in-down-right mr-1"></i>Apply To Invoice
                     </button>
-
+                    <button type="button" @@click="printSelectedMemos" class="bg-black text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-700 transition-colors">
+                        <i class="bi bi-printer mr-1"></i>Print
+                    </button>
                 </div>
                 <data-grid
                     ref="creditMemos"
@@ -37,7 +39,7 @@
                     storage-key="credit-memo-register"
                     item-label="credit memo"
                     item-label-plural="credit memos"
-                    :page-size="10"
+                    :page-size="25"
                     :selectable="true"
                     :row-disabled="isInvoiceDebit"
                     @@create="onCreate"
@@ -163,9 +165,32 @@
                 </div>
             </div>
             <!-- /form view -->
+            <teleport to="body">
+                <div v-if="showPrintViewer"
+                     role="dialog" aria-modal="true" aria-label="Print credit memos"
+                     style="position: fixed; inset: 0; z-index: 1050; padding: 16px; background: rgba(15, 23, 42, .6);">
+                    <div class="rounded-xl"
+                         style="height: 100%; max-width: 1100px; margin: 0 auto; overflow: hidden; background: #ffffff;">
+                        <div style="height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e8f0;">
+                            <span class="text-sm font-semibold text-slate-800">Print Credit Memos</span>
+                            <button type="button" @@click="closePrintViewer"
+                                    class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                                <i class="bi bi-x-lg mr-1"></i>Close
+                            </button>
+                        </div>
+                        <div style="height: calc(100% - 48px); overflow: auto;">
+                            <pdf-viewer :src="printPath"
+                                        :data="printData"
+                                        :color="printColor"
+                                        :title="printTitle"></pdf-viewer>
+                        </div>
+                    </div>
+                </div>
+            </teleport>
+
         </div>
     </div>
 
 
-
+<script src="~/js/ar/Reports/ar-credit-memo-print.js" asp-append-version="true"></script>
 <script src="~/js/ar/DataEntry/creditMemo.js" asp-append-version="true"></script>

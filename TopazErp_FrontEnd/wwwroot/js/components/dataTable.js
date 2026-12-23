@@ -137,22 +137,22 @@
         return COLOR_KEYS[hashStr(value + (col.key || '')) % COLOR_KEYS.length];
     };
     const badge = (value, color) => isNil(value) ? DASH :
-        '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ' +
+        '<span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ' +
         (COLOR_CLASSES[color] || COLOR_CLASSES.slate) + '">' + esc(value) + '</span>';
     const dotPill = (value, color) => isNil(value) ? DASH :
-        '<span class="inline-flex items-center gap-1.5 text-sm"><span class="h-1.5 w-1.5 rounded-full ' + (DOT_CLASSES[color] || DOT_CLASSES.slate) + '"></span>' + esc(value) + '</span>';
+        '<span class="inline-flex items-center gap-1.5 text-[13px]"><span class="h-1.5 w-1.5 rounded-full ' + (DOT_CLASSES[color] || DOT_CLASSES.slate) + '"></span>' + esc(value) + '</span>';
     const boolIcon = (v) => v
-        ? '<span class="inline-grid h-5 w-5 place-items-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400" title="Yes"><i class="bi bi-check-lg text-[11px]"></i></span>'
-        : '<span class="inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-700/50 dark:text-slate-400" title="No"><i class="bi bi-dash text-[11px]"></i></span>';
+        ? '<span class="inline-grid h-4 w-4 place-items-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400" title="Yes"><i class="bi bi-check-lg text-[10px]"></i></span>'
+        : '<span class="inline-grid h-4 w-4 place-items-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-700/50 dark:text-slate-400" title="No"><i class="bi bi-dash text-[10px]"></i></span>';
     const bar = (v) => { const p = Math.max(0, Math.min(100, Number(v) || 0));
         const tone = p >= 80 ? 'bg-emerald-500' : p >= 45 ? 'bg-primary-500' : p >= 20 ? 'bg-amber-500' : 'bg-rose-500';
         return '<span class="dt-bar flex items-center gap-2"><span class="h-1.5 w-full max-w-[120px] rounded-full bg-slate-200 dark:bg-slate-700"><span class="block h-full rounded-full ' + tone + '" style="width:' + p + '%"></span></span>' +
-            '<span class="tabular-nums text-xs font-medium text-slate-500 dark:text-slate-400">' + p + '%</span></span>'; };
+            '<span class="tabular-nums text-[11px] font-medium text-slate-500 dark:text-slate-400">' + p + '%</span></span>'; };
     const stars = (v) => { const n = Math.round(Number(v) || 0); let s = '<span class="whitespace-nowrap text-amber-400">';
         for (let i = 1; i <= 5; i++) s += '<i class="bi bi-star' + (i <= n ? '-fill' : '') + ' text-xs"></i>'; return s + '</span>'; };
     const tagsHtml = (v) => !Array.isArray(v) || !v.length ? DASH : '<span class="flex flex-wrap gap-1">' +
-        v.slice(0, 3).map((t) => '<span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">' + esc(t) + '</span>').join('') +
-        (v.length > 3 ? '<span class="rounded-md bg-primary-50 px-1.5 py-0.5 text-[11px] font-medium text-primary-700 ring-1 ring-inset ring-primary-200 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/30" title="' + esc(v.slice(3).join(', ')) + '">+' + (v.length - 3) + '</span>' : '') + '</span>';
+        v.slice(0, 3).map((t) => '<span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">' + esc(t) + '</span>').join('') +
+        (v.length > 3 ? '<span class="rounded-md bg-primary-50 px-1.5 py-0.5 text-[10px] font-medium text-primary-700 ring-1 ring-inset ring-primary-200 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/30" title="' + esc(v.slice(3).join(', ')) + '">+' + (v.length - 3) + '</span>' : '') + '</span>';
 
     /* ------------------------------------------------- 3. column type registry */
     const TYPES = {
@@ -195,16 +195,16 @@
                 const color = COLOR_KEYS[hashStr(String(v)) % 8];
                 const sub = c.subtitleKey ? getIn(r, c.subtitleKey) : '';
                 const img = c.imageKey ? getIn(r, c.imageKey) : '';
-                const face = img ? '<img src="' + esc(img) + '" alt="" class="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700">'
-                    : '<span class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-semibold ring-1 ring-inset ' + COLOR_CLASSES[color] + '">' +
+                const face = img ? '<img src="' + esc(img) + '" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700">'
+                    : '<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-semibold ring-1 ring-inset ' + COLOR_CLASSES[color] + '">' +
                     esc(String(v).split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()) + '</span>';
-                return '<span class="flex min-w-0 items-center gap-2.5">' + face + '<span class="min-w-0"><span class="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">' +
-                    esc(v) + '</span>' + (sub ? '<span class="block truncate text-xs text-slate-500 dark:text-slate-400">' + esc(sub) + '</span>' : '') + '</span></span>';
+                return '<span class="flex min-w-0 items-center gap-2">' + face + '<span class="min-w-0"><span class="block truncate text-[13px] font-medium text-slate-800 dark:text-slate-100">' +
+                    esc(v) + '</span>' + (sub ? '<span class="block truncate text-[11px] text-slate-500 dark:text-slate-400">' + esc(sub) + '</span>' : '') + '</span></span>';
             } },
         image:   { kind:'text',   input:'url',      cmp:'string', align:'center',
-            cell: (v) => isNil(v) ? DASH : '<img src="' + esc(v) + '" alt="" class="mx-auto h-9 w-14 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700">' },
+            cell: (v) => isNil(v) ? DASH : '<img src="' + esc(v) + '" alt="" class="mx-auto h-8 w-12 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700">' },
         color:   { kind:'text',   input:'color',    cmp:'string',
-            cell: (v) => isNil(v) ? DASH : '<span class="inline-flex items-center gap-2"><span class="h-4 w-4 rounded-full ring-1 ring-black/10" style="background:' + esc(v) + '"></span><span class="font-mono text-xs">' + esc(v) + '</span></span>' },
+            cell: (v) => isNil(v) ? DASH : '<span class="inline-flex items-center gap-2"><span class="h-4 w-4 rounded-full ring-1 ring-black/10" style="background:' + esc(v) + '"></span><span class="font-mono text-[11px]">' + esc(v) + '</span></span>' },
         actions: { kind:'none',   input:null,       cmp:null }
     };
     const typeOf = (col) => TYPES[col.type] || TYPES.text;
@@ -583,7 +583,7 @@
             allowAdd: { type: Boolean, default: true },
             allowEdit: { type: Boolean, default: true },
             allowDelete: { type: Boolean, default: true },
-            density: { type: String, default: 'cozy' },
+            density: { type: String, default: 'compact' },
             theme: { type: String, default: '#2563eb' }, // any valid CSS color; becomes the table's primary colour
             path: { type: Array, default: () => [] },
             maxHeight: { type: String, default: '620px' },
@@ -1178,67 +1178,67 @@
     <section data-dt-theme-scope :style="themeStyle" class="dt-root overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900"
              :data-density="densityValue" :class="[(level===1 ? 'dt-nested-lvl1' : level>=2 ? 'dt-nested-lvl2' : ''), stickyHeader ? '' : 'dt-nosticky']" role="region" :aria-label="title || 'Data table'">
 
-      <!-- ================= TOOLBAR ================= -->
-      <div class="flex flex-col gap-3 border-b border-slate-200 p-3 sm:p-4 dark:border-slate-700">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex min-w-0 items-center gap-2.5">
+      <!-- ================= TOOLBAR (compact) ================= -->
+      <div class="flex flex-col gap-2 border-b border-slate-200 p-2.5 sm:p-3 dark:border-slate-700">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex min-w-0 items-center gap-2">
             <div v-if="title || subtitle" class="min-w-0">
               <h2 class="truncate text-sm font-semibold text-slate-900 dark:text-white">{{ title }}</h2>
               <p v-if="subtitle" class="truncate text-xs text-slate-500 dark:text-slate-400">{{ subtitle }}</p>
             </div>
-            <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <template v-if="isLoading"><span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400"></span>Loading…</template>
               <template v-else><i class="bi bi-collection"></i>{{ total }} {{ total === 1 ? itemLabel : itemLabelPlural }}</template>
             </span>
-            <span v-if="selectedCount" class="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-semibold text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">
+            <span v-if="selectedCount" class="inline-flex items-center gap-1 rounded-full bg-primary-50 px-1.5 py-0.5 text-[11px] font-semibold text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">
               <i class="bi bi-check2-circle"></i>{{ selectedCount }} selected
             </span>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
             <div v-if="searchable" class="relative">
-              <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
+              <i class="bi bi-search pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[13px] text-slate-400"></i>
               <input type="search" data-search :value="search" @input="onSearchInput" :placeholder="'Search ' + itemLabelPlural + '…'"
-                class="inline-flex h-9 w-[190px] shrink-0 items-center rounded-lg border border-slate-300 bg-white pl-8 pr-7 text-sm font-normal text-slate-700 shadow-sm placeholder:text-slate-400 focus:border-primary-500 focus:ring-primary-500 sm:w-[240px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                class="inline-flex h-8 w-[160px] shrink-0 items-center rounded-lg border border-slate-300 bg-white pl-7 pr-6 text-[13px] font-normal text-slate-700 shadow-sm placeholder:text-slate-400 focus:border-primary-500 focus:ring-primary-500 sm:w-[200px] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
               <button v-show="search" data-action="clear-search"
-                class="absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
-                @click="search = ''"><i class="bi bi-x-lg text-[10px]"></i></button>
+                class="absolute right-1 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                @click="search = ''"><i class="bi bi-x-lg text-[9px]"></i></button>
             </div>
 
-            <button class="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium transition"
+            <button class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2 text-[13px] font-medium transition"
               :class="showFilters ? 'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-500/40 dark:bg-primary-500/10 dark:text-primary-300' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'"
               data-action="toggle-filters" title="Toggle per-column filters" @click="showFilters = !showFilters">
               <i class="bi" :class="showFilters ? 'bi-funnel-fill' : 'bi-funnel'"></i><span class="hidden lg:inline">Filters</span>
             </button>
 
             <button v-if="expandAll && hasChildSchema" data-action="expand-all" @click="allExpanded ? collapseAllRows() : expandAllRows()"
-              class="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               :title="allExpanded ? 'Collapse all' : 'Expand all'">
               <i class="bi" :class="allExpanded ? 'bi-arrows-collapse' : 'bi-arrows-expand'"></i><span class="hidden lg:inline">{{ allExpanded ? 'Collapse' : 'Expand' }}</span>
             </button>
 
             <button v-if="refreshButton" data-action="refresh" @click="serverSide ? fetch() : $emit('change', { reason:'refresh', grid:this })"
-              class="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800" title="Refresh">
-              <i class="bi bi-arrow-clockwise"></i>
+              class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800" title="Refresh">
+              <i class="bi bi-arrow-clockwise text-[13px]"></i>
             </button>
 
             <!-- columns menu -->
             <div v-if="columnToggle && tableCols.length > 2" class="relative" data-menu="cols">
-              <button class="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              <button class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                 data-action="menu" @click="toggleMenu('cols')"><i class="bi bi-layout-three-columns"></i><span class="hidden xl:inline">Columns</span><i class="bi bi-chevron-down text-[10px] opacity-60"></i></button>
               <transition name="pop">
-                <div v-show="openMenu === 'cols'" data-menu-panel class="absolute right-0 z-40 mt-1 w-56 rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-700 dark:bg-slate-900">
-                  <div class="border-b border-slate-100 px-3 py-2 dark:border-slate-800"><p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Visible columns</p></div>
-                  <div class="max-h-72 overflow-auto py-1">
-                    <label v-for="c in tableCols" :key="c.key" class="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
-                      <input type="checkbox" class="dt-check h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500" data-action="toggle-col" :data-key="c.key"
+                <div v-show="openMenu === 'cols'" data-menu-panel class="absolute right-0 z-40 mt-1 w-48 rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-700 dark:bg-slate-900">
+                  <div class="border-b border-slate-100 px-2.5 py-1.5 dark:border-slate-800"><p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Visible columns</p></div>
+                  <div class="max-h-64 overflow-auto py-0.5">
+                    <label v-for="c in tableCols" :key="c.key" class="flex cursor-pointer items-center gap-2 px-2.5 py-1 text-[13px] hover:bg-slate-50 dark:hover:bg-slate-800">
+                      <input type="checkbox" class="dt-check h-3.5 w-3.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500" data-action="toggle-col" :data-key="c.key"
                         :checked="!hidden.includes(c.key)" @change="toggleColumn(c.key, $event)">
                       <span class="text-slate-700 dark:text-slate-200">{{ c.label || c.key }}</span>
                     </label>
                   </div>
-                  <div class="flex items-center justify-between border-t border-slate-100 px-3 py-2 dark:border-slate-800">
-                    <button class="text-xs font-medium text-primary-700 hover:underline dark:text-primary-300" data-action="cols-all" @click="showAllColumns">Show all</button>
-                    <button class="text-xs font-medium text-slate-500 hover:underline dark:text-slate-400" data-action="cols-none" @click="hideAllColumns">Hide all</button>
+                  <div class="flex items-center justify-between border-t border-slate-100 px-2.5 py-1.5 dark:border-slate-800">
+                    <button class="text-[11px] font-medium text-primary-700 hover:underline dark:text-primary-300" data-action="cols-all" @click="showAllColumns">Show all</button>
+                    <button class="text-[11px] font-medium text-slate-500 hover:underline dark:text-slate-400" data-action="cols-none" @click="hideAllColumns">Hide all</button>
                   </div>
                 </div>
               </transition>
@@ -1246,13 +1246,13 @@
 
             <!-- density menu -->
             <div v-if="densityToggle" class="relative" data-menu="density">
-              <button class="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              <button class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                 data-action="menu" @click="toggleMenu('density')"><i class="bi bi-list-ul"></i><i class="bi bi-chevron-down text-[10px] opacity-60"></i></button>
               <transition name="pop">
-                <div v-show="openMenu === 'density'" data-menu-panel class="absolute right-0 z-40 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1 shadow-card dark:border-slate-700 dark:bg-slate-900">
-                  <p class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Row density</p>
+                <div v-show="openMenu === 'density'" data-menu-panel class="absolute right-0 z-40 mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-card dark:border-slate-700 dark:bg-slate-900">
+                  <p class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Row density</p>
                   <button v-for="d in ['compact','cozy','comfortable']" :key="d" data-action="density" :data-value="d" @click="setDensity(d)"
-                    class="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm capitalize hover:bg-slate-50 dark:hover:bg-slate-800">
+                    class="flex w-full items-center justify-between rounded-lg px-2.5 py-1 text-[13px] capitalize hover:bg-slate-50 dark:hover:bg-slate-800">
                     <span class="text-slate-700 dark:text-slate-200">{{ d }}</span>
                     <i v-if="densityValue === d" class="bi bi-check2 text-primary-600 dark:text-primary-300"></i>
                   </button>
@@ -1262,23 +1262,23 @@
 
             <!-- export menu -->
             <div v-if="exportMenu" class="relative" data-menu="export">
-              <button class="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              <button class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                 data-action="menu" @click="toggleMenu('export')"><i class="bi bi-download"></i><i class="bi bi-chevron-down text-[10px] opacity-60"></i></button>
               <transition name="pop">
-                <div v-show="openMenu === 'export'" data-menu-panel class="absolute right-0 z-40 mt-1 w-60 rounded-xl border border-slate-200 bg-white p-1 shadow-card dark:border-slate-700 dark:bg-slate-900">
-                  <p class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Export</p>
-                  <button data-action="export-csv" @click="exportCsv(); openMenu = null" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
-                    <i class="bi bi-filetype-csv text-slate-400"></i><span class="flex-1 text-left text-slate-700 dark:text-slate-200">Download CSV</span><span class="text-[11px] text-slate-400">.csv</span></button>
-                  <button data-action="export-json" @click="exportJson(); openMenu = null" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
-                    <i class="bi bi-filetype-json text-slate-400"></i><span class="flex-1 text-left text-slate-700 dark:text-slate-200">Download JSON</span><span class="text-[11px] text-slate-400">.json</span></button>
-                  <button data-action="copy-clipboard" @click="copyTsv(); openMenu = null" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
-                    <i class="bi bi-clipboard text-slate-400"></i><span class="flex-1 text-left text-slate-700 dark:text-slate-200">Copy to clipboard</span><span class="text-[11px] text-slate-400">TSV</span></button>
+                <div v-show="openMenu === 'export'" data-menu-panel class="absolute right-0 z-40 mt-1 w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-card dark:border-slate-700 dark:bg-slate-900">
+                  <p class="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Export</p>
+                  <button data-action="export-csv" @click="exportCsv(); openMenu = null" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i class="bi bi-filetype-csv text-slate-400"></i><span class="flex-1 text-left text-slate-700 dark:text-slate-200">Download CSV</span><span class="text-[10px] text-slate-400">.csv</span></button>
+                  <button data-action="export-json" @click="exportJson(); openMenu = null" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i class="bi bi-filetype-json text-slate-400"></i><span class="flex-1 text-left text-slate-700 dark:text-slate-200">Download JSON</span><span class="text-[10px] text-slate-400">.json</span></button>
+                  <button data-action="copy-clipboard" @click="copyTsv(); openMenu = null" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <i class="bi bi-clipboard text-slate-400"></i><span class="flex-1 text-left text-slate-700 dark:text-slate-200">Copy to clipboard</span><span class="text-[10px] text-slate-400">TSV</span></button>
                 </div>
               </transition>
             </div>
 
             <button v-if="canAdd" data-action="add" @click="openForm('create')"
-              class="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary-600 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:ring-offset-1 dark:focus:ring-offset-slate-950">
+              class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary-600 px-2.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:ring-offset-1 dark:focus:ring-offset-slate-950">
               <i class="bi bi-plus-lg"></i>{{ addLabel }}
             </button>
           </div>
@@ -1286,19 +1286,19 @@
 
         <!-- bulk selection bar -->
         <transition name="pop">
-          <div v-if="selectedCount" data-bulkbar class="flex flex-wrap items-center gap-2 rounded-lg border border-primary-200 bg-primary-50/70 px-3 py-2 dark:border-primary-500/30 dark:bg-primary-500/10">
-            <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-800 dark:text-primary-200"><i class="bi bi-check2-square"></i>{{ selectedCount }} selected</span>
-            <span class="mx-1 h-5 w-px bg-primary-200 dark:bg-primary-500/30"></span>
-            <button data-action="bulk-export" @click="exportCsv(selectedRows())" class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary-300 bg-white px-2.5 text-xs font-medium text-primary-700 hover:bg-primary-50 dark:border-primary-500/40 dark:bg-slate-900 dark:text-primary-300"><i class="bi bi-download"></i>Export selected</button>
-            <button v-if="canDelete" data-action="bulk-delete" @click="removeRows(selectedRows())" class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:bg-slate-900 dark:text-rose-300"><i class="bi bi-trash3"></i>Delete</button>
-            <button data-action="clear-selection" @click="clearSelection" class="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-500 hover:bg-white hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"><i class="bi bi-x-lg"></i>Clear</button>
+          <div v-if="selectedCount" data-bulkbar class="flex flex-wrap items-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50/70 px-2.5 py-1.5 dark:border-primary-500/30 dark:bg-primary-500/10">
+            <span class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary-800 dark:text-primary-200"><i class="bi bi-check2-square"></i>{{ selectedCount }} selected</span>
+            <span class="mx-1 h-4 w-px bg-primary-200 dark:bg-primary-500/30"></span>
+            <button data-action="bulk-export" @click="exportCsv(selectedRows())" class="inline-flex h-7 items-center gap-1 rounded-lg border border-primary-300 bg-white px-2 text-xs font-medium text-primary-700 hover:bg-primary-50 dark:border-primary-500/40 dark:bg-slate-900 dark:text-primary-300"><i class="bi bi-download"></i>Export selected</button>
+            <button v-if="canDelete" data-action="bulk-delete" @click="removeRows(selectedRows())" class="inline-flex h-7 items-center gap-1 rounded-lg border border-rose-300 bg-white px-2 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:bg-slate-900 dark:text-rose-300"><i class="bi bi-trash3"></i>Delete</button>
+            <button data-action="clear-selection" @click="clearSelection" class="ml-auto inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-500 hover:bg-white hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"><i class="bi bi-x-lg"></i>Clear</button>
           </div>
         </transition>
       </div>
 
       <!-- ================= TABLE ================= -->
       <div class="dt-scroll relative overflow-auto" :style="{ maxHeight: maxHeight }" data-scroll>
-        <table class="dt-table w-full min-w-full text-sm" data-table>
+        <table class="dt-table w-full min-w-full text-[13px]" data-table>
           <colgroup>
             <col v-if="showExpander" :style="{ width: (widths.__exp || 44) + 'px' }">
             <col v-if="selectable" :style="{ width: (widths.__sel || 44) + 'px' }">
@@ -1312,7 +1312,7 @@
                 <input type="checkbox" class="dt-check h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-40" data-action="select-all"
                   :checked="allPageSelected" :indeterminate.prop="selectedCount > 0 && !allPageSelected" :disabled="!selectablePageRows.length" aria-label="Select all selectable rows on this page" @click="toggleAll($event)">
               </th>
-              <th v-for="c in visibleCols" :key="c.key" class="dt-th group relative whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+              <th v-for="c in visibleCols" :key="c.key" class="dt-th group relative whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
                   :class="alignClass(c)" :data-col="c.key" :data-sortable="isSortable(c)" :tabindex="isSortable(c) ? 0 : -1" :role="isSortable(c) ? 'button' : null"
                   :aria-sort="sortIndexOf(c) >= 0 ? (sorts[sortIndexOf(c)].dir === 'desc' ? 'descending' : 'ascending') : 'none'"
                   @click="isSortable(c) && toggleSort(c.key, $event)" @keydown="onThKey($event, c)">
@@ -1323,7 +1323,7 @@
                 </span>
                 <span v-if="resizable && c.resizable !== false" class="dt-resizer" data-action="resize" :data-key="c.key" title="Drag to resize" @mousedown="startResize($event, c.key)" @dblclick.stop="autofit($event, c)"></span>
               </th>
-              <th v-if="showActionsColumn" class="dt-th whitespace-nowrap text-right text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Actions</th>
+              <th v-if="showActionsColumn" class="dt-th whitespace-nowrap text-right text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Actions</th>
             </tr>
 
             <tr v-if="showFilters" class="dt-theme-filter border-b border-slate-200 dark:border-slate-700">
@@ -1368,14 +1368,14 @@
 
             <!-- empty state -->
             <tr v-else-if="!pageRows.length">
-              <td :colspan="colspan" class="py-16 text-center">
-                <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary-50 text-primary-500 dark:bg-primary-500/10 dark:text-primary-300"><i class="bi text-2xl" :class="emptyIcon"></i></div>
-                <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">{{ emptyTitle }}</p>
+              <td :colspan="colspan" class="py-12 text-center">
+                <div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary-50 text-primary-500 dark:bg-primary-500/10 dark:text-primary-300"><i class="bi text-xl" :class="emptyIcon"></i></div>
+                <p class="mt-3 text-[13px] font-semibold text-slate-700 dark:text-slate-200">{{ emptyTitle }}</p>
                 <p class="mx-auto mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">{{ emptyMessage }}</p>
                 <button v-if="search || Object.keys(filters).length" data-action="reset-view" @click="clearView"
-                  class="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><i class="bi bi-arrow-counterclockwise"></i>Reset search &amp; filters</button>
+                  class="mt-4 inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-[13px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><i class="bi bi-arrow-counterclockwise"></i>Reset search &amp; filters</button>
                 <button v-else-if="canAdd" data-action="add" @click="openForm('create')"
-                  class="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-primary-600 px-3 text-sm font-semibold text-white hover:bg-primary-700"><i class="bi bi-plus-lg"></i>Add your first {{ itemLabel }}</button>
+                  class="mt-4 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary-600 px-2.5 text-[13px] font-semibold text-white hover:bg-primary-700"><i class="bi bi-plus-lg"></i>Add your first {{ itemLabel }}</button>
               </td>
             </tr>
 
@@ -1384,10 +1384,10 @@
               <template v-for="group in groupedPageRows" :key="'group-' + group.key">
                 <tr v-if="groupHeader" class="dt-group-header border-b border-slate-200 dark:border-slate-700" :data-group-key="group.key">
                   <td :colspan="colspan" class="dt-cell p-0">
-                    <button type="button" class="dt-group-toggle flex w-full items-center gap-3 px-3 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+                    <button type="button" class="dt-group-toggle flex w-full items-center gap-2.5 px-3 py-2 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
                       :aria-expanded="!isGroupCollapsed(group.key)" @click="toggleGroup(group.key)">
                       <i class="bi shrink-0 text-xs text-slate-500 dark:text-slate-400" :class="isGroupCollapsed(group.key) ? 'bi-chevron-right' : 'bi-chevron-down'" aria-hidden="true"></i>
-                      <span class="min-w-0 truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                      <span class="min-w-0 truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">
                         {{ group.label }} - {{ group.count }} {{ group.count === 1 ? itemLabel : itemLabelPlural }}
                       </span>
                       <span v-if="groupHasTotals(group)" class="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
@@ -1410,32 +1410,32 @@
                       <td v-if="showExpander" class="dt-cell text-center">
                         <template v-if="rowHasChildren(entry.row)">
                           <button data-action="toggle" :data-id="keyOf(entry.row, entry.index)" :aria-expanded="isExpanded(entry.row, entry.index)" :title="isExpanded(entry.row, entry.index) ? 'Collapse' : 'Expand'"
-                            class="grid h-6 w-6 place-items-center rounded-md text-slate-400 hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-primary-500/10 dark:hover:text-primary-300" @click="toggleExpand(keyOf(entry.row, entry.index))">
-                            <i class="bi text-[11px] transition-transform" :class="isExpanded(entry.row, entry.index) ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
+                            class="grid h-5 w-5 place-items-center rounded-md text-slate-400 hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-primary-500/10 dark:hover:text-primary-300" @click="toggleExpand(keyOf(entry.row, entry.index))">
+                            <i class="bi text-[10px] transition-transform" :class="isExpanded(entry.row, entry.index) ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
                           </button>
                           <span v-if="rowChildren(entry.row).length" class="ml-0.5 text-[10px] font-semibold tabular-nums text-slate-400">{{ rowChildren(entry.row).length }}</span>
                         </template>
                         <button v-else-if="canAdd" data-action="add-child" :data-id="keyOf(entry.row, entry.index)" :disabled="isRowDisabled(entry.row)"
                           :title="isRowDisabled(entry.row) ? 'This row is locked' : 'Add ' + (child.title || 'child').replace(/s$/, '').toLowerCase()"
                           :aria-label="'Add ' + (child.title || 'child').replace(/s$/, '').toLowerCase() + ' to ' + (getIn(entry.row, labelKey) || 'this row')"
-                          class="grid h-7 w-7 place-items-center rounded-md bg-primary-50 text-primary-700 transition hover:bg-primary-100 hover:text-primary-600 disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-40 dark:bg-primary-500/10 dark:text-primary-300 dark:hover:bg-primary-500/20" @click="addChild(entry.row, entry.index)">
-                          <i class="bi bi-plus-lg text-[11px]"></i>
+                          class="grid h-6 w-6 place-items-center rounded-md bg-primary-50 text-primary-700 transition hover:bg-primary-100 hover:text-primary-600 disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-40 dark:bg-primary-500/10 dark:text-primary-300 dark:hover:bg-primary-500/20" @click="addChild(entry.row, entry.index)">
+                          <i class="bi bi-plus-lg text-[10px]"></i>
                         </button>
                       </td>
                       <td v-if="selectable" class="dt-cell text-center">
                         <input type="checkbox" class="dt-check h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-40" data-action="select-row" :data-id="keyOf(entry.row, entry.index)"
                           :checked="!isRowDisabled(entry.row) && selected.includes(keyOf(entry.row, entry.index))" :disabled="isRowDisabled(entry.row)" :aria-label="isRowDisabled(entry.row) ? 'Posted row cannot be selected' : 'Select row'" @click="toggleRow(keyOf(entry.row, entry.index), $event)">
                       </td>
-                      <td v-for="c in visibleCols" :key="c.key" class="dt-cell text-sm text-slate-700 dark:text-slate-300" :class="[alignClass(c), typeOf(c).wrap ? 'whitespace-normal' : '']">
+                      <td v-for="c in visibleCols" :key="c.key" class="dt-cell text-[13px] text-slate-700 dark:text-slate-300" :class="[alignClass(c), typeOf(c).wrap ? 'whitespace-normal' : '']">
                         <component v-if="c.component" :is="c.component" :value="getIn(entry.row, c.key)" :row="entry.row" :column="c" :grid="gridApi" :search="search" />
                         <span v-else v-html="cellHtml(c, entry.row)"></span>
                       </td>
                       <td v-if="showActionsColumn" class="dt-cell">
                         <div class="flex items-center justify-end gap-0.5">
                           <button v-if="canEdit" data-action="edit" :data-id="keyOf(entry.row, entry.index)" :title="isRowDisabled(entry.row) ? 'View read-only record' : 'Edit'" @click="openForm('update', entry.row)"
-                            class="grid h-7 w-7 place-items-center rounded-md text-slate-400 transition hover:bg-primary-50 hover:text-primary-600 hover:shadow-sm dark:hover:bg-primary-500/10 dark:hover:text-primary-300"><i class="bi text-[13px]" :class="isRowDisabled(entry.row) ? 'bi-eye' : 'bi-pencil-square'"></i></button>
+                            class="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition hover:bg-primary-50 hover:text-primary-600 hover:shadow-sm dark:hover:bg-primary-500/10 dark:hover:text-primary-300"><i class="bi text-xs" :class="isRowDisabled(entry.row) ? 'bi-eye' : 'bi-pencil-square'"></i></button>
                           <button v-if="canDelete" data-action="delete" :data-id="keyOf(entry.row, entry.index)" :title="isRowDisabled(entry.row) ? 'This row is locked' : 'Delete'" :disabled="isRowDisabled(entry.row)" @click="removeRows([entry.row])"
-                            class="grid h-7 w-7 place-items-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 hover:shadow-sm disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"><i class="bi bi-trash3 text-[13px]"></i></button>
+                            class="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 hover:shadow-sm disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"><i class="bi bi-trash3 text-xs"></i></button>
                         </div>
                       </td>
                     </tr>
@@ -1444,7 +1444,7 @@
                     <tr v-if="isExpanded(entry.row, entry.index)" class="dt-detail bg-slate-50/80 dark:bg-slate-950/40">
                       <td :colspan="colspan" class="dt-cell p-0">
                         <transition name="detail" appear>
-                          <div class="px-3 pb-4 pt-3 sm:px-5" :data-child-mount="keyOf(entry.row, entry.index)">
+                          <div class="px-3 pb-3 pt-2 sm:px-4" :data-child-mount="keyOf(entry.row, entry.index)">
                             <data-grid v-if="hasChildSchema"
                               :columns="child.columns" :data="rowChildren(entry.row)" :child="child.child || null"
                               :row-id="rowId" :label-key="labelKey" :level="level + 1" :parent-row="entry.row"

@@ -71,6 +71,7 @@
     };
 
     const app = Vue.createApp({
+        mixins: [ArCreditMemoPrint],
         data() {
             return {
                 theme: '#0EA5E9',
@@ -288,7 +289,7 @@
                     }
 
                     await this.getCreditMemos();
-
+                    await this.offerToPrint(record);
                 } catch (error) {
                     console.error('Credit memo creation failed:', error);
                     this.toastHandler(
@@ -391,7 +392,7 @@
                         return;
                     }
                     await this.getCreditMemos();
-
+                    await this.offerToPrint(record);
                 } catch (error) {
                     console.error('Credit memo update failed:', error);
                     this.toastHandler(
@@ -809,7 +810,10 @@
 
                     // On success, return to the (refreshed) list; on failure stay on
                     // the apply panel so the user can correct and retry.
-                    if (appliedSuccessfully) this.backToList();
+                    if (appliedSuccessfully) {
+                        this.backToList();
+                        await this.offerToPrint(payload, 'Credit memo applied');
+                    }
                 }
                 catch(error) {
                     this.toastHandler('error', 'Unable to Apply Credit Memo.');

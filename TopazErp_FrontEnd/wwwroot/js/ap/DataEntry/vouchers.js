@@ -93,6 +93,7 @@
     };
 
     const app = Vue.createApp({
+        mixins: [ApVoucherPrint],
         data() {
             return {
                 theme: '#0645e7',
@@ -1501,6 +1502,7 @@
                         this.showList();
 
                         this.toastHandler('', 'Voucher updated.');
+                        await this.offerToPrint(payload);
                         return;
                     }
 
@@ -1512,7 +1514,7 @@
                     this.showList();
 
                     this.toastHandler('', 'Voucher saved.');
-
+                    await this.offerToPrint(payload);
                     // Old behaviour redirected to the voucher action page; uncomment if you still want it.
                     // window.location.href = '/ApDataEntry/VoucherAction';
                 } catch (error) {

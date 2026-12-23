@@ -75,6 +75,7 @@
     };
 
     const app = Vue.createApp({
+        mixins: [ApDebitMemoPrint],
         data() {
             return {
                 theme: '#0645e7',
@@ -297,6 +298,7 @@
                     }
 
                     await this.getDebitMemos();
+                    await this.offerToPrint(record);
 
                 } catch (error) {
                     console.error('Debit memo creation failed:', error);
@@ -404,6 +406,7 @@
                         return;
                     }
                     await this.getDebitMemos();
+                    await this.offerToPrint(record);
 
                 } catch (error) {
                     console.error('Debit memo update failed:', error);
@@ -862,7 +865,10 @@
 
                     // On success, return to the (refreshed) list; on failure stay on
                     // the apply panel so the user can correct and retry.
-                    if (appliedSuccessfully) this.backToList();
+                    if (appliedSuccessfully) {
+                        this.backToList();
+                        await this.offerToPrint(payload, 'Debit memo applied');
+                    }
                 }
                 catch (error) {
                     this.toastHandler('error', 'Unable to Apply Debit Memo.');

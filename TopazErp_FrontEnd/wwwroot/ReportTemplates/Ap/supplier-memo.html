@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Debit Memos</title>
+
+    <style>
+        @page { size: A4 portrait; margin: 10mm; }
+
+        .report-sheet {
+            font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+            color: #1f2937;
+            padding: 28px 32px 24px;
+            box-sizing: border-box;
+            background: #ffffff;
+        }
+
+        /* ---------- repeating header ---------- */
+        .report-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            border-bottom: 3px solid #1f1f1f;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .report-header .logo { width: 120px; max-height: 72px; object-fit: contain; flex: 0 0 auto; }
+        .report-header .header-center { flex: 1; }
+        .report-header .company-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: #010203;
+            letter-spacing: .2px;
+            margin: 0 0 4px;
+        }
+        .report-header .company-meta { font-size: 12px; color: #070606; line-height: 1.55; }
+
+        /* ---------- one table row = one debit memo ---------- */
+        .report-table { width: 100%; border-collapse: collapse; }
+        .report-table td { padding: 0; border: 0; vertical-align: top; }
+        .report-table tr { page-break-inside: avoid; break-inside: avoid; }
+
+        /* Taller than half a page, so two memos can never share one page. */
+        .memo { min-height: 640px; display: flex; flex-direction: column; font-size: 11px; color: #000000; }
+
+        /* Sections that do not apply to a memo. */
+        .not-cheque .cheque-only,
+        .not-applied .applied-only,
+        .is-base .foreign-only { display: none; }
+
+        /* ---------- title bar ---------- */
+        .title-bar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 12px; }
+        .title-bar .title { font-size: 18px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+        .title-bar .batch { margin-top: 3px; font-weight: 600; }
+        .title-bar .params { text-align: right; line-height: 1.6; color: #374151; white-space: nowrap; }
+        .title-bar .params b { color: #000000; }
+
+        /* ---------- details ---------- */
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; border-top: 1px solid #d1d5db; }
+        .cell {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 7px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .cell.wide { grid-column: 1 / -1; }
+        .cell .label { color: #4b5563; white-space: nowrap; }
+        .cell .value { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+        .section-title { margin: 20px 0 6px; font-size: 11px; font-weight: 700; }
+
+        /* ---------- amount ---------- */
+        .amount-box { margin-top: 20px; border-top: 2px solid #1f2937; border-bottom: 2px solid #1f2937; padding: 10px 0; }
+        .amount-line { display: flex; justify-content: space-between; gap: 12px; }
+        .amount-line.main { font-size: 16px; font-weight: 700; }
+        .amount-line.foreign-only { margin-top: 4px; color: #374151; }
+        .amount-line .value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .amount-words { margin-top: 6px; font-weight: 600; }
+
+        /* ---------- signatures: at the bottom of the memo ---------- */
+        .signature-block { display: flex; gap: 22px; margin-top: auto; padding: 40px 0 8px; }
+        .signature-block .sign { flex: 1; }
+        .signature-block .line { border-bottom: 1px solid #6b7280; height: 26px; }
+        .signature-block .role { margin-top: 4px; font-size: 10px; font-weight: 700; }
+        .signature-block .hint { color: #6b7280; font-size: 9px; }
+
+        /* ---------- footer ---------- */
+        .report-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #d1d5db;
+            margin-top: 18px;
+            padding-top: 10px;
+            font-size: 11px;
+            color: #6b7280;
+        }
+        .footer-date { text-align: left; flex: 1; }
+        .footer-brand { text-align: center; flex: 1; }
+        .footer-page { text-align: right; flex: 1; font-weight: 600; color: #374151; }
+    </style>
+</head>
+<body>
+
+<div class="report-sheet">
+
+    <!-- HEADER -->
+    <header class="report-header">
+        <img class="logo" src="{{companyLogo}}" alt="Company Logo"/>
+        <div class="header-center">
+            <p class="company-name">{{companyName}}</p>
+            <div class="company-meta">
+                <div>{{primaryPhoneNo}} | {{address}} | {{email}}</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- DEBIT MEMOS: the row repeats once for every memo -->
+    <table class="report-table">
+        <tbody>
+        <tr data-repeat="rows" class="{{@rowClass}}">
+            <td>
+                <div class="memo">
+                    <div class="title-bar">
+                        <div>
+                            <div class="title">Debit Memo</div>
+                            <div class="batch">Batch No. {{@batchNumber}}</div>
+                        </div>
+                        <div class="params">
+                            <div>Date: <b>{{@memoDate}}</b></div>
+                            <div>Status: <b>{{@status}}</b></div>
+                        </div>
+                    </div>
+
+                    <div class="info-grid">
+                        <div class="cell"><span class="label">Supplier</span><span class="value">{{@supplierName}}</span></div>
+                        <div class="cell"><span class="label">Account No.</span><span class="value">{{@accountNo}}</span></div>
+                        <div class="cell"><span class="label">Invoice / Ref. No.</span><span class="value">{{@invoiceNo}}</span></div>
+                        <div class="cell"><span class="label">Cost Center</span><span class="value">{{@costCenter}}</span></div>
+                        <div class="cell"><span class="label">Currency</span><span class="value">{{@currency}}</span></div>
+                        <div class="cell"><span class="label">Exchange Rate</span><span class="value">{{@rate}}</span></div>
+                        <div class="cell"><span class="label">Mode of Payment</span><span class="value">{{@modeOfPayment}}</span></div>
+                        <div class="cell"><span class="label">Bank</span><span class="value">{{@bankName}}</span></div>
+                        <div class="cell cheque-only"><span class="label">Bank Branch</span><span class="value">{{@bankBranch}}</span></div>
+                        <div class="cell cheque-only"><span class="label">Cheque No.</span><span class="value">{{@chequeNo}}</span></div>
+                        <div class="cell cheque-only wide"><span class="label">Cheque Date</span><span class="value">{{@chequeDate}}</span></div>
+                        <div class="cell wide"><span class="label">Debit G/L</span><span class="value">{{@debitGl}}</span></div>
+                        <div class="cell wide"><span class="label">Credit G/L</span><span class="value">{{@creditGl}}</span></div>
+                        <div class="cell wide"><span class="label">Description</span><span class="value">{{@description}}</span></div>
+                    </div>
+
+                    <div class="amount-box">
+                        <div class="amount-line main"><span>Amount</span><span class="value">{{@currencyCode}} {{@amount}}</span></div>
+                        <div class="amount-line foreign-only"><span>Equivalent</span><span class="value">{{@baseCurrency}} {{@equivalent}}</span></div>
+                        <div class="amount-words">{{@amountInWords}}</div>
+                    </div>
+
+                    <div class="applied-only">
+                        <div class="section-title">Applied to Invoice</div>
+                        <div class="info-grid">
+                            <div class="cell"><span class="label">Invoice No.</span><span class="value">{{@invoiceNo}}</span></div>
+                            <div class="cell"><span class="label">Invoice Currency</span><span class="value">{{@invoiceCurrency}}</span></div>
+                            <div class="cell"><span class="label">Invoice Rate</span><span class="value">{{@invoiceRate}}</span></div>
+                            <div class="cell"><span class="label">Amount Applied</span><span class="value">{{@amountApplied}}</span></div>
+                        </div>
+                    </div>
+
+                  <!--  <div class="signature-block">
+                        <div class="sign"><div class="line"></div><div class="role">Prepared By</div><div class="hint">Name / Signature / Date</div></div>
+                        <div class="sign"><div class="line"></div><div class="role">Checked By</div><div class="hint">Name / Signature / Date</div></div>
+                        <div class="sign"><div class="line"></div><div class="role">Approved By</div><div class="hint">Name / Signature / Date</div></div>
+                    </div>-->
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <!-- FOOTER -->
+    <footer class="report-footer">
+        <div class="footer-date">{{CurrentDate}}</div>
+        <div class="footer-brand">Topaz AccountingPro (AP)</div>
+        <div class="footer-page">Page {{PageNumber}} of {{PageBreakCount}}</div>
+    </footer>
+
+</div>
+
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6e809b20abd932d',t:'MTc5ODAzNTk1MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e809b20abd932d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

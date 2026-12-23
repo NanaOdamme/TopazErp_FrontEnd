@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Supplier Opening Balances</title>
+
+    <style>
+        @page { size: A4 portrait; margin: 10mm; }
+
+        .report-sheet {
+            font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+            color: #1f2937;
+            padding: 28px 32px 24px;
+            box-sizing: border-box;
+            background: #ffffff;
+        }
+
+        /* ---------- repeating header ---------- */
+        .report-header { margin-bottom: 12px; }
+        .company-bar {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            border-bottom: 3px solid #1f1f1f;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+        .company-bar .logo { width: 120px; max-height: 72px; object-fit: contain; flex: 0 0 auto; }
+        .company-bar .header-center { flex: 1; }
+        .company-bar .company-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: #010203;
+            letter-spacing: .2px;
+            margin: 0 0 4px;
+        }
+        .company-bar .company-meta { font-size: 12px; color: #070606; line-height: 1.55; }
+
+        .title-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+        }
+        .title-bar .title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #000000;
+            letter-spacing: .4px;
+            text-transform: uppercase;
+        }
+        .title-bar .params { text-align: right; font-size: 10px; color: #374151; line-height: 1.6; white-space: nowrap; }
+        .title-bar .params b { color: #000000; }
+
+        /* ---------- table ---------- */
+        .report-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9px; color: #000000; }
+        .report-table thead { display: table-header-group; }
+        .report-table tr { page-break-inside: avoid; break-inside: avoid; }
+        .report-table th {
+            padding: 6px 4px;
+            text-align: left;
+            vertical-align: bottom;
+            font-weight: 700;
+            background-color: #f9fafb;
+            border-top: 1px solid #d1d5db;
+            border-bottom: 1.5px solid #6b7280;
+        }
+        .report-table td {
+            padding: 6px 4px;
+            text-align: left;
+            vertical-align: top;
+            border-bottom: 1px solid #eef0f2;
+            overflow-wrap: anywhere;
+        }
+        .report-table th.num,
+        .report-table td.num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .report-table td.num { white-space: nowrap; }
+
+        /* Cells that a row type does not use. */
+        .group-row .c2, .group-row .c3, .group-row .c4, .group-row .c5,
+        .group-row .c6, .group-row .c7, .group-row .c8, .group-row .c9,
+        .total-row .c2, .total-row .c3, .total-row .c4,
+        .total-row .c5, .total-row .c6, .total-row .c7,
+        .grand-row .c2, .grand-row .c3, .grand-row .c4, .grand-row .c5,
+        .grand-row .c6, .grand-row .c7, .grand-row .c8 { display: none; }
+
+        /* Currency heading */
+        .report-table .group-row td {
+            padding-top: 12px;
+            font-size: 10px;
+            font-weight: 700;
+            border-bottom: 1px solid #d1d5db;
+        }
+        .report-table .group-row { page-break-after: avoid; break-after: avoid; }
+
+        /* Totals */
+        .report-table .total-row td { font-weight: 700; border-top: 1px solid #6b7280; border-bottom: 0; }
+        .report-table .grand-row td {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 8px 4px;
+            background-color: #f9fafb;
+            border-top: 2px solid #1f2937;
+            border-bottom: 2px solid #1f2937;
+        }
+
+        /* ---------- signatures ---------- */
+        .report-table .sign-row td { padding: 0; border: 0; }
+        .signature-block { display: flex; gap: 22px; padding: 34px 0 16px; }
+        .signature-block .sign { flex: 1; }
+        .signature-block .line { border-bottom: 1px solid #6b7280; height: 26px; }
+        .signature-block .role {
+            margin-top: 4px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            font-size: 8px;
+        }
+        .signature-block .hint { color: #6b7280; font-size: 8px; }
+
+        /* ---------- footer ---------- */
+        .report-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #d1d5db;
+            margin-top: 18px;
+            padding-top: 10px;
+            font-size: 11px;
+            color: #6b7280;
+        }
+        .footer-date { text-align: left; flex: 1; }
+        .footer-brand { text-align: center; flex: 1; }
+        .footer-page { text-align: right; flex: 1; font-weight: 600; color: #374151; }
+    </style>
+</head>
+<body>
+
+<div class="report-sheet">
+
+    <!-- HEADER -->
+    <header class="report-header">
+        <div class="company-bar">
+            <img class="logo" src="{{companyLogo}}" alt="Company Logo"/>
+            <div class="header-center">
+                <p class="company-name">{{companyName}}</p>
+                <div class="company-meta">
+                    <div>{{primaryPhoneNo}} | {{address}} | {{email}}</div>
+                </div>
+            </div>
+        </div>
+        <div class="title-bar">
+            <div class="title">{{reportTitle}}</div>
+            <div class="params">
+                <div>Printed: <b>{{CurrentDate}}</b></div>
+                <div>Records: <b>{{balanceCount}}</b></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- BALANCES: every line is one row, built in ap-opening-balance-print.js -->
+    <table class="report-table">
+        <thead>
+        <tr>
+            <th style="width: 4%">No.</th>
+            <th style="width: 21%">Supplier</th>
+            <th style="width: 10%">Account No.</th>
+            <th style="width: 10%">Date</th>
+            <th style="width: 14%">Cost Center</th>
+            <th style="width: 8%">Status</th>
+            <th style="width: 8%" class="num">Rate</th>
+            <th style="width: 12%" class="num">Amount</th>
+            <th style="width: 13%" class="num">Equivalent ({{baseCurrency}})</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr data-repeat="rows" class="{{@rowClass}}">
+            <td class="c1" colspan="{{@s1}}">{{@c1}}</td>
+            <td class="c2">{{@c2}}</td>
+            <td class="c3">{{@c3}}</td>
+            <td class="c4">{{@c4}}</td>
+            <td class="c5">{{@c5}}</td>
+            <td class="c6">{{@c6}}</td>
+            <td class="c7 num">{{@c7}}</td>
+            <td class="c8 num">{{@c8}}</td>
+            <td class="c9 num">{{@c9}}</td>
+        </tr>
+      
+        </tbody>
+    </table>
+
+    <!-- FOOTER -->
+    <footer class="report-footer">
+        <div class="footer-date">{{CurrentDate}}</div>
+        <div class="footer-brand">Topaz AccountingPro (AP)</div>
+        <div class="footer-page">Page {{PageNumber}} of {{PageBreakCount}}</div>
+    </footer>
+
+</div>
+
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6e78ebeff6b3175',t:'MTc5ODAzMDkxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e78ebeff6b3175',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

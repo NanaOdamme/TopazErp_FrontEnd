@@ -73,6 +73,7 @@
     const isGuid = (v) => typeof v === 'string' && GUID_PATTERN.test(v.trim());
 
     const app = Vue.createApp({
+        mixins: [ArQuotationPrint],
         data() {
             return {
                 emptyGuid: EMPTY_GUID,
@@ -629,6 +630,7 @@
                         await this.getQuotations();
                         this.createNewQuotation();
                         this.showList();
+                        await this.offerToPrint(payload);
                     } else {
                         this.toastHandler('error', res.data?.result?.message || res.data?.message || 'Unable to save quotation.');
                     }

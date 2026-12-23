@@ -103,6 +103,7 @@
     const today = isoDate(new Date());
 
     const app = Vue.createApp({
+        mixins: [ApInvoicePrint],
         data() {
             return {
                 emptyGuid: EMPTY_GUID,
@@ -1024,6 +1025,7 @@
                             await this.getApInvoices();
                             this.createNewInvoice();
                             this.showList();
+                            await this.offerToPrint(invoice);
                         })
                         .catch(async err => {
                             this.toastHandler('error', 'Unable to update invoice.');
@@ -1040,6 +1042,7 @@
                                 await this.getApInvoices();
                                 this.createNewInvoice();
                                 this.showList();
+                                await this.offerToPrint(invoice);
                             } else {
                                 this.toastHandler('error', response.data.result.message);
                                 this.isLoading = false;
@@ -1303,5 +1306,6 @@
 
     app.use(DataGridPlugin);
     app.use(WSelectPlugin);
+    app.component('PdfViewer', PdfViewer);
     app.mount('#app');
 })();

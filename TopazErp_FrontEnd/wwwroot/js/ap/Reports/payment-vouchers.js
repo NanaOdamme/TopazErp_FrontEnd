@@ -1,6 +1,11 @@
 (() => {
     'use strict';
 
+    const ALL_VOUCHERS = 'all';
+
+    // How many voucher detail requests run at the same time.
+    const MAX_PARALLEL_REQUESTS = 5;
+
     const pad = (value) => String(value).padStart(2, '0');
 
     const MONTHS = {
@@ -240,7 +245,125 @@
         return output;
     };
 
-    const TRANSPARENT_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    // The viewer inserts values as HTML, so text must be escaped.
+    const esc = (value) => String(value ?? '').replace(/[&<>"'{}]/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+        "'": '&#39;', '{': '&#123;', '}': '&#125;',
+    }[c]));
+
+    // true / false -> Yes / No; anything else is printed as it is.
+    const yesNo = (value) => {
+        if (value === true) return 'Yes';
+        if (value === false) return 'No';
+        return value ?? '';
+    };
+
+    // All table rows of one voucher. The table has 5 columns; blocks that are
+    // not columns (details, signatures) use one full-width cell.
+    const buildVoucherRows = (voucher, index) => {
+        const cell = (label, value) =>
+            `<div class="cell"><span class="label">${label}</span>` +
+            `<span class="value">${esc(value)}</span></div>`;
+
+        const summaryRow = (label, value, rowClass = 'summary-row') =>
+            `<tr class="${rowClass}"><td colspan="4">${label}</td>` +
+            `<td class="num">${esc(value)}</td></tr>`;
+
+        const signature = (role) =>
+            `<div class="sign"><div class="line"></div>` +
+            `<div class="role">${role}</div>` +
+            `<div class="hint">Name / Signature / Date</div></div>`;
+
+        // Every voucher after the first starts on a new page.
+        const startClass = index > 0 ? 'block-row voucher-start' : 'block-row';
+
+        const lines = voucher.lines.map((line) =>
+            `<tr class="data-row">` +
+            `<td class="currency">${esc(line.currencyCode)}</td>` +
+            `<td>${esc(isoDate(line.chequeDate))}</td>` +
+            `<td>${esc(line.description)}</td>` +
+            `<td class="num">${esc(yesNo(line.isWithHolding))}</td>` +
+            `<td class="num">${esc(line.withHoldingRate)}</td>` +
+            `</tr>`
+        ).join('');
+
+        return `<tr class="${startClass}"><td colspan="5">` +
+            `<div class="report-meta-bar"><div>` +
+            `<div class="title">AP Payment Voucher ${esc(voucher.voucherNumber)}</div>` +
+            `<div class="supplier-meta"><span>Voucher #: ${esc(voucher.voucherNumber)} | ` +
+            `Batch #: ${esc(voucher.batchNumber)}</span></div>` +
+            `</div><div class="report-params">` +
+            `<div>Voucher Date: <span class="param-value">${esc(voucher.voucherEntryDate)}</span></div>` +
+            `<div>Printed: <span class="param-value">${today}</span></div>` +
+            `</div></div>` +
+
+            `<div class="info-grid">` +
+            cell('Pay to the order of', voucher.supplierName) +
+            cell('Account No.', voucher.accountNumber) +
+            cell('Invoice No.', voucher.invoiceNumber) +
+            cell('Currency', voucher.currencyCode) +
+            cell('Bank', voucher.bankName) +
+            cell('Mode of Payment', voucher.modeOfPayment) +
+            cell('Cheque No.', voucher.chequeNumber) +
+            cell('Ref No.', voucher.referenceNumber) +
+            cell('Payment Date', voucher.paymentDate) +
+            cell('Cost Center', voucher.ouName) +
+            cell('Debit G/L No.', voucher.bankAccountName) +
+            cell('Credit G/L No.', voucher.liabilityAccountName) +
+            `</div>` +
+
+            `<div class="sumCell"><span class="label">The Sum Of:</span>` +
+            `<span class="value">${esc(voucher.amountInWords)}</span></div>` +
+            `<p class="text">In Settlement Of the following:</p>` +
+            `</td></tr>` +
+
+            `<tr class="columns-row">` +
+            `<td>Currency</td>` +
+            `<td>Cheque Date</td>` +
+            `<td>Description</td>` +
+            `<td class="num">Withheld ?</td>` +
+            `<td class="num">Withholding Rate</td>` +
+            `</tr>` +
+            lines +
+
+            `<tr class="block-row keep-next"><td colspan="5">` +
+            `<div class="section-title">Payment Summary</div></td></tr>` +
+            summaryRow('Amount', voucher.paymentAmount) +
+            summaryRow('Total Inv. Amount', voucher.invoiceAmount) +
+            summaryRow('Withheld', voucher.withHeld) +
+            summaryRow('VAT', voucher.vatAmount) +
+            summaryRow('VAT Withheld', voucher.vatWithHeld) +
+            summaryRow('Net Amount Paid', voucher.netAmount, 'net-row') +
+
+            `<tr class="block-row"><td colspan="5"><div class="signature-block">` +
+            signature('Prepared By') +
+            signature('Checked By') +
+            signature('Approved By') +
+            signature('Received By') +
+            `</div></td></tr>`;
+    };
+
+    // Runs worker over items, a few at a time, and keeps the original order.
+    const mapWithLimit = async (items, limit, worker) => {
+        const results = new Array(items.length);
+        let next = 0;
+
+        const run = async () => {
+            while (next < items.length) {
+                const i = next++;
+                results[i] = await worker(items[i]);
+            }
+        };
+
+        await Promise.all(
+            Array.from({ length: Math.min(limit, items.length) }, run)
+        );
+
+        return results;
+    };
+
+    // Fully transparent, so a missing logo shows nothing.
+    const TRANSPARENT_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';
 
     const toLogoDataUri = (logo) => {
         if (!logo || typeof logo !== 'string') return TRANSPARENT_PIXEL;
@@ -270,6 +393,7 @@
                 endDate: isoDate(new Date()),
 
                 invoiceList: [],
+                // The first entry is "All Vouchers", then the real vouchers.
                 voucherList: [],
                 supplierList: [],
 
@@ -299,7 +423,7 @@
 
                 if (this.subReportType === 'date-report') {
                     title = `AP Payment Vouchers from ${this.startDate} to ${this.endDate}`;
-                } else if (this.subReportType === 'details-report') {
+                } else if (this.subReportType === 'details-report' && this.voucherId !== ALL_VOUCHERS) {
                     const voucher = this.voucherList.find(
                         (item) => String(item.id) === String(this.voucherId)
                     );
@@ -386,11 +510,17 @@
                 try {
                     const response = await axios.get('/Ap/GetVouchers');
 
-                    this.voucherList = this.unwrapList(response.data).map((voucher) => ({
+                    const vouchers = this.unwrapList(response.data).map((voucher) => ({
                         ...voucher,
                         displayText: `${voucher.voucherNumber || ''} - ${voucher.supplierName || voucher.vendorName || ''}`,
                     }));
 
+                    this.voucherList = vouchers.length > 0
+                        ? [{ id: ALL_VOUCHERS, displayText: 'All Vouchers' }, ...vouchers]
+                        : [];
+
+                    // Start with all vouchers. To start with a single voucher
+                    // instead, use this.voucherList[1].
                     if (this.voucherList.length > 0 && !this.voucherId) {
                         this.voucherId = this.voucherList[0].id;
                     }
@@ -445,9 +575,8 @@
                             return;
                         }
 
-                        selectedReportPath = this.reportPathConfig.voucherDetailsReport;
-                        url = `/Ap/GetApVoucherDetails?VoucherId=${encodeURIComponent(this.voucherId)}`;
-                        break;
+                        await this.getVoucherDetails();
+                        return;
 
                     case 'date-report':
                         if (!startDate || !endDate) {
@@ -473,10 +602,7 @@
 
                 try {
                     const response = await axios.get(url);
-                    const result = response.data?.result;
-
-                    const rows = this.unwrapList(result !== undefined ? { result } : response.data)
-                        .filter((row) => row && typeof row === 'object' && Object.keys(row).length > 0);
+                    const rows = this.usableRows(response.data);
 
                     if (!rows.length) {
                         this.reportData = [];
@@ -491,22 +617,10 @@
                         ? (header[0] || {})
                         : (header || {});
 
-                    // The single-voucher document is not grouped — it lists the
-                    // voucher's own lines without currency headers/totals.
-                    const formattedRows = this.subReportType === 'details-report'
-                        ? rows.map((row, index) => ({
-                            ...formatRow(row),
-                            rowClass: 'data-row',
-                            rowNumber: index + 1,
-                        }))
-                        : buildGroupedRows(rows).map((item, index) => ({
-                            ...item,
-                            rowNumber: index + 1,
-                        }));
-
-                    const selectedVoucher = this.subReportType === 'details-report'
-                        ? this.voucherList.find((item) => String(item.id) === String(this.voucherId))
-                        : null;
+                    const formattedRows = buildGroupedRows(rows).map((item, index) => ({
+                        ...item,
+                        rowNumber: index + 1,
+                    }));
 
                     const selectedSupplier = this.subReportType === 'supplier-report'
                         ? this.supplierList.find((item) => String(item.id) === String(this.supplierId))
@@ -518,21 +632,6 @@
 
                     const firstDataRow = formattedRows.find((r) => r.rowClass === 'data-row');
 
-                    // The single-voucher document binds amounts and rates at the
-                    // voucher level, so lift them out of the first row.
-                    const voucherLevel = {};
-
-                    if (this.subReportType === 'details-report' && firstDataRow) {
-                        [...AMOUNT_FIELDS, ...RATE_FIELDS].forEach((field) => {
-                            voucherLevel[field] = firstDataRow[field];
-                        });
-
-                        voucherLevel.invoiceNumber = firstDataRow.invoiceNumber;
-                        voucherLevel.description = firstDataRow.description;
-                        voucherLevel.voucherEntryDate = firstDataRow.voucherEntryDate;
-                        voucherLevel.currencyCode = firstDataRow.currencyCode;
-                    }
-
                     const headerItem = {
                         ...headerObj,
                         companyLogo: toLogoDataUri(headerObj.companyLogo),
@@ -542,38 +641,28 @@
                         endDate: this.subReportType === 'date-report' ? endDate : '',
                         voucherCount: rows.length,
 
-                        // Details mode: voucher-level amounts and rates.
-                        ...voucherLevel,
-
-                        amountInWords: selectedVoucher?.amountInWords || firstDataRow?.amountInWords || '', 
-                        batchNumber: selectedVoucher?.batchNumber || firstDataRow?.batchNumber || '',
-                        voucherNumber: selectedVoucher?.voucherNumber || firstDataRow?.voucherNumber || '',
-                        voucherEntryDate: voucherLevel.voucherEntryDate ?? '',
-                        bankAccountName: selectedVoucher?.bankAccountName || firstDataRow?.bankAccountName || '',
-                        liabilityAccountName: selectedVoucher?.liabilityAccountName || firstDataRow?.liabilityAccountName || '',
-                        referenceNumber: selectedVoucher?.referenceNumber || firstDataRow?.referenceNumber || '',
-                        ouName: selectedVoucher?.ouName || firstDataRow?.ouName || '',
+                        amountInWords: firstDataRow?.amountInWords || '',
+                        batchNumber: firstDataRow?.batchNumber || '',
+                        voucherNumber: firstDataRow?.voucherNumber || '',
+                        voucherEntryDate: '',
+                        bankAccountName: firstDataRow?.bankAccountName || '',
+                        liabilityAccountName: firstDataRow?.liabilityAccountName || '',
+                        referenceNumber: firstDataRow?.referenceNumber || '',
+                        ouName: firstDataRow?.ouName || '',
 
                         // Data rows blank their currency (it is shown once in the
                         // group header), so fall back to the raw first row.
                         currencyCode:
-                            voucherLevel.currencyCode ||
                             rows[0]?.currencyCode ||
                             rows[0]?.payCurrencyCode ||
                             '',
-                        currencyName: voucherLevel.currencyName || rows[0]?.currencyName || '',
+                        currencyName: rows[0]?.currencyName || '',
 
                         supplierName: selectedSupplier
                             ? selectedSupplier.name
-                            : (
-                                selectedVoucher?.supplierName ||
-                                selectedVoucher?.vendorName ||
-                                firstDataRow?.supplierName ||
-                                ''
-                            ),
+                            : (firstDataRow?.supplierName || ''),
                         accountNumber:
                             selectedSupplier?.accountNumber ||
-                            selectedVoucher?.accountNumber ||
                             firstDataRow?.accountNumber ||
                             '',
                         contactPhone: selectedSupplier?.contactPersonPhone || '',
@@ -616,6 +705,128 @@
                 }
             },
 
+            usableRows(data) {
+                const result = data?.result;
+
+                return this.unwrapList(result !== undefined ? { result } : data)
+                    .filter((row) => row && typeof row === 'object' && Object.keys(row).length > 0);
+            },
+
+            // Loads the selected voucher, or every voucher, into one report.
+            async getVoucherDetails() {
+                const vouchers = this.voucherList.filter((voucher) =>
+                    voucher.id !== ALL_VOUCHERS &&
+                    (this.voucherId === ALL_VOUCHERS || String(voucher.id) === String(this.voucherId))
+                );
+
+                this.isLoading = true;
+                this.showReport = false;
+                this.reportData = [];
+
+                try {
+                    const skipped = [];
+                    let lastError = null;
+
+                    // One failed voucher must not stop the others.
+                    const loaded = await mapWithLimit(
+                        vouchers,
+                        MAX_PARALLEL_REQUESTS,
+                        async (voucher) => {
+                            try {
+                                const url = `/Ap/GetApVoucherDetails?VoucherId=${encodeURIComponent(voucher.id)}`;
+                                const response = await axios.get(url);
+                                const rows = this.usableRows(response.data);
+
+                                if (rows.length) return this.toVoucher(voucher, rows);
+
+                                skipped.push(voucher.voucherNumber || voucher.displayText);
+                                return null;
+                            } catch (error) {
+                                console.error(`Voucher ${voucher.voucherNumber} failed:`, error);
+                                lastError = error;
+                                skipped.push(voucher.voucherNumber || voucher.displayText);
+                                return null;
+                            }
+                        }
+                    );
+
+                    const details = loaded.filter(Boolean);
+
+                    if (!details.length) {
+                        if (lastError) throw lastError;
+
+                        this.toastHandler('warning', 'No voucher data was returned.');
+                        return;
+                    }
+
+                    const header = await this.getReportHeader();
+                    const headerObj = (Array.isArray(header) ? header[0] : header) || {};
+
+                    // The template prints the first item: the page header plus
+                    // RowsHtml, which holds the rows of every voucher.
+                    const headerItem = {
+                        companyLogo: toLogoDataUri(headerObj.companyLogo),
+                        companyName: esc(headerObj.companyName),
+                        primaryPhoneNo: esc(headerObj.primaryPhoneNo),
+                        address: esc(headerObj.address),
+                        email: esc(headerObj.email),
+                        reportTitle: esc(headerObj.reportTitle || this.reportTitle),
+                        CurrentDate: today,
+                        voucherCount: details.length,
+                        RowsHtml: details.map(buildVoucherRows).join(''),
+                    };
+
+                    this.reportPath = this.reportPathConfig.voucherDetailsReport;
+                    this.reportData = [headerItem, ...details.flatMap((voucher) => voucher.lines)];
+                    this.showReport = true;
+
+                    if (skipped.length) {
+                        this.toastHandler(
+                            'warning',
+                            `${skipped.length} of ${vouchers.length} vouchers could not be loaded: ${skipped.join(', ')}`
+                        );
+                    }
+                } catch (error) {
+                    console.error('Error loading voucher details:', error);
+
+                    this.reportData = [];
+                    this.showReport = false;
+
+                    this.toastHandler(
+                        'error',
+                        error.response?.data?.message || 'Unable to get report data.'
+                    );
+                } finally {
+                    this.isLoading = false;
+                }
+            },
+
+            // The values of one voucher. Amounts come from its first line; names
+            // and references prefer the voucher list entry.
+            toVoucher(voucher, rows) {
+                const lines = rows.map((row, index) => ({
+                    ...formatRow(row),
+                    rowClass: 'data-row',
+                    rowNumber: index + 1,
+                }));
+                const first = lines[0];
+                const prefer = (field) => voucher[field] || first[field] || '';
+
+                return {
+                    ...first,
+                    lines,
+                    amountInWords: prefer('amountInWords'),
+                    batchNumber: prefer('batchNumber'),
+                    voucherNumber: prefer('voucherNumber'),
+                    bankAccountName: prefer('bankAccountName'),
+                    liabilityAccountName: prefer('liabilityAccountName'),
+                    referenceNumber: prefer('referenceNumber'),
+                    ouName: prefer('ouName'),
+                    accountNumber: prefer('accountNumber'),
+                    supplierName: voucher.supplierName || voucher.vendorName || first.supplierName,
+                };
+            },
+
             toastHandler(type, message = 'An unexpected error occurred.') {
                 if (typeof Swal === 'undefined') {
                     console.log(message);
@@ -635,8 +846,6 @@
         },
 
         async mounted() {
-            this.reportApiBaseUrl = reportApiBaseUrl;
-
             await this.getSuppliers();
             await this.getInvoices();
             await this.getVouchers();

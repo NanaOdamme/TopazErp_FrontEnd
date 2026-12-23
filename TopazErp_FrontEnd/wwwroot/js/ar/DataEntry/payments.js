@@ -76,6 +76,7 @@
     const PAYMENT_ALLOCATION_DROP = ['isSelected', 'newBalance', 'remainingBalance', '__rowKey'];
 
     const app = Vue.createApp({
+        mixins: [ArPaymentPrint],
         data() {
             return {
                 theme: '#0EA5E9',
@@ -1060,12 +1061,14 @@
                         this.resetPaymentFields();
                         this.showList();
                         this.toastHandler('', 'Invoice Payment updated.');
+                        await this.offerToPrint(payload, 'Payment updated');
                         return;
                     }
                     const response = await axios.post(ENDPOINTS.createPayment, payload);
                     await this.getPayments();
                     this.resetPaymentFields();
                     this.showList();
+                    await this.offerToPrint(payload);
                     this.toastHandler('', 'Invoice Payment Created.');
                 } catch (error) {
                     console.error('savePayment failed:', error && error.response ? error.response.data : error);

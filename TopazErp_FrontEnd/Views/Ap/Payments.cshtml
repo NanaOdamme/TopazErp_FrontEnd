@@ -21,19 +21,22 @@
                          LIST VIEW (table) — hidden while the form is showing
                          ============================================================ -->
                     <div v-show="viewMode === 'list'">
-                        <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
-                            <button type="button" @@click="newPayment" class="border border-blue-600 text-blue-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-600 hover:text-white">
+                        <div class="flex justify-end gap-1 mb-2 flex-wrap">
+                            <button type="button" @@click="newPayment" class="bg-blue-600 text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-blue-700 transition-colors">
                                 <i class="bi bi-plus-lg mr-1"></i>New
                             </button>
-                            <button type="button" @@click="setCurrentPayment()" class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                            <button type="button" @@click="setCurrentPayment()" class="bg-slate-600 text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-700 transition-colors">
                                 <i class="bi bi-pencil-square mr-1"></i>Edit
                             </button>
 
-                            <button type="button" @@click="cancelSelectedPayments" class="border border-rose-600 text-rose-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-600 hover:text-white">
+                            <button type="button" @@click="cancelSelectedPayments" class="bg-rose-600 text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-rose-700 transition-colors">
                                 <i class="bi bi-x-circle mr-1"></i>Cancel
                             </button>
-                            <button type="button" @@click="postSelectedPayments" class="border border-indigo-600 text-indigo-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-indigo-600 hover:text-white">
+                            <button type="button" @@click="postSelectedPayments" class="bg-indigo-600 text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-indigo-700 transition-colors">
                                 <i class="bi bi-send-check mr-1"></i>Post
+                            </button>
+                            <button type="button" @@click="printSelectedPayments" class="bg-black text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-700 transition-colors">
+                                <i class="bi bi-printer mr-1"></i>Print
                             </button>
                         </div>
 
@@ -50,7 +53,8 @@
                             item-label="payment"
                             item-label-plural="payments"
                             add-label="Add Payment"
-                            :page-size="5"
+                            data-density="compact"
+                            :page-size="25"
                             :selectable="true"
                             :allow-add="false" :allow-edit="false" :allow-delete="false"
                             group-header="currencyName"
@@ -410,6 +414,7 @@
                                 storage-key="ap-invoice-payment-selection"
                                 item-label="invoice"
                                 item-label-plural="invoices"
+                                data-density="compact"
                                 :page-size="10"
                                 :selectable="true"
                                 :allow-add="false"
@@ -433,10 +438,31 @@
                 </div>
                     </div>
                     <!-- /form view -->
-
+                    <teleport to="body">
+                        <div v-if="showPrintViewer"
+                             role="dialog" aria-modal="true" aria-label="Print payment receipts"
+                             style="position: fixed; inset: 0; z-index: 1050; padding: 16px; background: rgba(15, 23, 42, .6);">
+                            <div class="rounded-xl"
+                                 style="height: 100%; max-width: 1100px; margin: 0 auto; overflow: hidden; background: #ffffff;">
+                                <div style="height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e8f0;">
+                                    <span class="text-sm font-semibold text-slate-800">Print Payment Receipts</span>
+                                    <button type="button" @@click="closePrintViewer"
+                                            class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                                        <i class="bi bi-x-lg mr-1"></i>Close
+                                    </button>
+                                </div>
+                                <div style="height: calc(100% - 48px); overflow: auto;">
+                                    <pdf-viewer :src="printPath"
+                                                :data="printData"
+                                                :color="printColor"
+                                                :title="printTitle"></pdf-viewer>
+                                </div>
+                            </div>
+                        </div>
+                    </teleport>
                 </div>
             </div>
         </div>
 </div>
-
+<script src="~/js/ap/Reports/ap-payment-print.js"></script>
 <script src="~/js/ap/DataEntry/paymentPage.js" asp-append-version="true"></script>

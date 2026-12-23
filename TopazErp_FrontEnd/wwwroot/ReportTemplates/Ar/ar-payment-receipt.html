@@ -1,74 +1,47 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Payment Receipt</title>
-
-    <script>
-        function ShowError(element) {
-            alert(element.getAttribute('data-value'));
-        }
-
-        const CurrentDate = new Intl.DateTimeFormat(undefined, {
-            year: 'numeric',
-            month: 'short',
-            day: '2-digit'
-        }).format(new Date())
-    </script>
+    <meta charset="UTF-8"/>
+    <title>Payment Receipts</title>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        @page { size: A4 portrait; margin: 5mm; }
 
-        @page {
-            size: auto;
-            margin: 5mm;
-        }
+        .report-sheet,
+        .report-sheet * { box-sizing: border-box; }
 
-        html,
-        body {
-            margin: 0;
-            padding: 0;
+        .report-sheet {
             color: #17212b;
-            background: #fff;
+            background: #ffffff;
             font-family: Arial, Helvetica, sans-serif;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
 
-        .sheet {
-            width: 100%;
-        }
+        /* ---------- one table row = one page with both copies ---------- */
+        .report-table { width: 100%; border-collapse: collapse; }
+        .report-table tr { page-break-inside: avoid; break-inside: avoid; }
+        .report-table td { padding: 0; border: 0; }
 
         .receipt-copy {
-            height: 130mm;
+            height: 128mm;
             padding: 4mm;
             border: 1px solid #d8e1eb;
             border-top: 3px solid #1f5a9a;
-            background: #fff;
+            background: #ffffff;
             display: flex;
             flex-direction: column;
-            gap: 2.5mm;
+            gap: 2mm;
             overflow: hidden;
         }
 
-        .receipt-header {
-            display: flex;
-            flex-direction: column;
-            gap: 1.5mm;
-        }
+        .receipt-header { display: flex; flex-direction: column; gap: 1.5mm; }
 
         .topline,
         .title-row,
         .receipt-meta,
         .signature-row,
-        .receipt-footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
+        .receipt-footer { display: flex; align-items: center; justify-content: space-between; }
 
         .topline {
             min-height: 5mm;
@@ -79,48 +52,26 @@
         }
 
         .brand,
-        h1,
-        .amount-value {
-            color: #1f5a9a;
-        }
+        .receipt-title,
+        .amount-value { color: #1f5a9a; }
 
-        .brand {
-            font-weight: 700;
-        }
+        .brand { font-weight: 700; }
 
         .copy-label {
             padding: 1mm 2.5mm;
             border: 1px solid #c8d7e8;
             border-radius: 10mm;
-            background: #fff;
+            background: #ffffff;
             color: #1f5a9a;
             font-size: 7pt;
             font-weight: 700;
             letter-spacing: 0.06em;
         }
 
-        .title-row {
-            gap: 4mm;
-        }
-
-        h1 {
-            margin: 0;
-            font-size: 16pt;
-            line-height: 1.1;
-            font-weight: 700;
-        }
-
-        .receipt-meta {
-            gap: 4mm;
-            font-size: 8pt;
-            white-space: nowrap;
-        }
-
-        .meta-item {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5mm;
-        }
+        .title-row { gap: 4mm; }
+        .receipt-title { font-size: 16pt; line-height: 1.1; font-weight: 700; }
+        .receipt-meta { gap: 4mm; font-size: 8pt; white-space: nowrap; }
+        .meta-item { display: flex; flex-direction: column; gap: 0.5mm; }
 
         .meta-label,
         .field-label {
@@ -131,25 +82,17 @@
             text-transform: uppercase;
         }
 
-        .meta-value {
-            color: #17212b;
-            font-size: 8.5pt;
-            font-weight: 700;
-        }
+        .meta-value { color: #17212b; font-size: 8.5pt; font-weight: 700; }
 
-        .fields-grid {
-            display: grid;
-            grid-template-columns: 1.6fr 1fr;
-            gap: 2mm;
-        }
+        .fields-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 2mm; }
 
         .field {
             min-width: 0;
-            min-height: 11mm;
-            padding: 1.5mm 2mm;
+            min-height: 9.5mm;
+            padding: 1mm 2mm;
             border: 1px solid #dce4ec;
             border-radius: 1.5mm;
-            background: #fff;
+            background: #ffffff;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -165,10 +108,7 @@
             overflow-wrap: anywhere;
         }
 
-        .amount-words {
-            grid-column: 1 / -1;
-            min-height: 13mm;
-        }
+        .amount-words { grid-column: 1 / -1; }
 
         .payment-title {
             margin: 0 0 1.5mm;
@@ -179,23 +119,16 @@
             text-transform: uppercase;
         }
 
-        .payment-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1.5mm;
-        }
-
-        .payment-grid .field {
-            min-height: 10mm;
-        }
+        .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm; }
+        .payment-grid .field { min-height: 9mm; }
 
         .amount-strip {
-            min-height: 14mm;
-            padding: 2mm 3mm;
+            min-height: 11mm;
+            padding: 1.5mm 3mm;
             border: 1px solid #c8d7e8;
             border-left: 3px solid #1f5a9a;
             border-radius: 1.5mm;
-            background: #fff;
+            background: #ffffff;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -209,17 +142,9 @@
             text-transform: uppercase;
         }
 
-        .amount-value {
-            font-size: 15pt;
-            font-weight: 700;
-            white-space: nowrap;
-        }
+        .amount-value { font-size: 15pt; font-weight: 700; white-space: nowrap; }
 
-        .signature-row {
-            gap: 8mm;
-            margin-top: auto;
-            padding: 0 1mm;
-        }
+        .signature-row { gap: 8mm; margin-top: auto; padding: 0 1mm; }
 
         .signature {
             flex: 1;
@@ -259,216 +184,19 @@
             content: "";
         }
 
-        .cut-line span {
-            z-index: 1;
-            padding: 0 3mm;
-            background: #fff;
-        }
-
-        @media screen {
-            body {
-                padding: 8mm;
-                background: #fff;
-            }
-
-            .sheet {
-                max-width: 190mm;
-                margin: 0 auto;
-                padding: 5mm;
-                background: #fff;
-                box-shadow: none;
-            }
-        }
-
-        @media print {
-            .sheet {
-                width: 100%;
-            }
-
-            .receipt-copy,
-            .cut-line {
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-        }
+        .cut-line span { z-index: 1; padding: 0 3mm; background: #ffffff; }
     </style>
 </head>
+<body>
 
-<body id="pdf-viewer">
-<div class="sheet">
-    <section class="receipt-copy">
-        <div class="receipt-header">
-            <div class="topline">
-                <span class="brand">TopazAccounting Pro · Accounts Receivable</span>
-                <span class="copy-label">Customer Copy</span>
-            </div>
+<div class="report-sheet">
 
-            <div class="title-row">
-                <h1>Payment Receipt</h1>
-                <div class="receipt-meta">
-                    <div class="meta-item">
-                        <span class="meta-label">Receipt No.</span>
-                        <span class="meta-value">{{receiptNo}}</span>
-                    </div>
-                    <div class="meta-item">
-                        <span class="meta-label">Date</span>
-                        <span class="meta-value">{{CurrentDate}}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <!-- ALL RECEIPTS: one row per receipt, built in ar-payments.js -->
+    <table class="report-table">
+        <tbody>{{RowsHtml}}</tbody>
+    </table>
 
-        <div class="fields-grid">
-            <div class="field">
-                <span class="field-label">Received from</span>
-                <span class="field-value">{{customerName}}</span>
-            </div>
-
-            <div class="field">
-                <span class="field-label">Invoice No.</span>
-                <span class="field-value">{{invoiceNo}}</span>
-            </div>
-
-            <div class="field amount-words">
-                <span class="field-label">Amount in words</span>
-                <span class="field-value">{{amountInWords}}</span>
-            </div>
-
-            <div class="field amount-words">
-                <span class="field-label">Payment for</span>
-                <span class="field-value">Invoice payment</span>
-            </div>
-        </div>
-
-        <section>
-            <h2 class="payment-title">Payment details</h2>
-            <div class="payment-grid">
-                <div class="field">
-                    <span class="field-label">Mode of payment</span>
-                    <span class="field-value">{{modeOfPayment}}</span>
-                </div>
-
-                <div class="field">
-                    <span class="field-label">Cheque No.</span>
-                    <span class="field-value">{{chequeNo}}</span>
-                </div>
-
-                <div class="field">
-                    <span class="field-label">Bank</span>
-                    <span class="field-value">{{bankName}}</span>
-                </div>
-
-                <div class="field">
-                    <span class="field-label">Branch</span>
-                    <span class="field-value">{{bankBranch}}</span>
-                </div>
-            </div>
-        </section>
-
-        <div class="amount-strip">
-            <span class="amount-caption">Amount paid</span>
-            <span class="amount-value">{{currencyCode}}{{paidAmount}}</span>
-        </div>
-
-        <div class="signature-row">
-            <div class="signature">Received by</div>
-            <div class="signature">Customer signature</div>
-        </div>
-
-        <div class="receipt-footer">
-            <span>Thank you for your payment.</span>
-            <span>TopazAccounting Pro</span>
-        </div>
-    </section>
-
-    <div class="cut-line" aria-hidden="true">
-        <span>✂ Cut here</span>
-    </div>
-
-    <section class="receipt-copy">
-        <div class="receipt-header">
-            <div class="topline">
-                <span class="brand">TopazAccounting Pro · Accounts Receivable</span>
-                <span class="copy-label">Office Copy</span>
-            </div>
-
-            <div class="title-row">
-                <h1>Payment Receipt</h1>
-                <div class="receipt-meta">
-                    <div class="meta-item">
-                        <span class="meta-label">Receipt No.</span>
-                        <span class="meta-value">{{receiptNo}}</span>
-                    </div>
-                    <div class="meta-item">
-                        <span class="meta-label">Date</span>
-                        <span class="meta-value">{{CurrentDate}}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="fields-grid">
-            <div class="field">
-                <span class="field-label">Received from</span>
-                <span class="field-value">{{customerName}}</span>
-            </div>
-
-            <div class="field">
-                <span class="field-label">Invoice No.</span>
-                <span class="field-value">{{invoiceNo}}</span>
-            </div>
-
-            <div class="field amount-words">
-                <span class="field-label">Amount in words</span>
-                <span class="field-value">{{amountInWords}}</span>
-            </div>
-
-            <div class="field amount-words">
-                <span class="field-label">Payment for</span>
-                <span class="field-value">Invoice payment</span>
-            </div>
-        </div>
-
-        <section>
-            <h2 class="payment-title">Payment details</h2>
-            <div class="payment-grid">
-                <div class="field">
-                    <span class="field-label">Mode of payment</span>
-                    <span class="field-value">{{modeOfPayment}}</span>
-                </div>
-
-                <div class="field">
-                    <span class="field-label">Cheque No.</span>
-                    <span class="field-value">{{chequeNo}}</span>
-                </div>
-
-                <div class="field">
-                    <span class="field-label">Bank</span>
-                    <span class="field-value">{{bankName}}</span>
-                </div>
-
-                <div class="field">
-                    <span class="field-label">Branch</span>
-                    <span class="field-value">{{bankBranch}}</span>
-                </div>
-            </div>
-        </section>
-
-        <div class="amount-strip">
-            <span class="amount-caption">Amount paid</span>
-            <span class="amount-value">{{currencyCode}}{{paidAmount}}</span>
-        </div>
-
-        <div class="signature-row">
-            <div class="signature">Received by</div>
-            <div class="signature">Customer signature</div>
-        </div>
-
-        <div class="receipt-footer">
-            <span>Thank you for your payment.</span>
-            <span>TopazAccounting Pro</span>
-        </div>
-    </section>
 </div>
-</body>
+
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6e8283bfa9fd057',t:'MTc5ODAzNzIwMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e8283bfa9fd057',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

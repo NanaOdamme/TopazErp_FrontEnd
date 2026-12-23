@@ -48,6 +48,7 @@
 
 
     const app = Vue.createApp({
+        mixins: [ArOpeningBalancePrint],
         data() {
             return {
                 theme: '#0EA5E9',
@@ -308,6 +309,7 @@
 
                     this.toastHandler('success', result?.message || 'Opening balance created successfully.');
                     await this.getOpeningBalances();
+                    await this.offerToPrint(record);
                 } catch (error) {
                     console.error('Opening balance creation failed:', error);
 
@@ -391,6 +393,7 @@
                         'Opening balance updated successfully.'
                     );
                     await this.getOpeningBalances();
+                    await this.offerToPrint(record);
                 } catch (error) {
                     console.error('Opening balance update failed:', error);
                     await this.getOpeningBalances();

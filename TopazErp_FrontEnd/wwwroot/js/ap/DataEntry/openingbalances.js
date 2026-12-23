@@ -49,6 +49,7 @@
 
     
     const app = Vue.createApp({
+        mixins: [ApOpeningBalancePrint],
         data() {
             return {
                 theme: '#0645e7',
@@ -303,6 +304,7 @@
                             result?.message || res.data?.error?.message || 'Failed to create opening balance.'
                         );
                         await this.getOpeningBalances();
+                        await this.offerToPrint(record);
                         return;
                         
                     }
@@ -392,6 +394,7 @@
                         'Opening balance updated successfully.'
                     );
                     await this.getOpeningBalances();
+                    await this.offerToPrint(record);
                 } catch (error) {
                     console.error('Opening balance update failed:', error);
                     await this.getOpeningBalances();

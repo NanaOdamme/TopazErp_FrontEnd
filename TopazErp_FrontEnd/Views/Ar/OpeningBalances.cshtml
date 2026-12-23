@@ -14,12 +14,14 @@
 
     <div id="app" class="space-y-6">
         <div class="card" data-card-title="Opening Balances">
-            <div class="flex justify-end gap-1.5 mb-2 flex-wrap">
+            <div class="flex justify-end gap-1 mb-2 flex-wrap">
         
-                <button type="button" @@click="postBalances" class="border border-indigo-600 text-indigo-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-indigo-600 hover:text-white">
+                <button type="button" @@click="postBalances" class="border bg-indigo-600 text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-indigo-700 hover:text-white">
                     <i class="bi bi-send-check mr-1"></i>Post
                 </button>
-            
+                <button type="button" @@click="printSelectedBalances" class="bg-black text-white px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-700 transition-colors">
+                    <i class="bi bi-printer mr-1"></i>Print
+                </button>
             </div>
             <data-grid
                 ref="balances"
@@ -32,7 +34,7 @@
                 item-label="opening balance"
                 item-label-plural="opening balances"
                 add-label="Add"
-                :page-size="10"
+                :page-size="25"
                 :selectable="true"
                 :actions="true"
                 data-density="compact"
@@ -44,9 +46,31 @@
             </data-grid>
                
         </div>
+        <teleport to="body">
+            <div v-if="showPrintViewer"
+                 role="dialog" aria-modal="true" aria-label="Print opening balances"
+                 style="position: fixed; inset: 0; z-index: 1050; padding: 16px; background: rgba(15, 23, 42, .6);">
+                <div class="rounded-xl"
+                     style="height: 100%; max-width: 1100px; margin: 0 auto; overflow: hidden; background: #ffffff;">
+                    <div style="height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e8f0;">
+                        <span class="text-sm font-semibold text-slate-800">Print Opening Balances</span>
+                        <button type="button" @@click="closePrintViewer"
+                                class="border border-slate-500 text-slate-600 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-600 hover:text-white">
+                            <i class="bi bi-x-lg mr-1"></i>Close
+                        </button>
+                    </div>
+                    <div style="height: calc(100% - 48px); overflow: auto;">
+                        <pdf-viewer :src="printPath"
+                                    :data="printData"
+                                    :color="printColor"
+                                    :title="printTitle"></pdf-viewer>
+                    </div>
+                </div>
+            </div>
+        </teleport>
     </div>
 </div>
 
 
-
+<script src="~/js/ar/Reports/ar-opening-balance-print.js" asp-append-version="true"></script>
 <script src="~/js/ar/DataEntry/openingBalance.js" asp-append-version="true"></script>

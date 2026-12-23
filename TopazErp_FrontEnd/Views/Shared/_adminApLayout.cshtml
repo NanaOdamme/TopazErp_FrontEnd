@@ -16,7 +16,11 @@
             storagePrefix: 'shell'     // localStorage keys: shell:collapsed, shell:w, shell:theme
         };
     </script>
-    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script src="~/js/tailwindcss.js"></script>
     <script>
@@ -112,7 +116,7 @@
                     Topaz ERP
                     <span class="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">AP</span>
                 </span>
-                <span class="sidebar-brand-sub text-xs text-slate-500 dark:text-slate-400">Account Payables Management</span>
+                <span class="sidebar-brand-sub text-xs text-slate-500 dark:text-slate-400">Account Payables</span>
             </span>
         </div>
         <button type="button" class="sidebar-icon-btn" data-action="collapse" title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar">
@@ -153,7 +157,7 @@
             <li class="nav-item has-sub">
                 <a href="#" class="menu-link">
                     <i class="bi bi-share"></i>
-                    <span class="menu-title">General Setups</span>
+                    <span class="menu-title">Shared Resources</span>
                 </a>
                 <ul class="menu-content">
 
@@ -234,8 +238,8 @@
 
             <li class="nav-item has-sub">
                 <a href="#" class="menu-link">
-                    <i class="bi bi-arrow-left-right"></i>
-                    <span class="menu-title">Transactions</span>
+                    <i class="bi bi-list-columns"></i>
+                    <span class="menu-title">Data Entries</span>
                 </a>
 
                 <ul class="menu-content">
@@ -345,6 +349,9 @@
 
             </li>
 
+            <li class="nav-section">
+                <span class="menu-title">Emails & Reports</span>
+            </li>
             <!-- Email -->
             <li class="nav-item has-sub">
                 <a href="#" class="menu-link">
